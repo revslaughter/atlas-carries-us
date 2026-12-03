@@ -1153,22 +1153,98 @@ impl Walk<'_> {
 }
 
 /// The files that `read_source` may open: files under the project's roots
-/// that git tracks or that the map names, never a hidden one.
+/// that git tracks, that a walk finds outside git, or that the map names;
+/// never a hidden one.
 pub struct Sources {
     /// The canonical folders that the read tools may read from.
     pub roots: Vec<PathBuf>,
-    /// The paths, relative to a root, that git tracks there.
+    /// The paths, relative to a root, that git tracks there, or that a
+    /// walk found under a root outside git.
     tracked: HashSet<String>,
     /// A note for a path that finds no file, such as how to pass `--root`.
     pub hint: Option<String>,
+    /// True when some root lies outside git, so acu walked it instead.
+    walked: bool,
+}
+
+/// Folders that a walk outside git skips: build output and downloaded
+/// packages.
+const WALK_SKIP: &[&str] = &[
+    "node_modules",
+    "target",
+    "vendor",
+    "dist",
+    "build",
+    "__pycache__",
+    "venv",
+];
+
+/// How many files a walk outside git lists at most.
+const MAX_WALK: usize = 50_000;
+
+/// Reports whether git covers a folder: it lies inside a work tree.
+fn in_git(root: &Path) -> bool {
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["rev-parse", "--is-inside-work-tree"])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .is_ok_and(|o| o.status.success() && o.stdout.starts_with(b"true"))
+}
+
+/// Lists the files under `root`, as paths relative to it with `/` between
+/// names. It skips hidden names and the folders of [`WALK_SKIP`], follows no
+/// link, and stops at [`MAX_WALK`] files.
+fn walk(root: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut todo = vec![(root.to_path_buf(), String::new())];
+    while let Some((dir, rel)) = todo.pop() {
+        let Ok(read) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut entries: Vec<_> = read.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                continue;
+            }
+            let Ok(ft) = e.file_type() else {
+                continue;
+            };
+            let path = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
+            if ft.is_dir() {
+                if !WALK_SKIP.contains(&name.as_str()) {
+                    todo.push((e.path(), path));
+                }
+            } else if ft.is_file() {
+                out.push(path);
+                if out.len() >= MAX_WALK {
+                    return out;
+                }
+            }
+        }
+    }
+    out
 }
 
 impl Sources {
-    /// Lists the files that git tracks under each root. A root outside git
-    /// lists none, so only the files that the map names stay open.
+    /// Lists the files that git tracks under each root. For a root outside
+    /// git, it walks the folder instead (see [`walk`]).
     pub fn new(roots: Vec<PathBuf>, hint: Option<String>) -> Sources {
         let mut tracked = HashSet::new();
+        let mut walked = false;
         for root in &roots {
+            if !in_git(root) {
+                walked = true;
+                tracked.extend(walk(root));
+                continue;
+            }
             let out = std::process::Command::new("git")
                 .arg("-C")
                 .arg(root)
@@ -1185,7 +1261,43 @@ impl Sources {
             roots,
             tracked,
             hint,
+            walked,
         }
+    }
+
+    /// Lists the files that the read tools may open by path, sorted.
+    pub fn files(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.tracked.iter().cloned().collect();
+        v.sort();
+        v
+    }
+
+    /// Reports whether acu walked a root because git does not cover it.
+    pub fn walked(&self) -> bool {
+        self.walked
+    }
+
+    /// Reads one listed file as text, when it lies inside a root and holds
+    /// at most 2 MB; else returns `None`.
+    pub fn read_text(&self, rel: &str) -> Option<String> {
+        if !self.tracked.contains(rel) || hidden(Path::new(rel)) {
+            return None;
+        }
+        for root in &self.roots {
+            let Ok(full) = root.join(rel).canonicalize() else {
+                continue;
+            };
+            if !full.starts_with(root) {
+                continue;
+            }
+            let meta = std::fs::metadata(&full).ok()?;
+            if !meta.is_file() || meta.len() > MAX_FILE {
+                return None;
+            }
+            let bytes = std::fs::read(&full).ok()?;
+            return Some(String::from_utf8_lossy(&bytes).into_owned());
+        }
+        None
     }
 
     /// Adds the note for a path that finds no file.

@@ -3,7 +3,9 @@
 // output, calls every tool on the chi and Cobra examples, and checks the
 // answers against facts of the code. Then it drafts a tour step through
 // `acu serve` over streamable HTTP, opens the served map in Chromium, and
-// checks that the step shows the "Machine-drafted" label.
+// checks that the step shows the "Machine-drafted" label. It also starts
+// `acu mcp` in the chi folder, which holds no atlas.yaml, and checks text
+// mode, the map that --trust builds, and `acu agent-snippet`.
 //
 //   node tests/e2e/mcp.mjs <acu program> <work folder>
 //
@@ -433,7 +435,58 @@ async function dataRun(name, corpus) {
   await rooted.close();
 }
 
+/** Starts `acu mcp` in a folder without atlas.yaml: text mode at once, then, with --trust, the map. */
+async function folderRun() {
+  const root = join(repo, "corpus/go/chi");
+  const untrusted = stdioClientArgs(["mcp", "--root", root]);
+  const init = await initialize(untrusted);
+  check(
+    (init.result?.instructions ?? "").includes("Call overview first"),
+    "folder: the instructions point at overview",
+    JSON.stringify(init.result),
+  );
+  await expect(untrusted, "folder", "overview", {}, [
+    "Project: chi",
+    "--trust",
+    "Readme (README.md): chi",
+    "middleware/",
+  ]);
+  await expect(untrusted, "folder", "search", { query: "Mux" }, ["--trust"], true);
+  await expect(untrusted, "folder", "read_source", { path: "mux.go", start_line: 1, end_line: 1 }, [
+    "    1  package chi",
+  ]);
+  await untrusted.close();
+  const trusted = stdioClientArgs(["mcp", "--root", root, "--trust"]);
+  await initialize(trusted);
+  let r = await tool(trusted, "search", { query: "NewRouter" });
+  for (let i = 0; i < 120 && r.error && r.text.includes("still building"); i++) {
+    await new Promise(res => setTimeout(res, 1000));
+    r = await tool(trusted, "search", { query: "NewRouter" });
+  }
+  check(
+    !r.error && r.text.includes("go:github.com/go-chi/chi/v5#NewRouter"),
+    "folder --trust: search finds NewRouter",
+    r.text,
+  );
+  await expect(trusted, "folder --trust", "overview", {}, [
+    "acu found no atlas.yaml",
+    "Entry points (",
+    "Units that other units use most",
+    "Write tools: off",
+  ]);
+  await expect(trusted, "folder --trust", "draft_description", { text: "x" }, ["no atlas.yaml"], true);
+  await trusted.close();
+  const snippet = spawnSync(acu, ["agent-snippet", "--root", root], { encoding: "utf8" });
+  check(
+    snippet.status === 0 && snippet.stdout.includes(`"--root"`) && snippet.stdout.includes("overview"),
+    "agent-snippet",
+    snippet.stdout + snippet.stderr,
+  );
+}
+
 mkdirSync(work, { recursive: true });
+await folderRun();
+console.log("mcp: chi without atlas.yaml: done");
 for (const name of ["chi", "cobra"]) {
   await stdioRun(name);
   console.log(`mcp: ${name} over standard input and output: done`);

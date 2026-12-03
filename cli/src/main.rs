@@ -4,11 +4,14 @@
 //!    atlas.yaml, checks the result and writes atlas.json.
 //! 2. `acu build` writes a static site: the viewer plus the data.
 //! 3. `acu serve` runs the viewer locally, with an MCP server at `/mcp`.
-//! 4. `acu mcp` runs the same MCP server over standard input and output.
+//! 4. `acu mcp` runs the same MCP server over standard input and output; in
+//!    a folder without atlas.yaml it detects the languages itself.
 //! 5. `acu check` reports config and data problems without writing anything.
 //! 6. `acu studio` serves the viewer with a setup screen and an editor: pick
 //!    a folder or clone a repository, write atlas.yaml, extract, and edit
 //!    the regions and the tour in the browser.
+//! 7. `acu agent-snippet` prints the text that points a coding agent at
+//!    `acu mcp`.
 
 mod adapter;
 mod assemble;
@@ -38,7 +41,7 @@ struct Cli {
     cmd: Cmd,
 }
 
-/// The five things acu does.
+/// The things acu does.
 #[derive(Subcommand)]
 enum Cmd {
     /// Run the adapters and write atlas.json.
@@ -79,12 +82,27 @@ enum Cmd {
         #[arg(long, value_name = "NAME[:PORT]", value_parser = studio::parse_allow_host)]
         allow_host: Vec<String>,
     },
-    /// Run the MCP server over standard input and output, for desktop clients.
+    /// Run the MCP server over standard input and output, for desktop
+    /// clients. Without -c or -d it uses atlas.yaml in the project folder,
+    /// or, when none exists, detects the languages and maps them in memory.
     Mcp {
         #[command(flatten)]
         input: Input,
         #[command(flatten)]
         mcp: McpArgs,
+        /// In a folder without atlas.yaml, run the adapters, which run the
+        /// project's own build tools. ACU_TRUST=1 does the same. Without
+        /// it, the server shows the files only.
+        #[arg(long)]
+        trust: bool,
+    },
+    /// Print a paragraph for AGENTS.md or CLAUDE.md and an MCP client entry
+    /// that start acu for a coding agent. Writes nothing.
+    AgentSnippet {
+        /// The project folder that the entry names. Default: the current
+        /// folder.
+        #[arg(long)]
+        root: Option<PathBuf>,
     },
     /// Check the config and the data, and report problems.
     Check {
@@ -136,8 +154,9 @@ struct McpArgs {
     #[arg(long)]
     read_only: bool,
     /// With --data: the folder of the mapped repository, where read_source
-    /// reads files. Default: the current folder.
-    #[arg(long, requires = "data")]
+    /// reads files. For `acu mcp` without -c or -d: the project folder.
+    /// Default: the current folder.
+    #[arg(long, conflicts_with = "config")]
     root: Option<PathBuf>,
 }
 
@@ -187,6 +206,11 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             mut allow_host,
         } => {
             let secret = secret::Secret::from_value(token).map_err(anyhow::Error::msg)?;
+            if mcp.root.is_some() && input.data.is_none() {
+                bail!(
+                    "acu serve takes --root only with --data; pass -d atlas.json, or drop --root"
+                );
+            }
             if !allow_host.is_empty() && !addr.ip().is_loopback() {
                 eprintln!("acu: {addr} answers any name, so --allow-host changes nothing; drop it, or listen on a loopback address");
             }
@@ -252,10 +276,40 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             );
             tokio::runtime::Runtime::new()?.block_on(site::serve(Arc::new(studio)))
         }
-        Cmd::Mcp { input, mcp } => {
+        Cmd::Mcp {
+            mut input,
+            mcp,
+            trust,
+        } => {
             let why = mcp.read_only.then_some(mcp::atlas::READ_ONLY);
-            let atlas = Arc::new(open_atlas(&input, &mcp, why)?);
-            tokio::runtime::Runtime::new()?.block_on(mcp::serve_stdio(atlas))
+            let live = if input.config.is_none() && input.data.is_none() {
+                let root = match &mcp.root {
+                    Some(r) => r.clone(),
+                    None => std::env::current_dir().context("find the current folder")?,
+                };
+                let file = root.join("atlas.yaml");
+                if file.is_file() {
+                    input.config = Some(file);
+                    Arc::new(mcp::Live::of(Arc::new(open_atlas(&input, &mcp, why)?)))
+                } else {
+                    mcp::start::open(&root, trust || trusted_by_env())?
+                }
+            } else {
+                Arc::new(mcp::Live::of(Arc::new(open_atlas(&input, &mcp, why)?)))
+            };
+            tokio::runtime::Runtime::new()?.block_on(mcp::serve_stdio(live))
+        }
+        Cmd::AgentSnippet { root } => {
+            let root = match root {
+                Some(r) => r,
+                None => std::env::current_dir().context("find the current folder")?,
+            };
+            let root = root
+                .canonicalize()
+                .with_context(|| format!("find {}", root.display()))?;
+            let exe = std::env::current_exe().context("find the acu program")?;
+            print!("{}", snippet(&exe, &root));
+            Ok(())
         }
         Cmd::Check { input } => {
             let doc = match (&input.config, &input.data) {
@@ -272,6 +326,42 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Reports whether `ACU_TRUST` says to trust a folder without atlas.yaml:
+/// `1`, `true` or `yes`.
+fn trusted_by_env() -> bool {
+    std::env::var("ACU_TRUST")
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+}
+
+/// Writes the text of `acu agent-snippet`: a paragraph for an agent's
+/// instructions file, and the MCP client entry that starts acu in `root`.
+fn snippet(exe: &Path, root: &Path) -> String {
+    let entry = serde_json::json!({
+        "mcpServers": {
+            "atlas": {
+                "command": exe.display().to_string(),
+                "args": ["mcp", "--root", root.display().to_string()]
+            }
+        }
+    });
+    format!(
+        "## For AGENTS.md or CLAUDE.md\n\n\
+This repository has a code map server, `atlas` (Atlas Carries Us). Before you\n\
+read files to find your way, call its `overview` tool: it describes the project,\n\
+its folders and its most used units. Use `search` and `symbol` to find a function\n\
+or type by name with its docs and tests, `neighbours` to see what uses it, and\n\
+`read_source` to read only the lines you need.\n\n\
+## For the MCP client's config\n\n\
+{}\n\n\
+Without atlas.yaml in the folder, acu detects the languages but runs no build\n\
+tools until you add \"--trust\" to args, or set ACU_TRUST=1 in the entry's env.\n\
+In Claude Code: claude mcp add atlas -- \"{}\" mcp --root \"{}\"\n",
+        serde_json::to_string_pretty(&entry).unwrap_or_default(),
+        exe.display(),
+        root.display()
+    )
 }
 
 /// Says why the MCP write tools of `serve` stay off, or `None` when they
@@ -478,9 +568,13 @@ mod tests {
     }
 
     #[test]
-    fn root_needs_data() {
-        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x"]).is_err());
+    fn root_goes_with_data_or_a_folder_without_config() {
+        // acu mcp takes --root alone: the folder to map without atlas.yaml.
+        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x", "--trust"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "mcp", "-c", "a.yaml", "--root", "x"]).is_err());
         assert!(Cli::try_parse_from(["acu", "mcp", "-d", "a.json", "--root", "x"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "agent-snippet", "--root", "x"]).is_ok());
         assert!(Cli::try_parse_from(["acu", "serve", "--allow-remote-writes"]).is_ok());
         assert!(Cli::try_parse_from(["acu", "studio", "some/folder", "--root", "/"]).is_ok());
         let Ok(Cli {

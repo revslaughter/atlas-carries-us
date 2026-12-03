@@ -8,7 +8,9 @@
 //! `--read-only` turns them off. docs/mcp.md describes each tool.
 
 pub mod atlas;
+pub mod brief;
 pub mod read;
+pub mod start;
 pub mod write;
 pub mod yaml;
 
@@ -29,7 +31,7 @@ use serde_json::{json, Value};
 pub use atlas::{Atlas, Live};
 
 /// What the server tells a client when it connects.
-const INSTRUCTIONS: &str = "This server reads one code map made by Atlas Carries Us. Start with overview. Use search to find IDs, then symbol, neighbours, path, trace and read_source. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
+const INSTRUCTIONS: &str = "This server maps one code base for you: its folders, units, symbols, the uses between them, entry points and tests. Call overview first; it describes the project, its README, its folders and the most used units, and says whether the map is ready. To find a function, type or file by name, call search, then symbol for its signature, docs and tests. Call neighbours for what uses a symbol and what it uses, path for how one symbol reaches another, and trace for the calls from an entry point. Call read_source to read the lines of a symbol or file; it returns only the lines you need. These answers come from the compiler's view of the code, so they hold where a text search guesses. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
 
 /// The MCP server: one handler over the shared live map.
 #[derive(Clone)]
@@ -290,8 +292,18 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
             format!("acu: read the map: {e}; fix the file or restart acu, then call again")
         }
     })?;
+    let waiting = atlas.waiting();
+    if let Some(why) = &waiting {
+        let map_tool = matches!(
+            name,
+            "search" | "symbol" | "neighbours" | "neighbors" | "path" | "trace" | "check"
+        );
+        if map_tool {
+            return Err(why.clone());
+        }
+    }
     let text = match name {
-        "overview" => read::overview(&snap, atlas.why_read_only()),
+        "overview" => overview(atlas, &snap, waiting.as_deref()),
         "search" => read::search(&snap, &a.text("query"), &a.text("kind"), a.num("page", 1)),
         "symbol" => read::symbol(&snap, &a.text("id"), a.num("page", 1)),
         "neighbours" | "neighbors" => read::neighbours(
@@ -362,6 +374,30 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
     }
 }
 
+/// `overview`: in text mode, the reason no map shows and the brief from the
+/// files; with a map, the map's overview with the brief and the note on
+/// where the map came from put in before its last line.
+fn overview(atlas: &Atlas, snap: &atlas::Snapshot, waiting: Option<&str>) -> String {
+    let note = atlas
+        .note()
+        .map(|n| format!("Source: {n}.\n"))
+        .unwrap_or_default();
+    if let Some(why) = waiting {
+        let name = snap.doc["project"]["name"].as_str().unwrap_or("");
+        return format!(
+            "Project: {name}\nMap: {}\n{note}{}Next: call read_source with a file from the folders above, such as the README; call overview again later to see whether the map is ready.",
+            why.trim_start_matches("acu: "),
+            brief::brief(atlas.sources(), None)
+        );
+    }
+    let full = read::overview(snap, atlas.why_read_only());
+    let (head, next) = full.rsplit_once('\n').unwrap_or((&full, ""));
+    format!(
+        "{head}\n{note}{}{next}",
+        brief::brief(atlas.sources(), Some(snap))
+    )
+}
+
 impl ServerHandler for Server {
     /// Names acu, offers tools, and gives the instructions.
     fn get_info(&self) -> ServerConfig {
@@ -408,12 +444,16 @@ impl ServerHandler for Server {
 /// Runs the MCP server over standard input and output until the client
 /// closes them. Messages go to standard error, because standard output
 /// carries the protocol.
-pub async fn serve_stdio(atlas: Arc<Atlas>) -> Result<()> {
+pub async fn serve_stdio(live: Arc<Live>) -> Result<()> {
     eprintln!(
         "acu: the MCP server reads standard input; writes {}",
-        if atlas.writable() { "on" } else { "off" }
+        if live.get().is_ok_and(|a| a.writable()) {
+            "on"
+        } else {
+            "off"
+        }
     );
-    let service = Server::new(Arc::new(Live::of(atlas)))
+    let service = Server::new(live)
         .serve(rmcp::transport::stdio())
         .await
         .map_err(|e| anyhow::anyhow!("start the MCP server: {e}"))?;

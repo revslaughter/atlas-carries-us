@@ -65,6 +65,16 @@ enum Origin {
         /// The time stamp of the copy in memory.
         stamp: Mutex<Option<SystemTime>>,
     },
+    /// A config that acu detected in a folder without atlas.yaml. It lives
+    /// in memory only, so the write tools stay off and nothing applies it
+    /// again.
+    Detected,
+    /// No map yet: the files of a folder, while the adapters run or when
+    /// they cannot run. The map tools answer with the reason.
+    Text {
+        /// Why no map shows, and since when acu waits for one.
+        pending: Arc<super::start::Pending>,
+    },
 }
 
 /// The live map: its origin, its current state, and its limits.
@@ -85,6 +95,9 @@ pub struct Atlas {
     /// True once [`Live::install`] put a newer map on show; a write to this
     /// map then fails, so no change reaches the file but not the map.
     retired: std::sync::atomic::AtomicBool,
+    /// A line for `overview` about where the map came from, such as a
+    /// config that acu detected.
+    note: Option<String>,
 }
 
 /// The slot that holds the map a server shows now. `acu serve` and `acu mcp`
@@ -212,6 +225,9 @@ pub const READ_ONLY: &str = "acu runs with --read-only; start it without the fla
 /// other computers can reach.
 pub const REMOTE: &str = "acu listens on an address that other computers can reach; start it with --allow-remote-writes to draft text";
 
+/// Why the write tools stay off for a folder without atlas.yaml.
+pub const NO_CONFIG: &str = "no atlas.yaml stands behind this map; write one, such as with acu studio, then start acu again to draft text";
+
 /// What a write answers when atlas.yaml changed on disk while acu checked
 /// the change.
 const CHANGED: &str = "acu: atlas.yaml changed on disk while acu checked the change, so acu wrote nothing; read the file again, then make the change again";
@@ -252,6 +268,7 @@ impl Atlas {
             read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
+            note: None,
         })
     }
 
@@ -283,7 +300,75 @@ impl Atlas {
             ),
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
+            note: None,
         })
+    }
+
+    /// Opens a map from the adapters' output and a config that acu detected
+    /// in `root`, which no file holds. The write tools stay off, because no
+    /// atlas.yaml stands behind the map. `note` tells `overview` where the
+    /// config came from.
+    pub fn from_detected(
+        root: &Path,
+        run: AdapterRun,
+        cfg: &config::Config,
+        note: String,
+    ) -> Result<Atlas> {
+        let snap = assemble_checked(&run, cfg).map_err(|e| {
+            anyhow::anyhow!("{e}; write an atlas.yaml that fixes it, such as with acu studio")
+        })?;
+        let mut roots: Vec<PathBuf> = run
+            .repo_roots
+            .iter()
+            .chain(std::iter::once(&root.to_path_buf()))
+            .filter_map(|r| r.canonicalize().ok())
+            .collect();
+        roots.sort();
+        roots.dedup();
+        Ok(Atlas {
+            origin: Origin::Detected,
+            current: RwLock::new(Arc::new(snap)),
+            sources: Sources::new(roots, None),
+            read_only: Some(NO_CONFIG),
+            writing: Arc::new(Mutex::new(())),
+            retired: std::sync::atomic::AtomicBool::new(false),
+            note: Some(note),
+        })
+    }
+
+    /// Opens a folder without a map: the read tools see its files, and the
+    /// map tools answer with the reason that `pending` holds.
+    pub fn text(root: &Path, pending: Arc<super::start::Pending>, note: String) -> Result<Atlas> {
+        let root = root
+            .canonicalize()
+            .with_context(|| format!("find {}", root.display()))?;
+        let name = root
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        Ok(Atlas {
+            origin: Origin::Text { pending },
+            current: RwLock::new(Arc::new(Snapshot::new(empty_doc(&name), Vec::new()))),
+            sources: Sources::new(vec![root], None),
+            read_only: Some(NO_CONFIG),
+            writing: Arc::new(Mutex::new(())),
+            retired: std::sync::atomic::AtomicBool::new(false),
+            note: Some(note),
+        })
+    }
+
+    /// Says why no map shows yet, for a folder in text mode; `None` once a
+    /// map shows.
+    pub fn waiting(&self) -> Option<String> {
+        match &self.origin {
+            Origin::Text { pending } => Some(pending.message()),
+            _ => None,
+        }
+    }
+
+    /// The line for `overview` about where the map came from, if any.
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
     }
 
     /// The canonical path of atlas.yaml, when a config stands behind the
@@ -291,7 +376,7 @@ impl Atlas {
     pub fn config_path(&self) -> Option<&Path> {
         match &self.origin {
             Origin::Config { path, .. } => Some(path),
-            Origin::File { .. } => None,
+            Origin::File { .. } | Origin::Detected | Origin::Text { .. } => None,
         }
     }
 
@@ -493,6 +578,28 @@ fn assemble_checked(run: &AdapterRun, cfg: &config::Config) -> Result<Snapshot, 
         ));
     }
     Ok(Snapshot::new(doc, rep.warnings))
+}
+
+/// Makes the smallest map that passes for one: a project name and no
+/// content. Text mode shows it while the map tools wait.
+fn empty_doc(name: &str) -> Value {
+    serde_json::json!({
+        "version": 1,
+        "meta": {
+            "schemaVersion": 1,
+            "tool": { "name": "acu", "version": env!("CARGO_PKG_VERSION") },
+            "generated": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+            "adapters": [],
+            "languages": []
+        },
+        "project": { "name": name },
+        "containers": [],
+        "symbols": [],
+        "edges": [],
+        "entryPoints": [],
+        "regions": [],
+        "tour": []
+    })
 }
 
 /// Reads and parses an atlas.json, with its time stamp.
