@@ -207,6 +207,12 @@ fn list(root: &Path) -> Vec<String> {
 /// Returns a file's size and modification time, or `None` when it is gone.
 fn stat(path: &Path) -> Option<(u64, u128)> {
     let m = std::fs::metadata(path).ok()?;
+    // git lists a submodule or a nested repository as one path, which is a
+    // folder. Its bytes cannot be read, so it would count as changed at
+    // every lookup.
+    if !m.is_file() {
+        return None;
+    }
     let t = m
         .modified()
         .ok()?
@@ -216,21 +222,88 @@ fn stat(path: &Path) -> Option<(u64, u128)> {
     Some((m.len(), t))
 }
 
+/// The paths that a manifest leaves out: acu's own config and output,
+/// whose changes are no change to the code, and the folders that the
+/// language's `exclude` globs name, which the adapter never reads.
+pub struct Skip {
+    /// acu's own files, relative to the root, with `/` between names.
+    files: Vec<String>,
+    /// The language's `exclude` globs.
+    globs: Vec<globset::GlobMatcher>,
+}
+
+impl Skip {
+    /// Builds the rules for `root` from absolute paths and globs. A path
+    /// outside the root, or a glob that does not compile, adds no rule.
+    pub fn new(root: &Path, files: &[PathBuf], globs: &[String]) -> Skip {
+        Skip {
+            files: files.iter().filter_map(|f| relative(root, f)).collect(),
+            globs: globs
+                .iter()
+                .filter_map(|g| crate::assemble::glob(g).ok())
+                .collect(),
+        }
+    }
+
+    /// Reports whether a manifest leaves out the path `rel`: one of acu's
+    /// own files, or a file whose own path or folder matches a glob.
+    fn skips(&self, rel: &str) -> bool {
+        if self.files.iter().any(|f| f == rel) {
+            return true;
+        }
+        if self.globs.is_empty() {
+            return false;
+        }
+        let mut at = rel;
+        loop {
+            if self.globs.iter().any(|g| g.is_match(at)) {
+                return true;
+            }
+            match at.rsplit_once('/') {
+                Some((up, _)) => at = up,
+                None => return false,
+            }
+        }
+    }
+}
+
+/// Writes `path` relative to `root`, with `/` between names. Both sides
+/// resolve links first; a path that does not exist yet resolves through its
+/// folder. Returns `None` for a path outside the root.
+fn relative(root: &Path, path: &Path) -> Option<String> {
+    let root = root.canonicalize().ok()?;
+    let full = match path.canonicalize() {
+        Ok(p) => p,
+        Err(_) => {
+            let dir = match path.parent() {
+                Some(d) if !d.as_os_str().is_empty() => d,
+                _ => Path::new("."),
+            };
+            dir.canonicalize().ok()?.join(path.file_name()?)
+        }
+    };
+    let rel = full.strip_prefix(&root).ok()?;
+    let parts: Vec<String> = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect();
+    Some(parts.join("/"))
+}
+
 /// Takes the manifest of a root. A file that `known` lists with the same
 /// size and time, and that was not unsure there, keeps its hash; every other
-/// file gets read and hashed. Paths in `exclude` stay out: acu's own config
-/// and output, whose changes are no change to the code.
-pub fn manifest(root: &Path, known: Option<&Manifest>, exclude: &[PathBuf]) -> Manifest {
+/// file gets read and hashed. The paths that `skip` names stay out.
+pub fn manifest(root: &Path, known: Option<&Manifest>, skip: &Skip) -> Manifest {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let mut m = Manifest::new();
     for rel in list(root) {
-        let full = root.join(&rel);
-        if exclude.contains(&full) {
+        if skip.skips(&rel) {
             continue;
         }
+        let full = root.join(&rel);
         let Some((size, mtime)) = stat(&full) else {
             continue;
         };
@@ -417,6 +490,13 @@ pub fn fingerprint(lang: &Language, plugins: &[&EntryPointPlugin], root: &Path) 
         let mut line = format!("arg {}", a.display());
         if a.is_file() {
             line.push_str(&format!(" {}", file_stamp(a)));
+            // `cargo run --manifest-path <Cargo.toml>` builds the adapter
+            // from the folder of that file; stamp its source.
+            if a.file_name().is_some_and(|n| n == "Cargo.toml") {
+                if let Some(dir) = a.parent() {
+                    line.push_str(&format!(" crate {}", tree_stamp(dir)));
+                }
+            }
             // A Node adapter runs from its build folder; stamp all of it.
             if let Some(dist) = a.ancestors().find(|p| p.ends_with("dist")) {
                 line.push_str(&format!(" dist {}", tree_stamp(dist)));
@@ -559,7 +639,8 @@ impl Store {
         if entry.fingerprint != key.fp {
             return None;
         }
-        let now = manifest(root, Some(&entry.manifest), exclude);
+        let skip = Skip::new(root, exclude, &key.lang.exclude);
+        let now = manifest(root, Some(&entry.manifest), &skip);
         let changed = changed(&entry.manifest, &now);
         let ok = changed.is_empty()
             || (how == Lookup::Stale && changed.len() <= stale_limit(entry.manifest.len()));
@@ -582,7 +663,8 @@ impl Store {
         before: Manifest,
         doc: &Value,
     ) {
-        let after = manifest(root, Some(&before), exclude);
+        let skip = Skip::new(root, exclude, &key.lang.exclude);
+        let after = manifest(root, Some(&before), &skip);
         let moved = changed(&before, &after);
         let mut m = before;
         for p in moved {
@@ -674,15 +756,15 @@ mod tests {
     fn manifests_find_changed_new_and_deleted_files() {
         let d = project();
         let root = d.path();
-        let m1 = manifest(root, None, &[]);
+        let m1 = manifest(root, None, &none());
         assert_eq!(m1.keys().collect::<Vec<_>>(), vec!["a.go", "b.go"]);
         std::fs::write(root.join("a.go"), "package b\n").unwrap();
         std::fs::remove_file(root.join("b.go")).unwrap();
         std::fs::write(root.join("c.go"), "package a\n").unwrap();
-        let m2 = manifest(root, Some(&m1), &[]);
+        let m2 = manifest(root, Some(&m1), &none());
         assert_eq!(changed(&m1, &m2), vec!["a.go", "b.go", "c.go"]);
         // A rewrite with the same bytes changes nothing.
-        let m3 = manifest(root, Some(&m2), &[]);
+        let m3 = manifest(root, Some(&m2), &none());
         assert!(changed(&m2, &m3).is_empty());
     }
 
@@ -690,7 +772,7 @@ mod tests {
     fn a_racy_file_gets_hashed_again() {
         let d = project();
         let p = d.path().join("a.go");
-        let m1 = manifest(d.path(), None, &[]);
+        let m1 = manifest(d.path(), None, &none());
         assert!(m1["a.go"].racy, "a file written just now counts as unsure");
         // Same size, same time stamp, other bytes: only a new hash sees it.
         let t = std::fs::metadata(&p).unwrap().modified().unwrap();
@@ -701,20 +783,92 @@ mod tests {
             .unwrap()
             .set_modified(t)
             .unwrap();
-        let m2 = manifest(d.path(), Some(&m1), &[]);
+        let m2 = manifest(d.path(), Some(&m1), &none());
         assert_eq!(changed(&m1, &m2), vec!["a.go"]);
         // Once old, a file keeps its hash without a read.
         age(&p);
-        let m3 = manifest(d.path(), Some(&m2), &[]);
+        let m3 = manifest(d.path(), Some(&m2), &none());
         assert!(!m3["a.go"].racy);
+    }
+
+    /// Rules that leave nothing out.
+    fn none() -> Skip {
+        Skip {
+            files: Vec::new(),
+            globs: Vec::new(),
+        }
     }
 
     #[test]
     fn excluded_paths_stay_out() {
         let d = project();
         std::fs::write(d.path().join("atlas.yaml"), "version: 1\n").unwrap();
-        let m = manifest(d.path(), None, &[d.path().join("atlas.yaml")]);
-        assert!(!m.contains_key("atlas.yaml"));
+        std::fs::create_dir_all(d.path().join("examples/chi")).unwrap();
+        std::fs::write(d.path().join("examples/chi/x.go"), "package x\n").unwrap();
+        std::fs::write(d.path().join("atlas.json"), "{}").unwrap();
+        // The output path does not exist yet when the run starts; it still
+        // matches through its folder.
+        let skip = Skip::new(
+            d.path(),
+            &[d.path().join("atlas.yaml"), d.path().join("out.json")],
+            &["examples/**".to_string()],
+        );
+        std::fs::write(d.path().join("out.json"), "{}").unwrap();
+        let m = manifest(d.path(), None, &skip);
+        assert_eq!(
+            m.keys().collect::<Vec<_>>(),
+            vec!["a.go", "atlas.json", "b.go"]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn paths_match_through_a_linked_root() {
+        let d = project();
+        let link = tempfile::tempdir().unwrap();
+        let via = link.path().join("proj");
+        std::os::unix::fs::symlink(d.path(), &via).unwrap();
+        std::fs::write(d.path().join("atlas.yaml"), "version: 1\n").unwrap();
+        let skip = Skip::new(&via, &[via.join("atlas.yaml"), via.join("o.json")], &[]);
+        assert_eq!(skip.files, vec!["atlas.yaml", "o.json"]);
+    }
+
+    #[test]
+    fn a_crate_run_from_source_stamps_its_folder() {
+        let d = tempfile::tempdir().unwrap();
+        let toml = d.path().join("Cargo.toml");
+        std::fs::write(&toml, "[package]\nname = \"x\"\n").unwrap();
+        std::fs::create_dir(d.path().join("src")).unwrap();
+        std::fs::write(d.path().join("src/main.rs"), "fn main() {}\n").unwrap();
+        let lang: Language = serde_json::from_value(serde_json::json!({
+            "adapter": "go",
+            "command": ["cargo", "run", "--manifest-path", toml.to_string_lossy()],
+        }))
+        .unwrap();
+        let before = fingerprint(&lang, &[], d.path()).unwrap();
+        std::fs::write(d.path().join("src/main.rs"), "fn main() { x() }\n").unwrap();
+        assert_ne!(before, fingerprint(&lang, &[], d.path()).unwrap());
+    }
+
+    #[test]
+    fn a_nested_repository_is_no_file() {
+        let d = project();
+        let git = |dir: &Path, args: &[&str]| {
+            let ok = Command::new("git")
+                .arg("-C")
+                .arg(dir)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success();
+            assert!(ok, "git {args:?}");
+        };
+        git(d.path(), &["init", "-q"]);
+        std::fs::create_dir(d.path().join("nested")).unwrap();
+        git(&d.path().join("nested"), &["init", "-q"]);
+        let m = manifest(d.path(), None, &none());
+        assert_eq!(m.keys().collect::<Vec<_>>(), vec!["a.go", "b.go"]);
     }
 
     #[test]
@@ -730,7 +884,7 @@ mod tests {
         }
         let lang = go();
         let doc = serde_json::json!({ "version": 1, "symbols": [] });
-        let before = manifest(root, None, &[]);
+        let before = manifest(root, None, &none());
         store.store(&key(&lang, "fp"), root, &[], before, &doc);
         let hit = store
             .lookup(&key(&lang, "fp"), root, &[], Lookup::Fresh)
@@ -764,7 +918,7 @@ mod tests {
         let d = project();
         let root = d.path();
         let lang = go();
-        let before = manifest(root, None, &[]);
+        let before = manifest(root, None, &none());
         // The person edits while the adapter runs.
         std::fs::write(root.join("b.go"), "package a\n\nfunc C() {}\n").unwrap();
         store.store(&key(&lang, "fp"), root, &[], before, &serde_json::json!({}));
@@ -783,7 +937,7 @@ mod tests {
         let d = project();
         let lang = go();
         for i in 0..5 {
-            let m = manifest(d.path(), None, &[]);
+            let m = manifest(d.path(), None, &none());
             store.store(
                 &key(&lang, &format!("fp{i}")),
                 d.path(),

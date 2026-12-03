@@ -699,10 +699,10 @@ fn run_adapters_cached(
         );
         eprintln!("{line}");
         progress(&line);
-        let before = keyed
-            .as_ref()
-            .filter(|_| how.store)
-            .map(|_| cache::manifest(&src.root, None, exclude));
+        let before = keyed.as_ref().filter(|_| how.store).map(|_| {
+            let skip = cache::Skip::new(&src.root, exclude, &lang.exclude);
+            cache::manifest(&src.root, None, &skip)
+        });
         let doc = adapter::run(lang, &src, &plugins, progress)?;
         if let (Some((s, fp)), Some(before)) = (&keyed, before) {
             s.store(

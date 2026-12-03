@@ -1284,15 +1284,21 @@ pub fn walk(root: &Path) -> Vec<String> {
 }
 
 impl Sources {
-    /// Lists the files that git tracks under each root. For a root outside
-    /// git, it walks the folder instead (see [`walk`]).
-    pub fn new(roots: Vec<PathBuf>, hint: Option<String>) -> Sources {
+    /// Lists the files that git tracks under each root. With `walk`, a root
+    /// outside git gets walked instead (see [`walk`]); without it, such a
+    /// root lists no files, so the read tools open only what the map names.
+    /// Only a folder that the user started `acu mcp` in gets walked, never a
+    /// root that a finished map or a config implies.
+    pub fn new(roots: Vec<PathBuf>, hint: Option<String>, walk: bool) -> Sources {
         let mut tracked = HashSet::new();
         let mut walked = false;
         for root in &roots {
             if !in_git(root) {
+                if !walk {
+                    continue;
+                }
                 walked = true;
-                tracked.extend(walk(root));
+                tracked.extend(self::walk(root));
                 continue;
             }
             let out = std::process::Command::new("git")
@@ -1693,10 +1699,27 @@ mod tests {
     }
 
     #[test]
+    fn only_a_started_folder_gets_walked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("notes.txt"), "private\n").unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        // A root that a finished map or a config implies lists nothing
+        // outside git, so the read tools open only what the map names.
+        let implied = Sources::new(vec![root.clone()], None, false);
+        assert!(implied.files().is_empty() && !implied.walked());
+        let started = Sources::new(vec![root], None, true);
+        assert_eq!(started.files(), vec!["notes.txt"]);
+    }
+
+    #[test]
     fn read_source_stays_inside_the_project() {
         let (dir, a) = fixture();
         let snap = a.snapshot().unwrap();
-        let shop = Sources::new(vec![dir.path().join("shop").canonicalize().unwrap()], None);
+        let shop = Sources::new(
+            vec![dir.path().join("shop").canonicalize().unwrap()],
+            None,
+            false,
+        );
         let t = read_source(&snap, a.sources(), "shop/shop.go", 3, 4);
         assert!(t.contains("    3  // Service sells books."), "{t}");
         let t = read_source(&snap, a.sources(), "Service.Buy", 0, 0);

@@ -86,7 +86,10 @@ folder without `atlas.yaml`, `acu mcp` does this:
 6. A folder with no known language stays in text mode. A folder outside git,
    or one that git ignores, gets walked: `acu` lists its files, skips hidden
    names and the folders `node_modules`, `target`, `vendor`, `dist`, `build`,
-   `__pycache__` and `venv`, and stops at 50,000 files.
+   `__pycache__` and `venv`, and stops at 50,000 files. Only the folder that
+   `acu mcp` starts in gets walked this way. Once the map arrives, the read
+   tools list the files of the map's repository roots; a folder inside a
+   repository lists its files once, by their paths from the repository root.
 
 `--root <folder>` names the folder; the default is the current folder.
 
@@ -137,6 +140,9 @@ folder that `acu mcp` detected languages in.
    - the variables `GOFLAGS`, `GOOS`, `GOARCH`, `GOWORK`, `GOEXPERIMENT`,
      `CGO_ENABLED`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONPATH`, `RUSTFLAGS`,
      `RUSTUP_TOOLCHAIN` and every `ACU_ADAPTER_*`;
+   - for an adapter that runs from source, its source folder: the folder
+     that `go run` starts in, or the folder of the `Cargo.toml` that
+     `cargo run --manifest-path` names;
    - the language entry and its entry-point plugins;
    - the content of the dependency files under the language's root, ignored
      by git or not: `go.mod`, `go.sum`, `go.work`, `package.json`, the lock
@@ -146,7 +152,9 @@ folder that `acu mcp` detected languages in.
    (tracked files and untracked files that git does not ignore), or as a
    walk finds them: size, time and a hash of the content. `atlas.yaml` and
    the output file stay out of it, so a draft or an extraction never counts
-   as a change to the code.
+   as a change to the code. So do the folders that the language's `exclude`
+   globs name, since the adapter never reads them, and any path that is not
+   a regular file, such as a git submodule or a nested repository.
 
 `acu` takes the manifest before the adapter runs and again after. A file
 that changed during the run counts as changed at every later lookup. A file
@@ -172,7 +180,11 @@ On a stale hit, every answer of `acu mcp` starts with a note such as
 `Note: 1 file changed since this map (shelf/core.py); symbols, lines and uses
 in them may have moved.` The note goes when the new map replaces the stale
 one. Without trust, a detected config gets no new map, and the note says how
-to add trust.
+to add trust. When the new map fails to build, the note says so and gives
+the reason; the stale map stays until the cause is fixed and `acu` starts
+again. A draft written while the new map builds stays: when `atlas.yaml`
+changed during the run, the new map applies it again before it goes on
+show.
 
 `acu extract`, the studio and `acu check` never read the cache, so a change
 to an adapter always shows in their output and in the count snapshots.
@@ -189,8 +201,8 @@ to an adapter always shows in their output and in the count snapshots.
    goes on.
 5. Inputs outside the language's root escape the manifest: a Go
    `replace ../x`, a `tsconfig.json` that extends a file in a parent folder,
-   and edits inside a git submodule. After such a change, pass `--no-cache`
-   once.
+   edits inside a git submodule, and a file in an excluded folder that the
+   mapped code still imports. After such a change, pass `--no-cache` once.
 6. The cache holds the map of private code in your cache folder until
    `acu cache clean` deletes it.
 
@@ -400,9 +412,12 @@ keeps no other guide files yet, so the write tools change that one file.
    refuses an absolute path, a path that then leaves the folder, a file or
    folder whose name starts with a dot (such as `.git/config` or `.env`),
    a file over 2 MB, and a file that neither git tracks (`git ls-files`)
-   nor the map names. In a folder outside git, or one that git ignores, a
-   walk's list takes the place of git's (see
+   nor the map names. In a folder outside git, or one that git ignores, that
+   `acu mcp` starts in without a map, a walk's list takes the place of
+   git's (see
    [Start in a folder without atlas.yaml](#start-in-a-folder-without-atlasyaml), step 6).
+   Any other root outside git, such as the `--root` of `-d atlas.json`,
+   lists no files, so `read_source` opens only the files that the map names.
 2. The write tools change only the `atlas.yaml` that the server started
    with, and nothing else: no source file, no other config. Each line that
    a write leaves keeps its own line ending, CR LF or LF. A new line takes

@@ -229,15 +229,18 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
             if stale.is_empty() {
                 return Ok(Arc::new(Live::of(Arc::new(atlas))));
             }
-            let hint = if trusted {
-                "acu builds a new map now; call again soon for exact answers"
-            } else {
-                TRUST_HINT
-            };
-            atlas = atlas.with_stale(stale, hint);
+            let hint = Arc::new(Mutex::new(
+                if trusted {
+                    "acu builds a new map now; call again soon for exact answers"
+                } else {
+                    TRUST_HINT
+                }
+                .to_string(),
+            ));
+            atlas = atlas.with_stale(stale, hint.clone());
             let live = Arc::new(Live::of(Arc::new(atlas)));
             if trusted {
-                background(ctx, live.clone(), None);
+                background(ctx, live.clone(), Report::Hint(hint));
             }
             return Ok(live);
         }
@@ -255,7 +258,7 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
     let text = Atlas::text(&root, pending.clone(), note, read_only)?;
     let live = Arc::new(Live::of(Arc::new(text)));
     if trusted {
-        background(ctx, live.clone(), Some(pending));
+        background(ctx, live.clone(), Report::Pending(pending));
     } else {
         eprintln!("acu: runs no build tools without trust; {TRUST_HINT}");
     }
@@ -287,6 +290,19 @@ impl Build {
         }
     }
 
+    /// The revision of atlas.yaml on disk now, for a config from a file;
+    /// `None` for a detected config, which takes no drafts.
+    fn revision(&self) -> Option<String> {
+        match &self.source {
+            Source::File(path) => Some(
+                std::fs::read_to_string(path)
+                    .map(|t| super::atlas::revision(&t))
+                    .unwrap_or_default(),
+            ),
+            Source::Detected(_) => None,
+        }
+    }
+
     /// Runs the adapters, storing their output when the cache is on.
     fn run(&self) -> Result<Atlas> {
         let how = if self.o.cache {
@@ -302,24 +318,45 @@ impl Build {
     }
 }
 
+/// Where a background run reports a failure, so that the agent sees it in
+/// its answers and not only on standard error.
+enum Report {
+    /// Text mode: the map tools answer with the reason.
+    Pending(Arc<Pending>),
+    /// A stale map on show: its note says the rebuild failed.
+    Hint(Arc<Mutex<String>>),
+}
+
 /// Runs the adapters in a background thread and puts the map on show. On a
-/// failure, `pending` (text mode) records the reason; a stale map stays on
-/// show with its note.
-fn background(ctx: Arc<Build>, live: Arc<Live>, pending: Option<Arc<Pending>>) {
+/// failure, `report` records the reason; a stale map stays on show with its
+/// note. When atlas.yaml changes during the run, as a draft does, the new
+/// map applies it again before it goes on show, so the draft stays.
+fn background(ctx: Arc<Build>, live: Arc<Live>, report: Report) {
     eprintln!("acu: building the map in the background");
     std::thread::spawn(move || {
+        let before = ctx.revision();
         let built = ctx.run().and_then(|a| {
-            let a = a.sharing(live.write_lock());
-            live.install(Arc::new(a), || false)
-                .map_err(anyhow::Error::msg)
+            let a = Arc::new(a.sharing(live.write_lock()));
+            let changed = || match &before {
+                Some(b) => a.config_text().map(|(_, rev)| rev != *b).unwrap_or(true),
+                None => false,
+            };
+            live.install(a.clone(), changed).map_err(anyhow::Error::msg)
         });
         match built {
             Ok(()) => eprintln!("acu: the map is ready"),
             Err(e) => {
                 let msg = format!("{e:#}");
                 eprintln!("acu: the adapters failed: {msg}");
-                if let Some(p) = pending {
-                    p.set(Waiting::Failed(msg));
+                match report {
+                    Report::Pending(p) => p.set(Waiting::Failed(msg)),
+                    Report::Hint(h) => {
+                        if let Ok(mut h) = h.lock() {
+                            *h = format!(
+                                "acu could not build a new map ({msg}); answers come from the old map until the cause is fixed and acu starts again"
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -382,6 +419,59 @@ mod tests {
         let live = open(dir.path(), None, o).unwrap();
         let why = live.get().unwrap().waiting().unwrap();
         assert!(why.contains("--trust"), "{why}");
+    }
+
+    /// Writes an atlas.yaml whose one language runs `command`, and loads
+    /// it into a background run.
+    fn build_with(dir: &Path, command: &str) -> Arc<Build> {
+        let path = dir.join("atlas.yaml");
+        std::fs::write(
+            &path,
+            format!("version: 1\nproject:\n  name: x\nlanguages:\n  - adapter: go\n    command: [{command}]\n"),
+        )
+        .unwrap();
+        let path = path.canonicalize().unwrap();
+        Arc::new(Build {
+            root: dir.canonicalize().unwrap(),
+            loaded: config::load(&path).unwrap(),
+            source: Source::File(path.clone()),
+            exclude: vec![path],
+            o: OPTS,
+        })
+    }
+
+    #[test]
+    fn a_failed_rebuild_replaces_the_stale_hint() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = build_with(dir.path(), "\"false\"");
+        let pending = Arc::new(Pending::new(Waiting::Building));
+        let text = Atlas::text(dir.path(), pending, String::new(), None).unwrap();
+        let hint = Arc::new(Mutex::new("acu builds a new map now".to_string()));
+        let atlas = text.with_stale(vec!["a.go".into()], hint.clone());
+        let live = Arc::new(Live::of(Arc::new(atlas)));
+        background(ctx, live.clone(), Report::Hint(hint.clone()));
+        let start = Instant::now();
+        while hint.lock().unwrap().starts_with("acu builds") {
+            assert!(start.elapsed().as_secs() < 30, "the rebuild never ended");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let note = live.get().unwrap().stale_note().unwrap();
+        assert!(
+            note.contains("could not build a new map") && note.contains("adapter failed"),
+            "{note}"
+        );
+    }
+
+    #[test]
+    fn a_draft_changes_the_revision_that_the_rebuild_compares() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = build_with(dir.path(), "\"false\"");
+        let before = ctx.revision().expect("a config file has a revision");
+        let path = dir.path().join("atlas.yaml");
+        let mut text = std::fs::read_to_string(&path).unwrap();
+        text.push_str("regions:\n  - id: core\n    name: Core\n");
+        std::fs::write(&path, text).unwrap();
+        assert_ne!(ctx.revision().unwrap(), before);
     }
 
     #[test]

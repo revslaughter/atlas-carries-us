@@ -99,8 +99,9 @@ pub struct Atlas {
     /// config that acu detected.
     note: Option<String>,
     /// The files that changed since the adapters read them, for a map from
-    /// a stale cache entry, and what to do about it.
-    stale: Option<(Vec<String>, &'static str)>,
+    /// a stale cache entry, and what to do about it. The background run
+    /// shares the hint, so a failed rebuild can say so.
+    stale: Option<(Vec<String>, Arc<Mutex<String>>)>,
 }
 
 /// The slot that holds the map a server shows now. `acu serve` and `acu mcp`
@@ -242,6 +243,26 @@ const RETIRED: &str =
 /// The message of a lock that a panic in another thread left broken.
 const BROKEN: &str = "acu: a lock broke after an earlier failure; restart acu";
 
+/// The roots whose files the read tools see for a detected map: the
+/// repository roots, where the map's paths start, and the folder itself
+/// only when no repository root holds it. A folder inside a repository
+/// would otherwise list each of its files twice, under two names.
+fn detected_roots(repo_roots: &[PathBuf], root: &Path) -> Result<Vec<PathBuf>> {
+    let mut roots: Vec<PathBuf> = repo_roots
+        .iter()
+        .filter_map(|r| r.canonicalize().ok())
+        .collect();
+    let root = root
+        .canonicalize()
+        .with_context(|| format!("find {}", root.display()))?;
+    if !roots.iter().any(|r| root.starts_with(r)) {
+        roots.push(root);
+    }
+    roots.sort();
+    roots.dedup();
+    Ok(roots)
+}
+
 impl Atlas {
     /// Opens a map from the adapters' output and a config; the result must
     /// pass the same check as `acu extract`. `read_only` says why the write
@@ -267,7 +288,7 @@ impl Atlas {
         Ok(Atlas {
             origin: Origin::Config { path, run },
             current: RwLock::new(Arc::new(snap)),
-            sources: Sources::new(roots, None),
+            sources: Sources::new(roots, None, false),
             read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
@@ -298,7 +319,7 @@ impl Atlas {
                 stamp: Mutex::new(stamp),
             },
             current: RwLock::new(Arc::new(Snapshot::new(doc, Vec::new()))),
-            sources: Sources::new(vec![root], hint),
+            sources: Sources::new(vec![root], hint, false),
             read_only: Some(
                 "acu serves a finished atlas.json, so no config stands behind it; start acu with -c atlas.yaml to draft text",
             ),
@@ -322,18 +343,11 @@ impl Atlas {
         let snap = assemble_checked(&run, cfg).map_err(|e| {
             anyhow::anyhow!("{e}; write an atlas.yaml that fixes it, such as with acu studio")
         })?;
-        let mut roots: Vec<PathBuf> = run
-            .repo_roots
-            .iter()
-            .chain(std::iter::once(&root.to_path_buf()))
-            .filter_map(|r| r.canonicalize().ok())
-            .collect();
-        roots.sort();
-        roots.dedup();
+        let roots = detected_roots(&run.repo_roots, root)?;
         Ok(Atlas {
             origin: Origin::Detected,
             current: RwLock::new(Arc::new(snap)),
-            sources: Sources::new(roots, None),
+            sources: Sources::new(roots, None, true),
             read_only: Some(NO_CONFIG),
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
@@ -362,7 +376,7 @@ impl Atlas {
         Ok(Atlas {
             origin: Origin::Text { pending },
             current: RwLock::new(Arc::new(Snapshot::new(empty_doc(&name), Vec::new()))),
-            sources: Sources::new(vec![root], None),
+            sources: Sources::new(vec![root], None, true),
             read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
@@ -382,7 +396,7 @@ impl Atlas {
 
     /// Marks the map as built from files that have changed since: every
     /// answer from the map then says so, with `hint` on what happens next.
-    pub fn with_stale(mut self, changed: Vec<String>, hint: &'static str) -> Atlas {
+    pub fn with_stale(mut self, changed: Vec<String>, hint: Arc<Mutex<String>>) -> Atlas {
         self.stale = Some((changed, hint));
         self
     }
@@ -391,6 +405,7 @@ impl Atlas {
     /// from a stale cache entry; `None` otherwise.
     pub fn stale_note(&self) -> Option<String> {
         self.stale.as_ref().map(|(c, hint)| {
+            let hint = hint.lock().map(|h| h.clone()).unwrap_or_default();
             format!(
                 "Note: {}; symbols, lines and uses in them may have moved. {hint}.",
                 crate::cache::describe(c)
@@ -1148,5 +1163,21 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
         assert!(!atlas.writable());
         let err = atlas.write(|t| Ok((t.to_string(), "test"))).err().unwrap();
         assert!(err.contains("--read-only"), "{err}");
+    }
+
+    #[test]
+    fn a_detected_folder_inside_a_repository_lists_files_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().canonicalize().unwrap();
+        std::fs::create_dir(repo.join("sub")).unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let other = other.path().canonicalize().unwrap();
+        assert_eq!(
+            detected_roots(std::slice::from_ref(&repo), &repo.join("sub")).unwrap(),
+            vec![repo.clone()]
+        );
+        let mut want = vec![other.clone(), repo.join("sub")];
+        want.sort();
+        assert_eq!(detected_roots(&[other], &repo.join("sub")).unwrap(), want);
     }
 }

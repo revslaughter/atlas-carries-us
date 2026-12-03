@@ -27,7 +27,9 @@ The build follows the design below, with these differences:
    only `acu mcp` without a config. Its tool list holds the write tools from
    the start; they answer "still building" until the map arrives.
 4. **A root that git ignores gets walked.** `git ls-files` lists nothing
-   there, so the manifest and the read tools would see no files.
+   there, so the manifest and the read tools would see no files. The read
+   tools walk only the folder that `acu mcp` starts in, never a root that
+   `-d atlas.json` or a config implies.
 5. **Pruning takes no lock file.** Each entry arrives through a rename, and
    a delete that finds no file counts as done.
 6. **No `atlas.manifest.json` beside `acu extract`'s output yet.** It
