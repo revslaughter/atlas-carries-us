@@ -6,7 +6,38 @@ what uses it, and which function, test or doc section holds a piece of text.
 The plan builds on the map and the MCP server that exist today
 ([`mcp.md`](../mcp.md)).
 
-Status: draft 4, after three reviews. Ready for the maintainer's decision.
+Status: the maintainer approved the plan and its five "ask first" items.
+Items 1, 2 and 5 exist, with the manifest of item 4. Items 3 and 6, and the
+marks of item 4, wait for the evaluation. [`mcp.md`](../mcp.md) describes
+what exists.
+
+## What the build changed
+
+The build follows the design below, with these differences:
+
+1. **The manifest hashes content with FNV-1a**, not with git's blob hash.
+   Each entry's own manifest serves as the table of known hashes, so `acu`
+   reads a file only when its size or time changed, or when its time counts
+   as unsure.
+2. **A stale map carries one note on every answer**, such as
+   `Note: 1 file changed since this map (shelf/core.py)`, in place of the
+   marks per tool in item 4. The stale map shows only until the background
+   run replaces it.
+3. **`acu mcp -c` starts at once too**, from the cache or in text mode, not
+   only `acu mcp` without a config. Its tool list holds the write tools from
+   the start; they answer "still building" until the map arrives.
+4. **A root that git ignores gets walked.** `git ls-files` lists nothing
+   there, so the manifest and the read tools would see no files.
+5. **Pruning takes no lock file.** Each entry arrives through a rename, and
+   a delete that finds no file counts as done.
+6. **No `atlas.manifest.json` beside `acu extract`'s output yet.** It
+   belongs to the marks of item 4.
+7. **The wider read rules of item 3 wait with item 3.** `read_source` opens
+   what it opened before, plus the files of a walk outside git.
+
+Measured on Hono: the first useful answer after a start drops from 9.2 s
+(adapters run) to 0.13 s (fresh hit). A `touch` that changes no content
+still gives a fresh hit.
 
 ## Problem
 
@@ -421,6 +452,8 @@ run. The gain lies in the labels, which save the reads that follow a bare
 `grep`.
 
 ## Ask the maintainer first
+
+The maintainer approved all five items below on 2026-12-03.
 
 1. **Start without a config, and `--trust`.** Item 1 adds a mode in which
    `acu` maps a folder that no person configured, and a flag that lets it
