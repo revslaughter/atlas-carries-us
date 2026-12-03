@@ -497,6 +497,7 @@ async function folderRun() {
 /** Checks the cache of adapter output on an invented Python project: a fresh hit, a stale hit with its note, and the rebuild. */
 async function cacheRun() {
   const dir = join(work, "cached");
+  rmSync(dir, { recursive: true, force: true });
   mkdirSync(join(dir, "shelf"), { recursive: true });
   writeFileSync(
     join(dir, "atlas.yaml"),
@@ -529,7 +530,7 @@ async function cacheRun() {
   const stale = stdioClient(config);
   await initialize(stale);
   await expect(stale, "cache, stale hit", "search", { query: "shelve" }, [
-    "Note: 1 file changed since this map (shelf/core.py)",
+    "Note: 1 file changed since this map (out/mcp/cached/shelf/core.py)",
     "function shelve — ",
   ]);
   let r = await tool(stale, "search", { query: "unshelve" });
@@ -543,6 +544,28 @@ async function cacheRun() {
     r.text,
   );
   await stale.close();
+
+  // A tour step that names a new function does not fit the cached map. The server
+  // must start anyway, show the files, and build a map that fits.
+  writeFileSync(
+    join(dir, "shelf", "extra.py"),
+    '"""Extra shelves."""\n\n\ndef stack(book):\n    """Stacks a book."""\n    return book\n',
+  );
+  writeFileSync(
+    config,
+    readFileSync(config, "utf8") +
+      "tour:\n  - title: Stack a book\n    open: { view: symbol, name: stack }\n    text: One function stacks a book.\n",
+  );
+  const misfit = stdioClient(config);
+  await initialize(misfit);
+  await waitForMap(misfit, "cache, a config that the cache does not fit");
+  await expect(misfit, "cache, misfit", "search", { query: "stack" }, ["function stack — "]);
+  await misfit.close();
+  check(
+    misfit.stderr().includes("does not fit the config now"),
+    "cache: a cached map that the config does not fit makes way for a new run",
+    misfit.stderr(),
+  );
 
   const clean = spawnSync(acu, ["cache", "clean", "--root", dir], { encoding: "utf8" });
   check(

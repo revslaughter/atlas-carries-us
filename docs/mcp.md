@@ -24,7 +24,7 @@ labels it until a person checks it.
    cache holds their output for files that have not changed (see
    [The cache](#the-cache)). `acu mcp` answers at once: it takes the map from
    the cache, or shows the files while the adapters run in the background.
-   Until the map is ready, `overview` and `read_source` work, and the other
+   Until the map arrives, `overview` and `read_source` work, and the other
    tools answer `acu: the map is still building`. The tool list holds the
    same tools before and after the map arrives.
 2. `--addr` moves `acu serve` to another address; the MCP server moves with
@@ -90,8 +90,11 @@ folder without `atlas.yaml`, `acu mcp` does this:
    `acu mcp` starts in gets walked this way. Once the map arrives, the read
    tools list the files of the map's repository roots; a folder inside a
    repository lists its files once, by their paths from the repository root.
+   With `-c atlas.yaml`, no folder gets walked: from the start, the read
+   tools list what git lists in the languages' repository roots, as the map
+   to come does.
 
-`--root <folder>` names the folder; the default is the current folder.
+`--root <folder>` names the folder; without it, `acu` uses the current folder.
 
 ## For coding agents
 
@@ -150,11 +153,17 @@ folder that `acu mcp` detected languages in.
      `pyproject.toml`, `Cargo.toml`, `Cargo.lock` and their kin.
 3. A manifest of the files under the language's root, as git lists them
    (tracked files and untracked files that git does not ignore), or as a
-   walk finds them: size, time and a hash of the content. `atlas.yaml` and
-   the output file stay out of it, so a draft or an extraction never counts
-   as a change to the code. So do the folders that the language's `exclude`
-   globs name, since the adapter never reads them, and any path that is not
-   a regular file, such as a git submodule or a nested repository.
+   walk finds them: size, time and a hash of the content. The cache's walk
+   skips hidden names and the folders `node_modules`, `target`,
+   `__pycache__` and `venv`, but keeps `vendor`, `dist` and `build`, which
+   an adapter may read. These paths stay out of the manifest:
+   - `atlas.yaml` and the output file, so a draft or an extraction never
+     counts as a change to the code. The entry records them, so a later
+     lookup leaves them out too, even from a command that writes no output;
+   - the folders that the language's `exclude` globs name, since the
+     adapter never reads them;
+   - any path other than a regular file, such as a git submodule or a
+     nested repository.
 
 `acu` takes the manifest before the adapter runs and again after. A file
 that changed during the run counts as changed at every later lookup. A file
@@ -165,8 +174,9 @@ lookup, since a later edit in the same clock tick would keep the time.
 
 1. A **fresh hit**: the fingerprint matches and no file changed. A new time
    with the same content counts as no change.
-2. A **stale hit**: the fingerprint matches, and at most 50 files, or 5 % of
-   the manifest when that is more, changed, were added or went.
+2. A **stale hit**: the fingerprint matches, and at most 50 files changed,
+   appeared or went. A manifest of more than 1,000 files allows 5 % of its
+   files instead.
 3. Anything else misses.
 
 | Command | Fresh hit | Stale hit | Miss |
@@ -181,8 +191,8 @@ On a stale hit, every answer of `acu mcp` starts with a note such as
 in them may have moved.` The note goes when the new map replaces the stale
 one. Without trust, a detected config gets no new map, and the note says how
 to add trust. When the new map fails to build, the note says so and gives
-the reason; the stale map stays until the cause is fixed and `acu` starts
-again. A draft written while the new map builds stays: when `atlas.yaml`
+the reason; the stale map stays until someone fixes the cause and `acu`
+starts again. A draft written while the new map builds stays: when `atlas.yaml`
 changed during the run, the new map applies it again before it goes on
 show.
 
@@ -198,12 +208,17 @@ to an adapter always shows in their output and in the count snapshots.
    through a temporary file and a rename, so a reader never sees half an
    entry.
 4. A cache folder that `acu` cannot write costs one message; the command
-   goes on.
-5. Inputs outside the language's root escape the manifest: a Go
+   goes on. So does a walk outside git that meets more than 50,000 files:
+   `acu` stores nothing for that language, since it could not see every
+   change.
+5. A cached map that the config no longer fits, such as after a new region
+   names a package that the cached output lacks, counts as a miss: `acu mcp`
+   shows the files and builds a new map.
+6. Inputs outside the language's root escape the manifest: a Go
    `replace ../x`, a `tsconfig.json` that extends a file in a parent folder,
    edits inside a git submodule, and a file in an excluded folder that the
    mapped code still imports. After such a change, pass `--no-cache` once.
-6. The cache holds the map of private code in your cache folder until
+7. The cache holds the map of private code in your cache folder until
    `acu cache clean` deletes it.
 
 ## Connect a client

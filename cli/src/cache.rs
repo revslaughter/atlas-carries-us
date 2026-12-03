@@ -86,6 +86,11 @@ struct Entry {
     manifest: Manifest,
     /// The adapter's document.
     doc: Value,
+    /// The paths that the manifest left out as acu's own files, such as the
+    /// output of `acu extract --cache`. A lookup leaves them out too, even
+    /// when its command names no output.
+    #[serde(default)]
+    skipped: Vec<String>,
 }
 
 /// Hashes bytes with FNV-1a, 64 bits: fast, and stable across runs and
@@ -169,12 +174,23 @@ fn count_files(dir: &Path) -> usize {
         .unwrap_or(0)
 }
 
+/// Folders that the cache's walk skips: downloaded packages and build
+/// output that no adapter reads as code. It keeps `vendor`, `dist` and
+/// `build`, which an adapter may read.
+const CACHE_SKIP: &[&str] = &["node_modules", "target", "__pycache__", "venv"];
+
 /// Lists the files under a root, relative to it: what git tracks plus
 /// untracked files that git does not ignore, or, outside git or in a folder
-/// that git ignores, a walk.
-fn list(root: &Path) -> Vec<String> {
+/// that git ignores, a walk. Returns `None` when the walk stopped before it
+/// saw every file, since a change past that point would go unseen.
+fn list(root: &Path) -> Option<Vec<String>> {
+    let walk = || {
+        let (files, all) =
+            crate::mcp::read::walk_with(root, CACHE_SKIP, crate::mcp::read::MAX_WALK);
+        all.then_some(files)
+    };
     if !crate::mcp::read::in_git(root) {
-        return crate::mcp::read::walk(root);
+        return walk();
     }
     let out = Command::new("git")
         .arg("-C")
@@ -198,9 +214,9 @@ fn list(root: &Path) -> Vec<String> {
                 .collect();
             v.sort();
             v.dedup();
-            v
+            Some(v)
         }
-        None => crate::mcp::read::walk(root),
+        None => walk(),
     }
 }
 
@@ -267,6 +283,16 @@ impl Skip {
     }
 }
 
+/// The path from a repository root to a language's root, with a `/` at the
+/// end, or nothing when they match: what turns a manifest's path into a
+/// path of the map.
+pub fn prefix(repo_root: &Path, root: &Path) -> String {
+    match relative(repo_root, root) {
+        Some(r) if !r.is_empty() => format!("{r}/"),
+        _ => String::new(),
+    }
+}
+
 /// Writes `path` relative to `root`, with `/` between names. Both sides
 /// resolve links first; a path that does not exist yet resolves through its
 /// folder. Returns `None` for a path outside the root.
@@ -292,14 +318,15 @@ fn relative(root: &Path, path: &Path) -> Option<String> {
 
 /// Takes the manifest of a root. A file that `known` lists with the same
 /// size and time, and that was not unsure there, keeps its hash; every other
-/// file gets read and hashed. The paths that `skip` names stay out.
-pub fn manifest(root: &Path, known: Option<&Manifest>, skip: &Skip) -> Manifest {
+/// file gets read and hashed. The paths that `skip` names stay out. Returns
+/// `None` when acu cannot list every file under the root.
+pub fn manifest(root: &Path, known: Option<&Manifest>, skip: &Skip) -> Option<Manifest> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let mut m = Manifest::new();
-    for rel in list(root) {
+    for rel in list(root)? {
         if skip.skips(&rel) {
             continue;
         }
@@ -327,7 +354,7 @@ pub fn manifest(root: &Path, known: Option<&Manifest>, skip: &Skip) -> Manifest 
             },
         );
     }
-    m
+    Some(m)
 }
 
 /// Lists the paths whose content differs between two manifests, sorted:
@@ -639,8 +666,9 @@ impl Store {
         if entry.fingerprint != key.fp {
             return None;
         }
-        let skip = Skip::new(root, exclude, &key.lang.exclude);
-        let now = manifest(root, Some(&entry.manifest), &skip);
+        let mut skip = Skip::new(root, exclude, &key.lang.exclude);
+        skip.files.extend(entry.skipped.iter().cloned());
+        let now = manifest(root, Some(&entry.manifest), &skip)?;
         let changed = changed(&entry.manifest, &now);
         let ok = changed.is_empty()
             || (how == Lookup::Stale && changed.len() <= stale_limit(entry.manifest.len()));
@@ -664,7 +692,9 @@ impl Store {
         doc: &Value,
     ) {
         let skip = Skip::new(root, exclude, &key.lang.exclude);
-        let after = manifest(root, Some(&before), &skip);
+        let Some(after) = manifest(root, Some(&before), &skip) else {
+            return;
+        };
         let moved = changed(&before, &after);
         let mut m = before;
         for p in moved {
@@ -676,6 +706,7 @@ impl Store {
             fingerprint: key.fp.to_string(),
             manifest: m,
             doc: doc.clone(),
+            skipped: skip.files,
         };
         if let Err(e) = self.write(key, &entry) {
             eprintln!("acu: could not store the {} adapter's output in the cache: {e:#}; the next start runs it again", key.lang.adapter);
@@ -756,15 +787,15 @@ mod tests {
     fn manifests_find_changed_new_and_deleted_files() {
         let d = project();
         let root = d.path();
-        let m1 = manifest(root, None, &none());
+        let m1 = manifest(root, None, &none()).unwrap();
         assert_eq!(m1.keys().collect::<Vec<_>>(), vec!["a.go", "b.go"]);
         std::fs::write(root.join("a.go"), "package b\n").unwrap();
         std::fs::remove_file(root.join("b.go")).unwrap();
         std::fs::write(root.join("c.go"), "package a\n").unwrap();
-        let m2 = manifest(root, Some(&m1), &none());
+        let m2 = manifest(root, Some(&m1), &none()).unwrap();
         assert_eq!(changed(&m1, &m2), vec!["a.go", "b.go", "c.go"]);
         // A rewrite with the same bytes changes nothing.
-        let m3 = manifest(root, Some(&m2), &none());
+        let m3 = manifest(root, Some(&m2), &none()).unwrap();
         assert!(changed(&m2, &m3).is_empty());
     }
 
@@ -772,7 +803,7 @@ mod tests {
     fn a_racy_file_gets_hashed_again() {
         let d = project();
         let p = d.path().join("a.go");
-        let m1 = manifest(d.path(), None, &none());
+        let m1 = manifest(d.path(), None, &none()).unwrap();
         assert!(m1["a.go"].racy, "a file written just now counts as unsure");
         // Same size, same time stamp, other bytes: only a new hash sees it.
         let t = std::fs::metadata(&p).unwrap().modified().unwrap();
@@ -783,11 +814,11 @@ mod tests {
             .unwrap()
             .set_modified(t)
             .unwrap();
-        let m2 = manifest(d.path(), Some(&m1), &none());
+        let m2 = manifest(d.path(), Some(&m1), &none()).unwrap();
         assert_eq!(changed(&m1, &m2), vec!["a.go"]);
         // Once old, a file keeps its hash without a read.
         age(&p);
-        let m3 = manifest(d.path(), Some(&m2), &none());
+        let m3 = manifest(d.path(), Some(&m2), &none()).unwrap();
         assert!(!m3["a.go"].racy);
     }
 
@@ -814,7 +845,7 @@ mod tests {
             &["examples/**".to_string()],
         );
         std::fs::write(d.path().join("out.json"), "{}").unwrap();
-        let m = manifest(d.path(), None, &skip);
+        let m = manifest(d.path(), None, &skip).unwrap();
         assert_eq!(
             m.keys().collect::<Vec<_>>(),
             vec!["a.go", "atlas.json", "b.go"]
@@ -851,6 +882,65 @@ mod tests {
     }
 
     #[test]
+    fn a_walk_keeps_vendor_and_reports_a_cut() {
+        let d = project();
+        std::fs::create_dir_all(d.path().join("vendor/x")).unwrap();
+        std::fs::write(d.path().join("vendor/x/x.go"), "package x\n").unwrap();
+        let m = manifest(d.path(), None, &none()).unwrap();
+        assert!(m.contains_key("vendor/x/x.go"), "{:?}", m.keys());
+        let (files, all) = crate::mcp::read::walk_with(d.path(), CACHE_SKIP, 2);
+        assert_eq!(files.len(), 2);
+        assert!(!all, "a walk that stops early says so");
+    }
+
+    #[test]
+    fn the_stale_prefix_runs_from_the_repository_root() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("corpus/go/chi")).unwrap();
+        assert_eq!(
+            prefix(d.path(), &d.path().join("corpus/go/chi")),
+            "corpus/go/chi/"
+        );
+        assert_eq!(prefix(d.path(), d.path()), "");
+    }
+
+    #[test]
+    fn a_lookup_leaves_out_what_the_store_left_out() {
+        let cache = tempfile::tempdir().unwrap();
+        let store = Store {
+            dir: cache.path().join("p"),
+        };
+        let d = project();
+        let root = d.path();
+        for f in ["a.go", "b.go"] {
+            age(&root.join(f));
+        }
+        let lang = go();
+        let doc = serde_json::json!({ "version": 1, "symbols": [] });
+        // `acu extract --cache -o atlas.json` names its output; a later
+        // `acu serve -c` names none, yet the new file must not count.
+        let out = root.join("atlas.json");
+        let before = manifest(
+            root,
+            None,
+            &Skip::new(root, std::slice::from_ref(&out), &[]),
+        )
+        .unwrap();
+        std::fs::write(&out, "{}").unwrap();
+        store.store(
+            &key(&lang, "fp"),
+            root,
+            std::slice::from_ref(&out),
+            before,
+            &doc,
+        );
+        let hit = store
+            .lookup(&key(&lang, "fp"), root, &[], Lookup::Fresh)
+            .expect("fresh");
+        assert!(hit.changed.is_empty(), "{:?}", hit.changed);
+    }
+
+    #[test]
     fn a_nested_repository_is_no_file() {
         let d = project();
         let git = |dir: &Path, args: &[&str]| {
@@ -867,7 +957,7 @@ mod tests {
         git(d.path(), &["init", "-q"]);
         std::fs::create_dir(d.path().join("nested")).unwrap();
         git(&d.path().join("nested"), &["init", "-q"]);
-        let m = manifest(d.path(), None, &none());
+        let m = manifest(d.path(), None, &none()).unwrap();
         assert_eq!(m.keys().collect::<Vec<_>>(), vec!["a.go", "b.go"]);
     }
 
@@ -884,7 +974,7 @@ mod tests {
         }
         let lang = go();
         let doc = serde_json::json!({ "version": 1, "symbols": [] });
-        let before = manifest(root, None, &none());
+        let before = manifest(root, None, &none()).unwrap();
         store.store(&key(&lang, "fp"), root, &[], before, &doc);
         let hit = store
             .lookup(&key(&lang, "fp"), root, &[], Lookup::Fresh)
@@ -918,7 +1008,7 @@ mod tests {
         let d = project();
         let root = d.path();
         let lang = go();
-        let before = manifest(root, None, &none());
+        let before = manifest(root, None, &none()).unwrap();
         // The person edits while the adapter runs.
         std::fs::write(root.join("b.go"), "package a\n\nfunc C() {}\n").unwrap();
         store.store(&key(&lang, "fp"), root, &[], before, &serde_json::json!({}));
@@ -937,7 +1027,7 @@ mod tests {
         let d = project();
         let lang = go();
         for i in 0..5 {
-            let m = manifest(d.path(), None, &none());
+            let m = manifest(d.path(), None, &none()).unwrap();
             store.store(
                 &key(&lang, &format!("fp{i}")),
                 d.path(),

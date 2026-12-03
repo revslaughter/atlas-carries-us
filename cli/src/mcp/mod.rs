@@ -444,17 +444,24 @@ impl ServerHandler for Server {
     }
 }
 
+/// Says whether writes work, for the line that `serve_stdio` prints: on,
+/// off, or later, when a map that takes drafts still builds.
+fn writes_state(a: &Atlas) -> &'static str {
+    match (a.writable(), a.waiting().is_some(), a.building()) {
+        (false, _, _) => "off",
+        (true, false, _) => "on",
+        (true, true, true) => "follow once the map is ready",
+        (true, true, false) => "off until a map exists",
+    }
+}
+
 /// Runs the MCP server over standard input and output until the client
 /// closes them. Messages go to standard error, because standard output
 /// carries the protocol.
 pub async fn serve_stdio(live: Arc<Live>) -> Result<()> {
     eprintln!(
         "acu: the MCP server reads standard input; writes {}",
-        match live.get() {
-            Ok(a) if a.waiting().is_some() => "follow once the map is ready",
-            Ok(a) if a.writable() => "on",
-            _ => "off",
-        }
+        live.get().map_or("off", |a| writes_state(&a))
     );
     let service = Server::new(live)
         .serve(rmcp::transport::stdio())
@@ -519,6 +526,31 @@ mod tests {
             ]
         );
         assert_eq!(tools(false).len(), 8);
+    }
+
+    #[test]
+    fn the_write_line_says_whether_writes_ever_come() {
+        use super::start::{Pending, Waiting};
+        let dir = tempfile::tempdir().unwrap();
+        let text = |state: Waiting, read_only: Option<&'static str>| {
+            let sources = read::Sources::new(vec![dir.path().to_path_buf()], None, true);
+            let pending = Arc::new(Pending::new(state));
+            Atlas::text(dir.path(), sources, pending, String::new(), read_only).unwrap()
+        };
+        let building = text(Waiting::Building, None);
+        assert_eq!(writes_state(&building), "follow once the map is ready");
+        assert_eq!(
+            writes_state(&text(Waiting::NeedsTrust, None)),
+            "off until a map exists"
+        );
+        assert_eq!(
+            writes_state(&text(Waiting::NoLanguage, None)),
+            "off until a map exists"
+        );
+        let detected = text(Waiting::Building, Some(atlas::NO_CONFIG));
+        assert_eq!(writes_state(&detected), "off");
+        let (_d, a) = fixture();
+        assert_eq!(writes_state(&a), "on");
     }
 
     #[test]

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::atlas::Snapshot;
+use crate::assemble::Index;
 
 /// How many rows one page of a list holds.
 pub const PAGE: usize = 25;
@@ -125,9 +126,27 @@ pub struct Lookup {
     region: HashMap<String, (String, String)>,
     /// The paths of the files that the map names, from the repository root.
     files: HashSet<String>,
+    /// The paths by which a unit can be named, which `resolve` tries before
+    /// symbol names.
+    unit_keys: HashSet<String>,
+    /// The last part of each unit's name, by unit ID, as the index keys
+    /// symbol names with it.
+    unit_last: HashMap<String, String>,
 }
 
 impl Lookup {
+    /// Adds the tables about units that the index holds, so that
+    /// [`short`] needs no scan of the units.
+    pub fn with_units(mut self, index: &Index) -> Lookup {
+        for (id, path, name, rel) in &index.units {
+            self.unit_keys.insert(path.clone());
+            self.unit_keys.insert(rel.clone());
+            let last = name.rsplit('/').next().unwrap_or(name);
+            self.unit_last.insert(id.clone(), last.to_string());
+        }
+        self
+    }
+
     /// Builds the tables.
     pub fn new(doc: &Value) -> Lookup {
         let mut l = Lookup {
@@ -141,6 +160,8 @@ impl Lookup {
             items: HashMap::new(),
             region: HashMap::new(),
             files: HashSet::new(),
+            unit_keys: HashSet::new(),
+            unit_last: HashMap::new(),
         };
         let mut file_unit: HashMap<&str, &str> = HashMap::new();
         for (i, c) in arr(doc, "containers").iter().enumerate() {
@@ -328,18 +349,21 @@ fn qual(snap: &Snapshot, id: &str) -> String {
 
 /// The shortest key that every tool resolves back to this ID: the part
 /// after `#`, then the unit's last name in front of it, then the whole ID.
-/// Short keys keep answers small.
+/// Short keys keep answers small. It takes only lookups in tables, so it
+/// costs the same on a large map.
 fn short(snap: &Snapshot, id: &str) -> String {
     if let Some((_, path)) = id.split_once('#') {
         let mut keys = vec![path.to_string()];
-        if let Some(unit) = snap.index.unit_of.get(id) {
-            let name = qual_unit(snap, unit);
-            if !name.is_empty() {
-                keys.push(format!("{name}.{path}"));
-            }
+        if let Some(name) = snap
+            .index
+            .unit_of
+            .get(id)
+            .and_then(|u| snap.lookup.unit_last.get(u))
+        {
+            keys.push(format!("{name}.{path}"));
         }
         for k in keys {
-            if matches!(resolve(snap, &k), Ok(Target::Symbol(ref got)) if got == id) {
+            if leads_to(snap, &k, id) {
                 return k;
             }
         }
@@ -347,14 +371,23 @@ fn short(snap: &Snapshot, id: &str) -> String {
     id.to_string()
 }
 
-/// The last part of a unit's name, as the index keys names with it.
-fn qual_unit(snap: &Snapshot, unit: &str) -> String {
-    snap.index
-        .units
-        .iter()
-        .find(|u| u.0 == unit)
-        .map(|u| u.2.rsplit('/').next().unwrap_or(&u.2).to_string())
-        .unwrap_or_default()
+/// Reports whether [`resolve`] takes `key` to the symbol `id`, in the same
+/// order of tries, through tables only. A key that only `resolve`'s last
+/// scan of bare names would find counts as no match, so [`short`] then
+/// keeps a longer key.
+fn leads_to(snap: &Snapshot, key: &str, id: &str) -> bool {
+    let l = &snap.lookup;
+    if l.sym.contains_key(key) {
+        return key == id;
+    }
+    if l.cont.contains_key(key)
+        || l.entry.contains_key(key)
+        || l.entry_name.contains_key(key)
+        || l.unit_keys.contains(key)
+    {
+        return false;
+    }
+    snap.index.symbol(key).is_ok_and(|got| got == id)
 }
 
 /// The file of a symbol or a container, relative to the repository root.
@@ -1223,7 +1256,7 @@ const WALK_SKIP: &[&str] = &[
 ];
 
 /// How many files a walk outside git lists at most.
-const MAX_WALK: usize = 50_000;
+pub const MAX_WALK: usize = 50_000;
 
 /// Reports whether git lists a folder's files: it lies inside a work tree,
 /// and git does not ignore it. In an ignored folder, `git ls-files` lists
@@ -1247,6 +1280,13 @@ pub fn in_git(root: &Path) -> bool {
 /// names. It skips hidden names and the folders of [`WALK_SKIP`], follows no
 /// link, and stops at [`MAX_WALK`] files.
 pub fn walk(root: &Path) -> Vec<String> {
+    walk_with(root, WALK_SKIP, MAX_WALK).0
+}
+
+/// Lists the files under `root` as [`walk`] does, but skips only the
+/// folders that `skip` names and stops at `max` files. It also reports
+/// whether the list holds every file: `false` when it stopped early.
+pub fn walk_with(root: &Path, skip: &[&str], max: usize) -> (Vec<String>, bool) {
     let mut out = Vec::new();
     let mut todo = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, rel)) = todo.pop() {
@@ -1269,18 +1309,18 @@ pub fn walk(root: &Path) -> Vec<String> {
                 format!("{rel}/{name}")
             };
             if ft.is_dir() {
-                if !WALK_SKIP.contains(&name.as_str()) {
+                if !skip.contains(&name.as_str()) {
                     todo.push((e.path(), path));
                 }
             } else if ft.is_file() {
-                out.push(path);
-                if out.len() >= MAX_WALK {
-                    return out;
+                if out.len() >= max {
+                    return (out, false);
                 }
+                out.push(path);
             }
         }
     }
-    out
+    (out, true)
 }
 
 impl Sources {

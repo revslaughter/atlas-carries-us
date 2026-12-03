@@ -13,6 +13,7 @@ use std::time::Instant;
 use anyhow::{Context, Result};
 
 use super::atlas::{Atlas, Live};
+use super::read::Sources;
 use crate::cache;
 use crate::config;
 use crate::studio::folder::Folder;
@@ -210,6 +211,7 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
         };
         return Ok(Arc::new(Live::of(Arc::new(Atlas::text(
             &root,
+            Sources::new(vec![root.clone()], None, true),
             pending,
             note,
             Some(super::atlas::NO_CONFIG),
@@ -225,24 +227,14 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
     if o.cache {
         if let Some(run) = crate::cached_run(&ctx.loaded, cache::Lookup::Stale, &ctx.exclude) {
             let stale = run.stale.clone();
-            let mut atlas = ctx.atlas(run)?;
-            if stale.is_empty() {
-                return Ok(Arc::new(Live::of(Arc::new(atlas))));
+            match ctx.atlas(run) {
+                Ok(atlas) => return Ok(stale_or_fresh(ctx, atlas, stale, trusted)),
+                // The cached output may not fit the config as it stands now,
+                // such as a region that names a new package. A new run may.
+                Err(e) => eprintln!(
+                    "acu: the cached map does not fit the config now ({e:#}); acu shows the files until a new map exists"
+                ),
             }
-            let hint = Arc::new(Mutex::new(
-                if trusted {
-                    "acu builds a new map now; call again soon for exact answers"
-                } else {
-                    TRUST_HINT
-                }
-                .to_string(),
-            ));
-            atlas = atlas.with_stale(stale, hint.clone());
-            let live = Arc::new(Live::of(Arc::new(atlas)));
-            if trusted {
-                background(ctx, live.clone(), Report::Hint(hint));
-            }
-            return Ok(live);
         }
     }
     let state = if trusted {
@@ -255,7 +247,25 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
         Source::File(_) => (String::new(), o.read_only),
         Source::Detected(n) => (n.clone(), Some(super::atlas::NO_CONFIG)),
     };
-    let text = Atlas::text(&root, pending.clone(), note, read_only)?;
+    let sources = match &ctx.source {
+        // The map to come reads the languages' repository roots and walks
+        // none of them; show the same files meanwhile.
+        Source::File(_) => {
+            let mut roots: Vec<PathBuf> = ctx
+                .loaded
+                .config
+                .languages
+                .iter()
+                .filter_map(|l| crate::adapter::source(&ctx.loaded.dir, l).ok())
+                .filter_map(|s| s.repo_root.canonicalize().ok())
+                .collect();
+            roots.sort();
+            roots.dedup();
+            Sources::new(roots, None, false)
+        }
+        Source::Detected(_) => Sources::new(vec![root.clone()], None, true),
+    };
+    let text = Atlas::text(&root, sources, pending.clone(), note, read_only)?;
     let live = Arc::new(Live::of(Arc::new(text)));
     if trusted {
         background(ctx, live.clone(), Report::Pending(pending));
@@ -263,6 +273,28 @@ pub fn open(root: &Path, config: Option<&Path>, o: Options) -> Result<Arc<Live>>
         eprintln!("acu: runs no build tools without trust; {TRUST_HINT}");
     }
     Ok(live)
+}
+
+/// Puts a map from the cache on show. A stale one carries a note, and, with
+/// trust, a new map builds in the background to replace it.
+fn stale_or_fresh(ctx: Arc<Build>, atlas: Atlas, stale: Vec<String>, trusted: bool) -> Arc<Live> {
+    if stale.is_empty() {
+        return Arc::new(Live::of(Arc::new(atlas)));
+    }
+    let hint = Arc::new(Mutex::new(
+        if trusted {
+            "acu builds a new map now; call again soon for exact answers"
+        } else {
+            TRUST_HINT
+        }
+        .to_string(),
+    ));
+    let atlas = atlas.with_stale(stale, hint.clone());
+    let live = Arc::new(Live::of(Arc::new(atlas)));
+    if trusted {
+        background(ctx, live.clone(), Report::Hint(hint));
+    }
+    live
 }
 
 /// What a background run needs: the folder, its config and the options.
@@ -445,7 +477,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let ctx = build_with(dir.path(), "\"false\"");
         let pending = Arc::new(Pending::new(Waiting::Building));
-        let text = Atlas::text(dir.path(), pending, String::new(), None).unwrap();
+        let sources = Sources::new(vec![dir.path().to_path_buf()], None, true);
+        let text = Atlas::text(dir.path(), sources, pending, String::new(), None).unwrap();
         let hint = Arc::new(Mutex::new("acu builds a new map now".to_string()));
         let atlas = text.with_stale(vec!["a.go".into()], hint.clone());
         let live = Arc::new(Live::of(Arc::new(atlas)));
@@ -472,6 +505,25 @@ mod tests {
         text.push_str("regions:\n  - id: core\n    name: Core\n");
         std::fs::write(&path, text).unwrap();
         assert_ne!(ctx.revision().unwrap(), before);
+    }
+
+    #[test]
+    fn text_mode_for_a_config_walks_no_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("notes.txt"), "private\n").unwrap();
+        let ctx = build_with(dir.path(), "\"false\"");
+        let path = match &ctx.source {
+            Source::File(p) => p.clone(),
+            Source::Detected(_) => unreachable!(),
+        };
+        let o = Options {
+            cache: false,
+            ..OPTS
+        };
+        let live = open(dir.path(), Some(&path), o).unwrap();
+        // The map to come lists no files outside git, so text mode lists
+        // none either; the folder holds no repository.
+        assert!(live.get().unwrap().sources().files().is_empty());
     }
 
     #[test]

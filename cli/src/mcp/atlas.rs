@@ -37,7 +37,7 @@ impl Snapshot {
     pub fn new(doc: Value, warnings: Vec<String>) -> Snapshot {
         let bytes = serde_json::to_vec(&doc).unwrap_or_default();
         let index = Index::new(&doc);
-        let lookup = Lookup::new(&doc);
+        let lookup = Lookup::new(&doc).with_units(&index);
         Snapshot {
             doc,
             bytes,
@@ -356,12 +356,14 @@ impl Atlas {
         })
     }
 
-    /// Opens a folder without a map: the read tools see its files, and the
-    /// map tools answer with the reason that `pending` holds. `read_only`
-    /// says whether the map to come takes drafts, so a client sees the same
-    /// tools before and after the map arrives.
+    /// Opens a folder without a map: the read tools see the files of
+    /// `sources`, and the map tools answer with the reason that `pending`
+    /// holds. `root` names the project. `read_only` says whether the map to
+    /// come takes drafts, so a client sees the same tools before and after
+    /// the map arrives.
     pub fn text(
         root: &Path,
+        sources: Sources,
         pending: Arc<super::start::Pending>,
         note: String,
         read_only: Option<&'static str>,
@@ -376,7 +378,7 @@ impl Atlas {
         Ok(Atlas {
             origin: Origin::Text { pending },
             current: RwLock::new(Arc::new(Snapshot::new(empty_doc(&name), Vec::new()))),
-            sources: Sources::new(vec![root], None, true),
+            sources,
             read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
@@ -391,6 +393,17 @@ impl Atlas {
         match &self.origin {
             Origin::Text { pending } => Some(pending.message()),
             _ => None,
+        }
+    }
+
+    /// Reports whether a map still builds in the background for a folder
+    /// in text mode; `false` once a map shows, or when none will come.
+    pub fn building(&self) -> bool {
+        match &self.origin {
+            Origin::Text { pending } => {
+                matches!(pending.state(), super::start::Waiting::Building)
+            }
+            _ => false,
         }
     }
 

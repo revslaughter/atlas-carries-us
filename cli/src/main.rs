@@ -680,10 +680,9 @@ fn run_adapters_cached(
                 );
                 eprintln!("{line}");
                 progress(&line);
-                let prefix = match lang.root.as_deref() {
-                    None | Some(".") | Some("") => String::new(),
-                    Some(r) => format!("{}/", r.trim_end_matches('/')),
-                };
+                // The map's paths start at the repository root; the
+                // manifest's start at the language's root.
+                let prefix = cache::prefix(&src.repo_root, &src.root);
                 stale.extend(hit.changed.into_iter().map(|c| format!("{prefix}{c}")));
                 docs.push(hit.doc);
                 continue;
@@ -699,9 +698,17 @@ fn run_adapters_cached(
         );
         eprintln!("{line}");
         progress(&line);
-        let before = keyed.as_ref().filter(|_| how.store).map(|_| {
+        let before = keyed.as_ref().filter(|_| how.store).and_then(|_| {
             let skip = cache::Skip::new(&src.root, exclude, &lang.exclude);
-            cache::manifest(&src.root, None, &skip)
+            let m = cache::manifest(&src.root, None, &skip);
+            if m.is_none() {
+                eprintln!(
+                    "acu: the cache skips the {} adapter: {} holds too many files to list; the next start runs it again",
+                    lang.adapter,
+                    src.root.display()
+                );
+            }
+            m
         });
         let doc = adapter::run(lang, &src, &plugins, progress)?;
         if let (Some((s, fp)), Some(before)) = (&keyed, before) {

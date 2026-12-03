@@ -182,7 +182,7 @@ The items appear in build order.
    `acu: the map is still building (12 s so far); grep and read_source work
    now`.
 4. A detected config with no language, such as a C repository, stays in
-   text mode for good. The config schema stays as it is; text mode never
+   text mode for good. The config schema keeps its form; text mode never
    assembles a map.
 
 #### Trust
@@ -532,8 +532,8 @@ exist before the evaluation can run on a repository without a config.
    each: 450 runs. At about 50,000 tokens a run, that comes to about
    22 million tokens. The pilot's real figure replaces this guess before
    the full run starts.
-3. Wall time for B and C includes the start in item 1; no setup step is
-   free.
+3. Wall time for B and C includes the start in item 1; every setup step
+   counts.
 
 ### Decision rule, fixed now
 
@@ -546,8 +546,8 @@ and 6 only if all three hold:
 2. the geometric mean for tokens, C against B, stays at or below 1;
 3. C answers at least as many runs correctly as A and as B.
 
-Items 3 and 4 ship together, since `grep` labels in a changed file are safe
-only with the marks. Publish the questions, answers, scripts and raw counts
+Items 3 and 4 ship together, since `grep` labels in a changed file need
+the marks to stay safe. Publish the questions, answers, scripts and raw counts
 with the result.
 
 ## Work items
