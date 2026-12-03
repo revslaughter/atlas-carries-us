@@ -1182,21 +1182,28 @@ const WALK_SKIP: &[&str] = &[
 /// How many files a walk outside git lists at most.
 const MAX_WALK: usize = 50_000;
 
-/// Reports whether git covers a folder: it lies inside a work tree.
-fn in_git(root: &Path) -> bool {
-    std::process::Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["rev-parse", "--is-inside-work-tree"])
-        .stderr(std::process::Stdio::null())
-        .output()
-        .is_ok_and(|o| o.status.success() && o.stdout.starts_with(b"true"))
+/// Reports whether git lists a folder's files: it lies inside a work tree,
+/// and git does not ignore it. In an ignored folder, `git ls-files` lists
+/// nothing, so acu walks it instead.
+pub fn in_git(root: &Path) -> bool {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .output()
+    };
+    let inside = git(&["rev-parse", "--is-inside-work-tree"])
+        .is_ok_and(|o| o.status.success() && o.stdout.starts_with(b"true"));
+    inside && !git(&["check-ignore", "-q", "."]).is_ok_and(|o| o.status.success())
 }
 
 /// Lists the files under `root`, as paths relative to it with `/` between
 /// names. It skips hidden names and the folders of [`WALK_SKIP`], follows no
 /// link, and stops at [`MAX_WALK`] files.
-fn walk(root: &Path) -> Vec<String> {
+pub fn walk(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
     let mut todo = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, rel)) = todo.pop() {

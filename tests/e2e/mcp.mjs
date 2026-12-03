@@ -5,7 +5,8 @@
 // `acu serve` over streamable HTTP, opens the served map in Chromium, and
 // checks that the step shows the "Machine-drafted" label. It also starts
 // `acu mcp` in the chi folder, which holds no atlas.yaml, and checks text
-// mode, the map that --trust builds, and `acu agent-snippet`.
+// mode, the map that --trust builds, and `acu agent-snippet`; and it checks
+// the cache of adapter output on an invented Python project.
 //
 //   node tests/e2e/mcp.mjs <acu program> <work folder>
 //
@@ -104,6 +105,16 @@ async function tool(c, name, args = {}) {
   return { text: r.result.content.map(x => x.text).join("\n"), error: !!r.result.isError };
 }
 
+/** Waits until the map is ready: acu mcp answers at once, while the adapters may still run. */
+async function waitForMap(c, label) {
+  let r = await tool(c, "search", { query: "a" });
+  for (let i = 0; i < 180 && r.error && r.text.includes("still building"); i++) {
+    await new Promise(res => setTimeout(res, 500));
+    r = await tool(c, "search", { query: "a" });
+  }
+  check(!r.text.includes("still building"), `${label}: the map gets ready`, r.text);
+}
+
 /** Calls a tool and checks that its text holds each expected piece. */
 async function expect(c, label, name, args, pieces, wantError = false) {
   const r = await tool(c, name, args);
@@ -167,9 +178,11 @@ async function stdioRun(name) {
   const c = stdioClient(config);
   const init = await initialize(c);
   check(init.result?.serverInfo?.name === "acu", `${name}: initialize names acu`, JSON.stringify(init));
+  // The write tools show from the start, while the map may still build.
   const list = await c.send("tools/list", {});
   const names = (list.result?.tools ?? []).map(t => t.name);
   check(names.length === 11, `${name}: tools/list offers 11 tools`, names.join(", "));
+  await waitForMap(c, name);
   await cases[name](c);
 
   // Write tools: a region, the description and a tour step, each with a mark.
@@ -220,6 +233,7 @@ async function stdioRun(name) {
   // --read-only hides and refuses the write tools.
   const ro = stdioClient(config, ["--read-only"]);
   await initialize(ro);
+  await waitForMap(ro, `${name} --read-only`);
   const roList = await ro.send("tools/list", {});
   check((roList.result?.tools ?? []).length === 8, `${name}: --read-only offers 8 tools`);
   await expect(ro, name, "draft_description", { text: "x" }, ["--read-only"], true);
@@ -484,7 +498,69 @@ async function folderRun() {
   );
 }
 
+/** Checks the cache of adapter output on an invented Python project: a fresh hit, a stale hit with its note, and the rebuild. */
+async function cacheRun() {
+  const dir = join(work, "cached");
+  mkdirSync(join(dir, "shelf"), { recursive: true });
+  writeFileSync(
+    join(dir, "atlas.yaml"),
+    "version: 1\nproject:\n  name: Shelf\nlanguages:\n  - adapter: python\n    root: .\n",
+  );
+  writeFileSync(join(dir, "shelf", "__init__.py"), '"""An invented shelf of books."""\n');
+  const core = join(dir, "shelf", "core.py");
+  writeFileSync(
+    core,
+    '"""Shelving rules."""\n\n\ndef shelve(book):\n    """Puts a book on the shelf."""\n    return book\n',
+  );
+  const config = join(dir, "atlas.yaml");
+  const first = stdioClient(config);
+  await initialize(first);
+  await waitForMap(first, "cache, first start");
+  await first.close();
+  check(!first.stderr().includes("from the cache"), "cache: the first start runs the adapter", first.stderr());
+
+  const fresh = stdioClient(config);
+  await initialize(fresh);
+  const hit = await expect(fresh, "cache, fresh hit", "search", { query: "shelve" }, ["shelf.core#shelve"]);
+  check(!hit.includes("Note:"), "cache: a fresh hit carries no note", hit);
+  await fresh.close();
+  check(fresh.stderr().includes("from the cache"), "cache: the second start takes the cache", fresh.stderr());
+
+  writeFileSync(
+    core,
+    readFileSync(core, "utf8") + '\n\ndef unshelve(book):\n    """Takes a book off the shelf."""\n    return book\n',
+  );
+  const stale = stdioClient(config);
+  await initialize(stale);
+  await expect(stale, "cache, stale hit", "search", { query: "shelve" }, [
+    "Note: 1 file changed since this map (shelf/core.py)",
+    "shelf.core#shelve",
+  ]);
+  let r = await tool(stale, "search", { query: "unshelve" });
+  for (let i = 0; i < 120 && (r.error || !r.text.includes("shelf.core#unshelve")); i++) {
+    await new Promise(res => setTimeout(res, 500));
+    r = await tool(stale, "search", { query: "unshelve" });
+  }
+  check(
+    r.text.includes("shelf.core#unshelve") && !r.text.includes("Note:"),
+    "cache: the rebuilt map replaces the stale one",
+    r.text,
+  );
+  await stale.close();
+
+  const clean = spawnSync(acu, ["cache", "clean", "--root", dir], { encoding: "utf8" });
+  check(
+    clean.status === 0 && /deleted [1-9]\d* cached file/.test(clean.stderr),
+    "cache: acu cache clean deletes the entries",
+    clean.stderr,
+  );
+}
+
 mkdirSync(work, { recursive: true });
+// Keep the cache of adapter output inside the work folder.
+process.env.XDG_CACHE_HOME = join(work, "cache");
+await cacheRun();
+console.log("mcp: the cache of adapter output: done");
 await folderRun();
 console.log("mcp: chi without atlas.yaml: done");
 for (const name of ["chi", "cobra"]) {

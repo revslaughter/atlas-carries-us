@@ -609,6 +609,7 @@ mod tests {
             merged: crate::mcp::atlas::tests::fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let a = Arc::new(Atlas::from_config(&path, run, None).unwrap());
         let s = studio(Live::of(a), Mode::Serve);

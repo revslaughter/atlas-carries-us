@@ -297,7 +297,7 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
         let map_tool = matches!(
             name,
             "search" | "symbol" | "neighbours" | "neighbors" | "path" | "trace" | "check"
-        );
+        ) || name.starts_with("draft_");
         if map_tool {
             return Err(why.clone());
         }
@@ -369,6 +369,8 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
     };
     if text.starts_with("acu: ") {
         Err(text)
+    } else if let Some(note) = atlas.stale_note() {
+        Ok(format!("{note}\n{text}"))
     } else {
         Ok(text)
     }
@@ -380,6 +382,7 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
 fn overview(atlas: &Atlas, snap: &atlas::Snapshot, waiting: Option<&str>) -> String {
     let note = atlas
         .note()
+        .filter(|n| !n.is_empty())
         .map(|n| format!("Source: {n}.\n"))
         .unwrap_or_default();
     if let Some(why) = waiting {
@@ -447,10 +450,10 @@ impl ServerHandler for Server {
 pub async fn serve_stdio(live: Arc<Live>) -> Result<()> {
     eprintln!(
         "acu: the MCP server reads standard input; writes {}",
-        if live.get().is_ok_and(|a| a.writable()) {
-            "on"
-        } else {
-            "off"
+        match live.get() {
+            Ok(a) if a.waiting().is_some() => "follow once the map is ready",
+            Ok(a) if a.writable() => "on",
+            _ => "off",
         }
     );
     let service = Server::new(live)

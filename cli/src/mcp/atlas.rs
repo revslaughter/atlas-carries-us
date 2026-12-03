@@ -98,6 +98,9 @@ pub struct Atlas {
     /// A line for `overview` about where the map came from, such as a
     /// config that acu detected.
     note: Option<String>,
+    /// The files that changed since the adapters read them, for a map from
+    /// a stale cache entry, and what to do about it.
+    stale: Option<(Vec<String>, &'static str)>,
 }
 
 /// The slot that holds the map a server shows now. `acu serve` and `acu mcp`
@@ -269,6 +272,7 @@ impl Atlas {
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
             note: None,
+            stale: None,
         })
     }
 
@@ -301,6 +305,7 @@ impl Atlas {
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
             note: None,
+            stale: None,
         })
     }
 
@@ -333,12 +338,20 @@ impl Atlas {
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
             note: Some(note),
+            stale: None,
         })
     }
 
     /// Opens a folder without a map: the read tools see its files, and the
-    /// map tools answer with the reason that `pending` holds.
-    pub fn text(root: &Path, pending: Arc<super::start::Pending>, note: String) -> Result<Atlas> {
+    /// map tools answer with the reason that `pending` holds. `read_only`
+    /// says whether the map to come takes drafts, so a client sees the same
+    /// tools before and after the map arrives.
+    pub fn text(
+        root: &Path,
+        pending: Arc<super::start::Pending>,
+        note: String,
+        read_only: Option<&'static str>,
+    ) -> Result<Atlas> {
         let root = root
             .canonicalize()
             .with_context(|| format!("find {}", root.display()))?;
@@ -350,10 +363,11 @@ impl Atlas {
             origin: Origin::Text { pending },
             current: RwLock::new(Arc::new(Snapshot::new(empty_doc(&name), Vec::new()))),
             sources: Sources::new(vec![root], None),
-            read_only: Some(NO_CONFIG),
+            read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
             note: Some(note),
+            stale: None,
         })
     }
 
@@ -364,6 +378,24 @@ impl Atlas {
             Origin::Text { pending } => Some(pending.message()),
             _ => None,
         }
+    }
+
+    /// Marks the map as built from files that have changed since: every
+    /// answer from the map then says so, with `hint` on what happens next.
+    pub fn with_stale(mut self, changed: Vec<String>, hint: &'static str) -> Atlas {
+        self.stale = Some((changed, hint));
+        self
+    }
+
+    /// Says that the map may no longer match the files, and why, for a map
+    /// from a stale cache entry; `None` otherwise.
+    pub fn stale_note(&self) -> Option<String> {
+        self.stale.as_ref().map(|(c, hint)| {
+            format!(
+                "Note: {}; symbols, lines and uses in them may have moved. {hint}.",
+                crate::cache::describe(c)
+            )
+        })
     }
 
     /// The line for `overview` about where the map came from, if any.
@@ -819,6 +851,7 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let atlas = Atlas::from_config(&dir.path().join("atlas.yaml"), run, None).unwrap();
         (dir, atlas)
@@ -867,6 +900,7 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let new = Atlas::from_config(&dir.path().join("atlas.yaml"), run, None)
             .unwrap()
@@ -1107,6 +1141,7 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let atlas =
             Atlas::from_config(&dir.path().join("atlas.yaml"), run, Some(READ_ONLY)).unwrap();
