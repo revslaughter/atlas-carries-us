@@ -323,7 +323,9 @@ check when it loads the file.
 | --- | --- |
 | `acu extract` | Runs the adapters, applies the config, checks the result and writes `atlas.json`. |
 | `acu serve` | Serves the map on your computer, with an MCP server at `/mcp` ([`docs/mcp.md`](docs/mcp.md)). |
-| `acu mcp` | Runs the MCP server over standard input and output, for desktop clients. |
+| `acu mcp` | Runs the MCP server over standard input and output, for desktop clients and coding agents. In a folder without `atlas.yaml`, it detects the languages; `--trust` lets it run their build tools. |
+| `acu agent-snippet` | Prints a paragraph for `AGENTS.md` or `CLAUDE.md` and an MCP client entry that start `acu mcp`. |
+| `acu cache clean` | Deletes the adapter output that `acu mcp` and `acu serve -c` keep for a fast start ([`docs/mcp.md`](docs/mcp.md#the-cache)). |
 | `acu build` | Writes a static site (the viewer and the data) to a folder. |
 | `acu check` | Reports problems in the config and the data. It writes nothing. |
 | `acu studio` | Sets up and edits a map in the browser: pick a folder or clone a repository, extract, and edit the regions and the tour ([`docs/studio.md`](docs/studio.md)). |
@@ -340,7 +342,10 @@ check when it loads the file.
 | `build` | `-o`, `--out <folder>` | `site` | The folder to write. |
 | `serve` | `--addr <host:port>` | `127.0.0.1:4321` | The address to listen on. |
 | `serve`, `mcp` | `--read-only` | off | Turn off the MCP tools that write `atlas.yaml`. |
-| `serve`, `mcp` | `--root <folder>` | current folder | With `-d`: the mapped repository, where the MCP tool `read_source` reads files. |
+| `serve`, `mcp` | `--root <folder>` | current folder | With `-d`: the mapped repository, where the MCP tool `read_source` reads files. For `mcp` without `-c` or `-d`: the project folder. |
+| `serve`, `mcp` | `--no-cache` | off | Neither read nor write the cache of adapter output. |
+| `mcp` | `--trust` | off | In a folder without `atlas.yaml`, run the adapters, which run the project's build tools. `ACU_TRUST=1` does the same. |
+| `extract` | `--cache` | off | Store each adapter's output in the cache, for a fast start of `acu mcp` and `acu serve -c`. |
 | `serve` | `--allow-remote-writes` | off | Let the MCP write tools work on an address that other computers can reach. For a client on another computer, give the computer's own address, such as `192.168.1.5:4321`. On `0.0.0.0`, `/mcp` and the API answer only loopback names with the same port, such as a container's `-p 4321:4321`. |
 | `serve` | `--allow-host <name[:port]>` | none | On a loopback address, also show the map's pages and data to this forwarded name, such as `localhost:9000` behind `ssh -L`, or the forwarded name that GitHub Codespaces may send, such as `<codespace>-4321.app.github.dev`. A refused page's 403 names the `Host` that acu received; give that value. May repeat. The API and MCP keep their own names. |
 

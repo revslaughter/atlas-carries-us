@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::atlas::Snapshot;
+use crate::assemble::Index;
 
 /// How many rows one page of a list holds.
 pub const PAGE: usize = 25;
@@ -125,9 +126,27 @@ pub struct Lookup {
     region: HashMap<String, (String, String)>,
     /// The paths of the files that the map names, from the repository root.
     files: HashSet<String>,
+    /// The paths by which a unit can be named, which `resolve` tries before
+    /// symbol names.
+    unit_keys: HashSet<String>,
+    /// The last part of each unit's name, by unit ID, as the index keys
+    /// symbol names with it.
+    unit_last: HashMap<String, String>,
 }
 
 impl Lookup {
+    /// Adds the tables about units that the index holds, so that
+    /// [`short`] needs no scan of the units.
+    pub fn with_units(mut self, index: &Index) -> Lookup {
+        for (id, path, name, rel) in &index.units {
+            self.unit_keys.insert(path.clone());
+            self.unit_keys.insert(rel.clone());
+            let last = name.rsplit('/').next().unwrap_or(name);
+            self.unit_last.insert(id.clone(), last.to_string());
+        }
+        self
+    }
+
     /// Builds the tables.
     pub fn new(doc: &Value) -> Lookup {
         let mut l = Lookup {
@@ -141,6 +160,8 @@ impl Lookup {
             items: HashMap::new(),
             region: HashMap::new(),
             files: HashSet::new(),
+            unit_keys: HashSet::new(),
+            unit_last: HashMap::new(),
         };
         let mut file_unit: HashMap<&str, &str> = HashMap::new();
         for (i, c) in arr(doc, "containers").iter().enumerate() {
@@ -326,6 +347,57 @@ fn qual(snap: &Snapshot, id: &str) -> String {
     }
 }
 
+/// The shortest key that every tool resolves back to this ID: the part
+/// after `#`, then the unit's last name in front of it, then the whole ID.
+/// Short keys keep answers small. It takes only lookups in tables, so it
+/// costs the same on a large map.
+fn short(snap: &Snapshot, id: &str) -> String {
+    if let Some((_, path)) = id.split_once('#') {
+        let mut keys = vec![path.to_string()];
+        if let Some(name) = snap
+            .index
+            .unit_of
+            .get(id)
+            .and_then(|u| snap.lookup.unit_last.get(u))
+        {
+            keys.push(format!("{name}.{path}"));
+        }
+        for k in keys {
+            if leads_to(snap, &k, id) {
+                return k;
+            }
+        }
+    }
+    id.to_string()
+}
+
+/// Reports whether [`resolve`] takes `key` to the symbol `id`, in the same
+/// order of tries, through tables only. A key that only `resolve`'s last
+/// scan of bare names would find counts as no match, so [`short`] then
+/// keeps a longer key.
+fn leads_to(snap: &Snapshot, key: &str, id: &str) -> bool {
+    let l = &snap.lookup;
+    if l.sym.contains_key(key) {
+        return key == id;
+    }
+    if l.cont.contains_key(key)
+        || l.entry.contains_key(key)
+        || l.entry_name.contains_key(key)
+        || l.unit_keys.contains(key)
+    {
+        return false;
+    }
+    snap.index.symbol(key).is_ok_and(|got| got == id)
+}
+
+/// The file of a symbol or a container, relative to the repository root.
+fn file_of<'a>(snap: &'a Snapshot, id: &str) -> &'a str {
+    match sym(snap, id) {
+        Some(sy) => s(&sy["location"], "path"),
+        None => cont(snap, id).map_or("", |c| s(c, "path")),
+    }
+}
+
 /// Where a symbol sits, as `path:line` or `path:line-endLine`.
 fn place(v: &Value) -> String {
     let l = &v["location"];
@@ -480,7 +552,7 @@ pub fn search(snap: &Snapshot, query: &str, kind: &str, page: usize) -> String {
             format!(
                 "{} {} — {} — {}",
                 s(sy, "kind"),
-                id,
+                short(snap, id),
                 place(sy),
                 or(&cut(&summary(sy), 110), "no doc")
             ),
@@ -540,7 +612,7 @@ pub fn search(snap: &Snapshot, query: &str, kind: &str, page: usize) -> String {
         PAGE,
     );
     if !rows.is_empty() {
-        out.push_str("Next: call symbol with an ID from the list.");
+        out.push_str("Next: call symbol with a name or ID from the list.");
     }
     out
 }
@@ -769,8 +841,8 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
                     rows.insert(format!(
                         "uses: {} {} — {}{via}",
                         s(e, "kind"),
-                        s(e, "to"),
-                        edge_note(e)
+                        short(snap, s(e, "to")),
+                        edge_note(snap, e)
                     ));
                 }
             }
@@ -789,8 +861,8 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
                     rows.insert(format!(
                         "used by: {} {} — {}{via}",
                         s(e, "kind"),
-                        s(e, "from"),
-                        edge_note(e)
+                        short(snap, s(e, "from")),
+                        edge_note(snap, e)
                     ));
                 }
             }
@@ -800,11 +872,15 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
     paged(&format!("Edges of {}", qual(snap, &id)), &rows, page, PAGE)
 }
 
-/// Says how far to trust an edge, and its line.
-fn edge_note(e: &Value) -> String {
+/// Says how far to trust an edge, and where the use sits, as `path:line`
+/// in the file of the user.
+fn edge_note(snap: &Snapshot, e: &Value) -> String {
     let mut n = s(e, "confidence").to_string();
     if let Some(line) = e.get("line").and_then(Value::as_u64) {
-        n.push_str(&format!(", line {line}"));
+        match file_of(snap, s(e, "from")) {
+            "" => n.push_str(&format!(", line {line}")),
+            f => n.push_str(&format!(", {f}:{line}")),
+        }
     }
     n
 }
@@ -1153,22 +1229,118 @@ impl Walk<'_> {
 }
 
 /// The files that `read_source` may open: files under the project's roots
-/// that git tracks or that the map names, never a hidden one.
+/// that git tracks, that a walk finds outside git, or that the map names;
+/// never a hidden one.
 pub struct Sources {
     /// The canonical folders that the read tools may read from.
     pub roots: Vec<PathBuf>,
-    /// The paths, relative to a root, that git tracks there.
+    /// The paths, relative to a root, that git tracks there, or that a
+    /// walk found under a root outside git.
     tracked: HashSet<String>,
     /// A note for a path that finds no file, such as how to pass `--root`.
     pub hint: Option<String>,
+    /// True when some root lies outside git, so acu walked it instead.
+    walked: bool,
+}
+
+/// Folders that a walk outside git skips: build output and downloaded
+/// packages.
+const WALK_SKIP: &[&str] = &[
+    "node_modules",
+    "target",
+    "vendor",
+    "dist",
+    "build",
+    "__pycache__",
+    "venv",
+];
+
+/// How many files a walk outside git lists at most.
+pub const MAX_WALK: usize = 50_000;
+
+/// Reports whether git lists a folder's files: it lies inside a work tree,
+/// and git does not ignore it. In an ignored folder, `git ls-files` lists
+/// nothing, so acu walks it instead.
+pub fn in_git(root: &Path) -> bool {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .output()
+    };
+    let inside = git(&["rev-parse", "--is-inside-work-tree"])
+        .is_ok_and(|o| o.status.success() && o.stdout.starts_with(b"true"));
+    inside && !git(&["check-ignore", "-q", "."]).is_ok_and(|o| o.status.success())
+}
+
+/// Lists the files under `root`, as paths relative to it with `/` between
+/// names. It skips hidden names and the folders of [`WALK_SKIP`], follows no
+/// link, and stops at [`MAX_WALK`] files.
+pub fn walk(root: &Path) -> Vec<String> {
+    walk_with(root, WALK_SKIP, MAX_WALK).0
+}
+
+/// Lists the files under `root` as [`walk`] does, but skips only the
+/// folders that `skip` names and stops at `max` files. It also reports
+/// whether the list holds every file: `false` when it stopped early.
+pub fn walk_with(root: &Path, skip: &[&str], max: usize) -> (Vec<String>, bool) {
+    let mut out = Vec::new();
+    let mut todo = vec![(root.to_path_buf(), String::new())];
+    while let Some((dir, rel)) = todo.pop() {
+        let Ok(read) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut entries: Vec<_> = read.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                continue;
+            }
+            let Ok(ft) = e.file_type() else {
+                continue;
+            };
+            let path = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
+            if ft.is_dir() {
+                if !skip.contains(&name.as_str()) {
+                    todo.push((e.path(), path));
+                }
+            } else if ft.is_file() {
+                if out.len() >= max {
+                    return (out, false);
+                }
+                out.push(path);
+            }
+        }
+    }
+    (out, true)
 }
 
 impl Sources {
-    /// Lists the files that git tracks under each root. A root outside git
-    /// lists none, so only the files that the map names stay open.
-    pub fn new(roots: Vec<PathBuf>, hint: Option<String>) -> Sources {
+    /// Lists the files that git tracks under each root. With `walk`, a root
+    /// outside git gets walked instead (see [`walk`]); without it, such a
+    /// root lists no files, so the read tools open only what the map names.
+    /// Only a folder that the user started `acu mcp` in gets walked, never a
+    /// root that a finished map or a config implies.
+    pub fn new(roots: Vec<PathBuf>, hint: Option<String>, walk: bool) -> Sources {
         let mut tracked = HashSet::new();
+        let mut walked = false;
         for root in &roots {
+            if !in_git(root) {
+                if !walk {
+                    continue;
+                }
+                walked = true;
+                tracked.extend(self::walk(root));
+                continue;
+            }
             let out = std::process::Command::new("git")
                 .arg("-C")
                 .arg(root)
@@ -1185,7 +1357,43 @@ impl Sources {
             roots,
             tracked,
             hint,
+            walked,
         }
+    }
+
+    /// Lists the files that the read tools may open by path, sorted.
+    pub fn files(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.tracked.iter().cloned().collect();
+        v.sort();
+        v
+    }
+
+    /// Reports whether acu walked a root because git does not cover it.
+    pub fn walked(&self) -> bool {
+        self.walked
+    }
+
+    /// Reads one listed file as text, when it lies inside a root and holds
+    /// at most 2 MB; else returns `None`.
+    pub fn read_text(&self, rel: &str) -> Option<String> {
+        if !self.tracked.contains(rel) || hidden(Path::new(rel)) {
+            return None;
+        }
+        for root in &self.roots {
+            let Ok(full) = root.join(rel).canonicalize() else {
+                continue;
+            };
+            if !full.starts_with(root) {
+                continue;
+            }
+            let meta = std::fs::metadata(&full).ok()?;
+            if !meta.is_file() || meta.len() > MAX_FILE {
+                return None;
+            }
+            let bytes = std::fs::read(&full).ok()?;
+            return Some(String::from_utf8_lossy(&bytes).into_owned());
+        }
+        None
     }
 
     /// Adds the note for a path that finds no file.
@@ -1426,7 +1634,7 @@ mod tests {
         let t = search(&snap, "get", "", 1);
         let first = t.lines().nth(1).unwrap();
         assert!(
-            first.contains("go:store#Mem.Get") || first.contains("go:store#Store.Get"),
+            first.contains("method Mem.Get") || first.contains("method Store.Get"),
             "{t}"
         );
         assert!(search(&snap, "shop", "unit", 1).contains("unit go:pkg:shop"));
@@ -1458,15 +1666,37 @@ mod tests {
     }
 
     #[test]
+    fn short_keys_resolve_back_to_their_ids() {
+        let (_d, a) = fixture();
+        let snap = a.snapshot().unwrap();
+        for sy in arr(&snap.doc, "symbols") {
+            let id = s(sy, "id");
+            let k = short(&snap, id);
+            assert!(k.len() <= id.len(), "{k}");
+            assert!(
+                matches!(resolve(&snap, &k), Ok(Target::Symbol(ref got)) if got == id),
+                "{k} does not lead back to {id}"
+            );
+        }
+        assert_eq!(short(&snap, "go:store#Store.Get"), "Store.Get");
+    }
+
+    #[test]
     fn neighbours_follow_both_directions_and_members() {
         let (_d, a) = fixture();
         let snap = a.snapshot().unwrap();
         let t = neighbours(&snap, "Service", "both", "", 1);
-        assert!(t.contains("uses: calls go:store#Store.Get"), "{t}");
-        assert!(t.contains("used by: calls go:shop#Run"), "{t}");
+        assert!(
+            t.contains("uses: calls Store.Get — exact, shop/shop.go:8"),
+            "{t}"
+        );
+        assert!(
+            t.contains("used by: calls Run — exact, shop/shop.go:12"),
+            "{t}"
+        );
         let t = neighbours(&snap, "Service.Buy", "out", "param_type", 1);
         assert!(
-            t.contains("param_type go:store#Store") && !t.contains("calls"),
+            t.contains("param_type Store") && !t.contains("calls"),
             "{t}"
         );
     }
@@ -1509,10 +1739,27 @@ mod tests {
     }
 
     #[test]
+    fn only_a_started_folder_gets_walked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("notes.txt"), "private\n").unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        // A root that a finished map or a config implies lists nothing
+        // outside git, so the read tools open only what the map names.
+        let implied = Sources::new(vec![root.clone()], None, false);
+        assert!(implied.files().is_empty() && !implied.walked());
+        let started = Sources::new(vec![root], None, true);
+        assert_eq!(started.files(), vec!["notes.txt"]);
+    }
+
+    #[test]
     fn read_source_stays_inside_the_project() {
         let (dir, a) = fixture();
         let snap = a.snapshot().unwrap();
-        let shop = Sources::new(vec![dir.path().join("shop").canonicalize().unwrap()], None);
+        let shop = Sources::new(
+            vec![dir.path().join("shop").canonicalize().unwrap()],
+            None,
+            false,
+        );
         let t = read_source(&snap, a.sources(), "shop/shop.go", 3, 4);
         assert!(t.contains("    3  // Service sells books."), "{t}");
         let t = read_source(&snap, a.sources(), "Service.Buy", 0, 0);

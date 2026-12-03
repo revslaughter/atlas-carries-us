@@ -12,14 +12,21 @@ labels it until a person checks it.
 | --- | --- | --- |
 | `acu serve -c atlas.yaml` | Streamable HTTP at `http://127.0.0.1:4321/mcp`, beside the viewer | on |
 | `acu mcp -c atlas.yaml` | Standard input and output, for desktop clients | on |
+| `acu mcp` in a project folder | Standard input and output; uses the folder's `atlas.yaml`, or detects the languages when it has none ([below](#start-in-a-folder-without-atlasyaml)) | on with `atlas.yaml`, else off |
+| `acu mcp --root <folder> --trust` | The same for another folder; `--trust` lets acu run the folder's build tools | as above |
 | `acu serve -c atlas.yaml --read-only` | HTTP | off |
 | `acu mcp -c atlas.yaml --read-only` | Standard input and output | off |
 | `acu serve -d atlas.json`, `acu mcp -d atlas.json` | Either | off |
 | `acu serve -c atlas.yaml --addr 192.168.1.5:4321` | HTTP, reachable from other computers | off, unless `--allow-remote-writes` |
 | `acu studio` | HTTP at `/mcp`, beside the studio ([`studio.md`](studio.md)) | on, once a project opens |
 
-1. Both commands run the adapters first, as `acu extract` does, so the tools
-   answer from a fresh map. The first answer can take a few seconds.
+1. `acu serve -c` runs the adapters first, as `acu extract` does, unless the
+   cache holds their output for files that have not changed (see
+   [The cache](#the-cache)). `acu mcp` answers at once: it takes the map from
+   the cache, or shows the files while the adapters run in the background.
+   Until the map arrives, `overview` and `read_source` work, and the other
+   tools answer `acu: the map is still building`. The tool list holds the
+   same tools before and after the map arrives.
 2. `--addr` moves `acu serve` to another address; the MCP server moves with
    it, to `/mcp` on that address. On an address that other computers can
    reach (any address but a loopback one), anyone on the network could call
@@ -52,6 +59,167 @@ labels it until a person checks it.
    `acu serve -d out/chi.json --root corpus/go/chi`. Without it,
    `read_source` finds no file and says how to pass `--root`. When the data
    file changes (after a new `acu extract`), the next call reads it again.
+
+## Start in a folder without atlas.yaml
+
+A coding agent often works in a repository that nobody has mapped. In a
+folder without `atlas.yaml`, `acu mcp` does this:
+
+1. It finds the languages as `acu studio` does: Go, TypeScript, JavaScript,
+   Rust and Python, at the top and one folder down. It builds the config that
+   the studio would propose and keeps it in memory. It writes nothing to the
+   folder.
+2. It answers at once in text mode. `overview` gives a brief from the files:
+   the README's title and first paragraph, the top folders with their file
+   counts, and the folders that hold tests. `read_source` reads the files.
+3. The adapters run the project's own build tools: Rust build scripts and
+   procedural macros, and Go's toolchain. So `acu` runs them only with
+   `--trust`, or with `ACU_TRUST=1` (also `true` or `yes`) in the
+   environment. Without either, text mode stays, and `overview` says how to
+   add trust. A config in `atlas.yaml` counts as trust, because a person
+   wrote it.
+4. With trust, the adapters run in a background thread. When they finish,
+   the map replaces text mode, and `overview` adds the entry points and the
+   units that other units use most.
+5. The write tools stay off: no `atlas.yaml` stands behind the map. To keep
+   the config, open the folder in `acu studio`, which writes it.
+6. A folder with no known language stays in text mode. A folder outside git,
+   or one that git ignores, gets walked: `acu` lists its files, skips hidden
+   names and the folders `node_modules`, `target`, `vendor`, `dist`, `build`,
+   `__pycache__` and `venv`, and stops at 50,000 files. Only the folder that
+   `acu mcp` starts in gets walked this way. Once the map arrives, the read
+   tools list the files of the map's repository roots; a folder inside a
+   repository lists its files once, by their paths from the repository root.
+   With `-c atlas.yaml`, no folder gets walked: from the start, the read
+   tools list what git lists in the languages' repository roots, as the map
+   to come does.
+
+`--root <folder>` names the folder; without it, `acu` uses the current folder.
+
+## For coding agents
+
+`acu agent-snippet` prints two things and writes nothing:
+
+1. a paragraph for `AGENTS.md` or `CLAUDE.md`, which tells an agent to call
+   `overview` first and names the tools for the next steps;
+2. the MCP client entry that starts `acu mcp --root <folder>`, and the
+   `claude mcp add` line for Claude Code.
+
+```sh
+acu agent-snippet --root path/to/repository
+```
+
+The server's instructions, which a client reads when it connects, say the
+same: call `overview` first, then `search`, `symbol`, `neighbours`, `path`,
+`trace` and `read_source`.
+
+## The cache
+
+`acu mcp` and `acu serve -c` keep each adapter's output in acu's cache
+folder, so the next start in the same folder needs no adapter run. On Hono,
+the first useful answer after a start drops from 9.2 s to 0.13 s.
+
+| System | Folder |
+| --- | --- |
+| Any, with `XDG_CACHE_HOME` set | `$XDG_CACHE_HOME/acu/maps/` |
+| Linux | `~/.cache/acu/maps/` |
+| macOS | `~/Library/Caches/acu/maps/` |
+| Windows | `%LOCALAPPDATA%\acu\cache\maps\` |
+
+One folder there holds one project: the folder of its `atlas.yaml`, or the
+folder that `acu mcp` detected languages in.
+
+### What an entry holds
+
+1. The adapter's output for one entry of `languages`.
+2. A fingerprint. An entry serves only when its fingerprint matches:
+   - `acu`'s own program, by size and time;
+   - the adapter's program and its arguments, by size and time; for an
+     adapter that runs from its source or its build folder, a stamp of that
+     folder; for the TypeScript adapter, the version of the `typescript`
+     package it loads;
+   - the toolchain: `go env GOVERSION` (run with `GOTOOLCHAIN=local`, so it
+     never downloads), `node --version` or the Python version;
+   - the variables `GOFLAGS`, `GOOS`, `GOARCH`, `GOWORK`, `GOEXPERIMENT`,
+     `CGO_ENABLED`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONPATH`, `RUSTFLAGS`,
+     `RUSTUP_TOOLCHAIN` and every `ACU_ADAPTER_*`;
+   - for an adapter that runs from source, its source folder: the folder
+     that `go run` starts in, or the folder of the `Cargo.toml` that
+     `cargo run --manifest-path` names;
+   - the language entry and its entry-point plugins;
+   - the content of the dependency files under the language's root, ignored
+     by git or not: `go.mod`, `go.sum`, `go.work`, `package.json`, the lock
+     files, `node_modules/.package-lock.json`, `tsconfig.json`,
+     `pyproject.toml`, `Cargo.toml`, `Cargo.lock` and their kin.
+3. A manifest of the files under the language's root, as git lists them
+   (tracked files and untracked files that git does not ignore), or as a
+   walk finds them: size, time and a hash of the content. The cache's walk
+   skips hidden names and the folders `node_modules`, `target`,
+   `__pycache__` and `venv`, but keeps `vendor`, `dist` and `build`, which
+   an adapter may read. These paths stay out of the manifest:
+   - `atlas.yaml` and the output file, so a draft or an extraction never
+     counts as a change to the code. The entry records them, so a later
+     lookup leaves them out too, even from a command that writes no output;
+   - the folders that the language's `exclude` globs name, since the
+     adapter never reads them;
+   - any path other than a regular file, such as a git submodule or a
+     nested repository.
+
+`acu` takes the manifest before the adapter runs and again after. A file
+that changed during the run counts as changed at every later lookup. A file
+whose time lies within 2 s of the reading gets hashed again at the next
+lookup, since a later edit in the same clock tick would keep the time.
+
+### Fresh and stale hits
+
+1. A **fresh hit**: the fingerprint matches and no file changed. A new time
+   with the same content counts as no change.
+2. A **stale hit**: the fingerprint matches, and at most 50 files changed,
+   appeared or went. A manifest of more than 1,000 files allows 5 % of its
+   files instead.
+3. Anything else misses.
+
+| Command | Fresh hit | Stale hit | Miss |
+| --- | --- | --- | --- |
+| `acu mcp` | the map at once | the map at once, with a note; a new map builds in the background | text mode; the map builds in the background |
+| `acu serve -c` | the map at once | runs the adapters | runs the adapters |
+| `acu extract` | — | — | runs the adapters; `--cache` stores their output |
+| `acu studio`, `acu check` | — | — | runs the adapters |
+
+On a stale hit, every answer of `acu mcp` starts with a note such as
+`Note: 1 file changed since this map (shelf/core.py); symbols, lines and uses
+in them may have moved.` The note goes when the new map replaces the stale
+one. Without trust, a detected config gets no new map, and the note says how
+to add trust. When the new map fails to build, the note says so and gives
+the reason; the stale map stays until someone fixes the cause and `acu`
+starts again. A draft written while the new map builds stays: when `atlas.yaml`
+changed during the run, the new map applies it again before it goes on
+show.
+
+`acu extract`, the studio and `acu check` never read the cache, so a change
+to an adapter always shows in their output and in the count snapshots.
+
+### Control and limits
+
+1. `--no-cache` turns the cache off for `acu mcp` and `acu serve`.
+2. `acu cache clean` deletes every project's entries;
+   `acu cache clean --root <folder>` deletes one project's.
+3. `acu` keeps the newest three entries per language entry. It writes each
+   through a temporary file and a rename, so a reader never sees half an
+   entry.
+4. A cache folder that `acu` cannot write costs one message; the command
+   goes on. So does a walk outside git that meets more than 50,000 files:
+   `acu` stores nothing for that language, since it could not see every
+   change.
+5. A cached map that the config no longer fits, such as after a new region
+   names a package that the cached output lacks, counts as a miss: `acu mcp`
+   shows the files and builds a new map.
+6. Inputs outside the language's root escape the manifest: a Go
+   `replace ../x`, a `tsconfig.json` that extends a file in a parent folder,
+   edits inside a git submodule, and a file in an excluded folder that the
+   mapped code still imports. After such a change, pass `--no-cache` once.
+7. The cache holds the map of private code in your cache folder until
+   `acu cache clean` deletes it.
 
 ## Connect a client
 
@@ -183,6 +351,14 @@ lists at most 40 regions and 40 tour steps, and says how many it leaves out.
 A trace stops at 2000 rows in all, and then says so. No test with a local
 model has checked these sizes yet.
 
+`search` and `neighbours` name each symbol by the shortest key that leads
+back to it, such as `Mux.Get` in place of
+`go:github.com/go-chi/chi/v5#Mux.Get`. Every tool takes that key where it
+takes an ID. When a short key would match more than one symbol, the answer
+gives the whole ID. Each edge in `neighbours` gives the file and line of the
+use, as `mux.go:282`. On chi, these two rules make the answers about a fifth
+shorter.
+
 Give the model your model's name in the `model` parameter of the write
 tools, or the mark names only the client.
 
@@ -195,7 +371,7 @@ text starts with `acu:` and names the next step.
 
 | Tool | Parameters | Answers with |
 | --- | --- | --- |
-| `overview` | none | The project's name, description, counts, regions and tour, and whether the write tools work. |
+| `overview` | none | The project's name, description, counts, regions and tour, and whether the write tools work. A brief follows: the README's title and first paragraph, the top folders and their files, the folders that hold tests, the entry points, and the ten units that other units use most. In text mode, the reason no map shows yet, and the brief from the files. |
 | `search` | `query`; `kind` (`symbol`, `unit`, `entry_point`, or a symbol kind such as `method`); `page` | Symbols, units and entry points whose name, ID or first doc sentence holds the query, exact names first, with their IDs. |
 | `symbol` | `id`: an ID, a qualified name (`Mux.Get`, `chi.Router`) or a unit's path; `page` | One symbol's kind, unit, region, source place, signature, docs, members, edge counts, tests and entry points. A unit lists its items; an entry point names its handler. `page` pages the members or the items. |
 | `neighbours` | `id`; `direction` (`out`, `in` or `both`); `kind` (an edge kind such as `calls`); `page` | The edges of the symbol and of its members: what it uses and what uses it. |
@@ -251,7 +427,12 @@ keeps no other guide files yet, so the write tools change that one file.
    refuses an absolute path, a path that then leaves the folder, a file or
    folder whose name starts with a dot (such as `.git/config` or `.env`),
    a file over 2 MB, and a file that neither git tracks (`git ls-files`)
-   nor the map names.
+   nor the map names. In a folder outside git, or one that git ignores, that
+   `acu mcp` starts in without a map, a walk's list takes the place of
+   git's (see
+   [Start in a folder without atlas.yaml](#start-in-a-folder-without-atlasyaml), step 6).
+   Any other root outside git, such as the `--root` of `-d atlas.json`,
+   lists no files, so `read_source` opens only the files that the map names.
 2. The write tools change only the `atlas.yaml` that the server started
    with, and nothing else: no source file, no other config. Each line that
    a write leaves keeps its own line ending, CR LF or LF. A new line takes
@@ -277,7 +458,9 @@ keeps no other guide files yet, so the write tools change that one file.
    cannot call the tools without the token.
 7. A write applies the config to the adapters' output from the start of the
    run. After a change to `languages` or `entryPoints`, or to the code,
-   restart the server.
+   restart the server. With the cache, a restart after a small change to
+   the code shows the old map with a note at once, and the new map follows
+   (see [The cache](#the-cache)).
 
 ## Tests
 
@@ -298,11 +481,27 @@ standard error. Over HTTP it checks these:
 
 It then drafts a tour step with `Authorization: Bearer <token>`, opens the
 served map in Chromium at `/?token=<token>`, and checks for the
-"Machine-drafted" label. `scripts/check.sh` runs it:
+"Machine-drafted" label.
+
+It also checks these:
+
+1. `acu mcp` in the chi folder, which holds no `atlas.yaml`: the
+   instructions, text mode without trust, `read_source` meanwhile, and the
+   map that `--trust` builds, with its brief.
+2. `acu agent-snippet`.
+3. The cache, on an invented Python project with its own
+   `XDG_CACHE_HOME`: the first start runs the adapter, the second takes a
+   fresh hit, an edit gives a stale hit with its note, the new map replaces
+   it, and `acu cache clean` deletes the entries.
+
+`scripts/check.sh` runs it:
 
 ```sh
 node tests/e2e/mcp.mjs ./target/release/acu out/mcp
 ```
 
 The Rust unit tests in `cli/src/mcp/` cover each tool on an invented
-fixture, the path limits, and the edits of `atlas.yaml`.
+fixture, the path limits, the edits of `atlas.yaml`, language detection, text
+mode and the brief. The tests in `cli/src/cache.rs` cover manifests,
+unsure ("racy") times, fresh and stale hits, an edit during a run, and
+pruning.

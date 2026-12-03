@@ -129,7 +129,7 @@ fn device_name(name: &str) -> bool {
 /// adapter's source. Beside acu, acu-adapter-<name> can be a program or a
 /// folder that holds a Node package; acu runs a package with `node` and the
 /// entry point that the package names (see [`beside_acu`]).
-fn command_for(lang: &Language) -> Result<Command> {
+pub fn command_for(lang: &Language) -> Result<Command> {
     if let Some(cmd) = &lang.command {
         if cmd.is_empty() {
             bail!(

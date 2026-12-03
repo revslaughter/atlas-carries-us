@@ -8,7 +8,9 @@
 //! `--read-only` turns them off. docs/mcp.md describes each tool.
 
 pub mod atlas;
+pub mod brief;
 pub mod read;
+pub mod start;
 pub mod write;
 pub mod yaml;
 
@@ -29,7 +31,7 @@ use serde_json::{json, Value};
 pub use atlas::{Atlas, Live};
 
 /// What the server tells a client when it connects.
-const INSTRUCTIONS: &str = "This server reads one code map made by Atlas Carries Us. Start with overview. Use search to find IDs, then symbol, neighbours, path, trace and read_source. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
+const INSTRUCTIONS: &str = "This server maps one code base for you: its folders, units, symbols, the uses between them, entry points and tests. Call overview first; it describes the project, its README, its folders and the most used units, and says whether the map is ready. To find a function, type or file by name, call search, then symbol for its signature, docs and tests. Call neighbours for what uses a symbol and what it uses, path for how one symbol reaches another, and trace for the calls from an entry point. Call read_source to read the lines of a symbol or file; it returns only the lines you need. These answers come from the compiler's view of the code, so they hold where a text search guesses. Answers name symbols by short keys such as Mux.Get; every tool takes them where it takes an ID. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
 
 /// The MCP server: one handler over the shared live map.
 #[derive(Clone)]
@@ -290,8 +292,18 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
             format!("acu: read the map: {e}; fix the file or restart acu, then call again")
         }
     })?;
+    let waiting = atlas.waiting();
+    if let Some(why) = &waiting {
+        let map_tool = matches!(
+            name,
+            "search" | "symbol" | "neighbours" | "neighbors" | "path" | "trace" | "check"
+        ) || name.starts_with("draft_");
+        if map_tool {
+            return Err(why.clone());
+        }
+    }
     let text = match name {
-        "overview" => read::overview(&snap, atlas.why_read_only()),
+        "overview" => overview(atlas, &snap, waiting.as_deref()),
         "search" => read::search(&snap, &a.text("query"), &a.text("kind"), a.num("page", 1)),
         "symbol" => read::symbol(&snap, &a.text("id"), a.num("page", 1)),
         "neighbours" | "neighbors" => read::neighbours(
@@ -357,9 +369,36 @@ pub fn call(atlas: &Atlas, name: &str, args: &JsonObject, client: &str) -> Resul
     };
     if text.starts_with("acu: ") {
         Err(text)
+    } else if let Some(note) = atlas.stale_note() {
+        Ok(format!("{note}\n{text}"))
     } else {
         Ok(text)
     }
+}
+
+/// `overview`: in text mode, the reason no map shows and the brief from the
+/// files; with a map, the map's overview with the brief and the note on
+/// where the map came from put in before its last line.
+fn overview(atlas: &Atlas, snap: &atlas::Snapshot, waiting: Option<&str>) -> String {
+    let note = atlas
+        .note()
+        .filter(|n| !n.is_empty())
+        .map(|n| format!("Source: {n}.\n"))
+        .unwrap_or_default();
+    if let Some(why) = waiting {
+        let name = snap.doc["project"]["name"].as_str().unwrap_or("");
+        return format!(
+            "Project: {name}\nMap: {}\n{note}{}Next: call read_source with a file from the folders above, such as the README; call overview again later to see whether the map is ready.",
+            why.trim_start_matches("acu: "),
+            brief::brief(atlas.sources(), None)
+        );
+    }
+    let full = read::overview(snap, atlas.why_read_only());
+    let (head, next) = full.rsplit_once('\n').unwrap_or((&full, ""));
+    format!(
+        "{head}\n{note}{}{next}",
+        brief::brief(atlas.sources(), Some(snap))
+    )
 }
 
 impl ServerHandler for Server {
@@ -405,15 +444,26 @@ impl ServerHandler for Server {
     }
 }
 
+/// Says whether writes work, for the line that `serve_stdio` prints: on,
+/// off, or later, when a map that takes drafts still builds.
+fn writes_state(a: &Atlas) -> &'static str {
+    match (a.writable(), a.waiting().is_some(), a.building()) {
+        (false, _, _) => "off",
+        (true, false, _) => "on",
+        (true, true, true) => "follow once the map is ready",
+        (true, true, false) => "off until a map exists",
+    }
+}
+
 /// Runs the MCP server over standard input and output until the client
 /// closes them. Messages go to standard error, because standard output
 /// carries the protocol.
-pub async fn serve_stdio(atlas: Arc<Atlas>) -> Result<()> {
+pub async fn serve_stdio(live: Arc<Live>) -> Result<()> {
     eprintln!(
         "acu: the MCP server reads standard input; writes {}",
-        if atlas.writable() { "on" } else { "off" }
+        live.get().map_or("off", |a| writes_state(&a))
     );
-    let service = Server::new(Arc::new(Live::of(atlas)))
+    let service = Server::new(live)
         .serve(rmcp::transport::stdio())
         .await
         .map_err(|e| anyhow::anyhow!("start the MCP server: {e}"))?;
@@ -479,11 +529,36 @@ mod tests {
     }
 
     #[test]
+    fn the_write_line_says_whether_writes_ever_come() {
+        use super::start::{Pending, Waiting};
+        let dir = tempfile::tempdir().unwrap();
+        let text = |state: Waiting, read_only: Option<&'static str>| {
+            let sources = read::Sources::new(vec![dir.path().to_path_buf()], None, true);
+            let pending = Arc::new(Pending::new(state));
+            Atlas::text(dir.path(), sources, pending, String::new(), read_only).unwrap()
+        };
+        let building = text(Waiting::Building, None);
+        assert_eq!(writes_state(&building), "follow once the map is ready");
+        assert_eq!(
+            writes_state(&text(Waiting::NeedsTrust, None)),
+            "off until a map exists"
+        );
+        assert_eq!(
+            writes_state(&text(Waiting::NoLanguage, None)),
+            "off until a map exists"
+        );
+        let detected = text(Waiting::Building, Some(atlas::NO_CONFIG));
+        assert_eq!(writes_state(&detected), "off");
+        let (_d, a) = fixture();
+        assert_eq!(writes_state(&a), "on");
+    }
+
+    #[test]
     fn calls_forgive_numbers_as_text_and_name_the_client() {
         let (_d, a) = fixture();
         let args = json!({"query": "Buy", "page": "1"});
         let t = call(&a, "search", args.as_object().unwrap(), "").unwrap();
-        assert!(t.contains("go:shop#Service.Buy"), "{t}");
+        assert!(t.contains("method Service.Buy"), "{t}");
         let args = json!({"text": "A shop."});
         let t = call(
             &a,

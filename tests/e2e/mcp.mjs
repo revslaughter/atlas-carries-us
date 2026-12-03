@@ -3,7 +3,10 @@
 // output, calls every tool on the chi and Cobra examples, and checks the
 // answers against facts of the code. Then it drafts a tour step through
 // `acu serve` over streamable HTTP, opens the served map in Chromium, and
-// checks that the step shows the "Machine-drafted" label.
+// checks that the step shows the "Machine-drafted" label. It also starts
+// `acu mcp` in the chi folder, which holds no atlas.yaml, and checks text
+// mode, the map that --trust builds, and `acu agent-snippet`; and it checks
+// the cache of adapter output on an invented Python project.
 //
 //   node tests/e2e/mcp.mjs <acu program> <work folder>
 //
@@ -15,7 +18,7 @@
 import { chromium } from "playwright";
 import { spawn, spawnSync } from "node:child_process";
 import { request } from "node:http";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,6 +105,16 @@ async function tool(c, name, args = {}) {
   return { text: r.result.content.map(x => x.text).join("\n"), error: !!r.result.isError };
 }
 
+/** Waits until the map is ready: acu mcp answers at once, while the adapters may still run. */
+async function waitForMap(c, label) {
+  let r = await tool(c, "search", { query: "a" });
+  for (let i = 0; i < 180 && r.error && r.text.includes("still building"); i++) {
+    await new Promise(res => setTimeout(res, 500));
+    r = await tool(c, "search", { query: "a" });
+  }
+  check(!r.text.includes("still building"), `${label}: the map gets ready`, r.text);
+}
+
 /** Calls a tool and checks that its text holds each expected piece. */
 async function expect(c, label, name, args, pieces, wantError = false) {
   const r = await tool(c, name, args);
@@ -115,7 +128,7 @@ const cases = {
   chi: async c => {
     const mux = "go:github.com/go-chi/chi/v5#Mux";
     await expect(c, "chi", "overview", {}, ["Project: chi", "router: Router", "Write tools: on"]);
-    await expect(c, "chi", "search", { query: "ServeHTTP" }, [`${mux}.ServeHTTP`]);
+    await expect(c, "chi", "search", { query: "ServeHTTP" }, ["method Mux.ServeHTTP — mux.go:"]);
     await expect(c, "chi", "search", { query: "middleware", kind: "unit" }, [
       "unit go:pkg:github.com/go-chi/chi/v5/middleware",
     ]);
@@ -126,9 +139,9 @@ const cases = {
       "region Router",
     ]);
     await expect(c, "chi", "symbol", { id: "chi.Router" }, ["interface Router", "Members ("]);
-    await expect(c, "chi", "neighbours", { id: "Mux.Get", direction: "out" }, [`calls ${mux}.handle`]);
+    await expect(c, "chi", "neighbours", { id: "Mux.Get", direction: "out" }, ["calls Mux.handle — exact, mux.go:"]);
     await expect(c, "chi", "neighbours", { id: "chi.Router", direction: "in", kind: "implements" }, [
-      `implements ${mux}`,
+      "implements Mux — ",
     ]);
     await expect(c, "chi", "path", { from: "Mux.Get", to: "chi.node.InsertRoute" }, ["A chain of", `${mux}.handle`]);
     await expect(c, "chi", "trace", { start: "Mux.routeHTTP", depth: 2 }, ["FindRoute"]);
@@ -141,13 +154,13 @@ const cases = {
   cobra: async c => {
     const cmd = "go:github.com/spf13/cobra#Command";
     await expect(c, "cobra", "overview", {}, ["Project:", "Tour:"]);
-    await expect(c, "cobra", "search", { query: "ExecuteC" }, [`${cmd}.ExecuteC`]);
+    await expect(c, "cobra", "search", { query: "ExecuteC" }, ["method Command.ExecuteC — command.go:"]);
     await expect(c, "cobra", "symbol", { id: "Command.Execute" }, [
       `ID: ${cmd}.Execute`,
       "Signature: func (c *Command) Execute() error",
     ]);
     await expect(c, "cobra", "neighbours", { id: "Command.Execute", direction: "out", kind: "calls" }, [
-      `calls ${cmd}.ExecuteC`,
+      "calls Command.ExecuteC — exact, command.go:",
     ]);
     await expect(c, "cobra", "path", { from: "Command.Execute", to: "Command.execute" }, [
       "A chain of",
@@ -165,9 +178,11 @@ async function stdioRun(name) {
   const c = stdioClient(config);
   const init = await initialize(c);
   check(init.result?.serverInfo?.name === "acu", `${name}: initialize names acu`, JSON.stringify(init));
+  // The write tools show from the start, while the map may still build.
   const list = await c.send("tools/list", {});
   const names = (list.result?.tools ?? []).map(t => t.name);
   check(names.length === 11, `${name}: tools/list offers 11 tools`, names.join(", "));
+  await waitForMap(c, name);
   await cases[name](c);
 
   // Write tools: a region, the description and a tour step, each with a mark.
@@ -218,6 +233,7 @@ async function stdioRun(name) {
   // --read-only hides and refuses the write tools.
   const ro = stdioClient(config, ["--read-only"]);
   await initialize(ro);
+  await waitForMap(ro, `${name} --read-only`);
   const roList = await ro.send("tools/list", {});
   check((roList.result?.tools ?? []).length === 8, `${name}: --read-only offers 8 tools`);
   await expect(ro, name, "draft_description", { text: "x" }, ["--read-only"], true);
@@ -433,7 +449,141 @@ async function dataRun(name, corpus) {
   await rooted.close();
 }
 
+/** Starts `acu mcp` in a folder without atlas.yaml: text mode at once, then, with --trust, the map. */
+async function folderRun() {
+  const root = join(repo, "corpus/go/chi");
+  const untrusted = stdioClientArgs(["mcp", "--root", root]);
+  const init = await initialize(untrusted);
+  check(
+    (init.result?.instructions ?? "").includes("Call overview first"),
+    "folder: the instructions point at overview",
+    JSON.stringify(init.result),
+  );
+  await expect(untrusted, "folder", "overview", {}, [
+    "Project: chi",
+    "--trust",
+    "Readme (README.md): chi",
+    "middleware/",
+  ]);
+  await expect(untrusted, "folder", "search", { query: "Mux" }, ["--trust"], true);
+  await expect(untrusted, "folder", "read_source", { path: "mux.go", start_line: 1, end_line: 1 }, [
+    "    1  package chi",
+  ]);
+  await untrusted.close();
+  const trusted = stdioClientArgs(["mcp", "--root", root, "--trust"]);
+  await initialize(trusted);
+  let r = await tool(trusted, "search", { query: "NewRouter" });
+  for (let i = 0; i < 120 && r.error && r.text.includes("still building"); i++) {
+    await new Promise(res => setTimeout(res, 1000));
+    r = await tool(trusted, "search", { query: "NewRouter" });
+  }
+  check(!r.error && r.text.includes("function NewRouter — chi.go:"), "folder --trust: search finds NewRouter", r.text);
+  await expect(trusted, "folder --trust", "overview", {}, [
+    "acu found no atlas.yaml",
+    "Entry points (",
+    "Units that other units use most",
+    "Write tools: off",
+  ]);
+  await expect(trusted, "folder --trust", "draft_description", { text: "x" }, ["no atlas.yaml"], true);
+  await trusted.close();
+  const snippet = spawnSync(acu, ["agent-snippet", "--root", root], { encoding: "utf8" });
+  check(
+    snippet.status === 0 && snippet.stdout.includes(`"--root"`) && snippet.stdout.includes("overview"),
+    "agent-snippet",
+    snippet.stdout + snippet.stderr,
+  );
+}
+
+/** Checks the cache of adapter output on an invented Python project: a fresh hit, a stale hit with its note, and the rebuild. */
+async function cacheRun() {
+  const dir = join(work, "cached");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(join(dir, "shelf"), { recursive: true });
+  writeFileSync(
+    join(dir, "atlas.yaml"),
+    "version: 1\nproject:\n  name: Shelf\nlanguages:\n  - adapter: python\n    root: .\n",
+  );
+  writeFileSync(join(dir, "shelf", "__init__.py"), '"""An invented shelf of books."""\n');
+  const core = join(dir, "shelf", "core.py");
+  writeFileSync(
+    core,
+    '"""Shelving rules."""\n\n\ndef shelve(book):\n    """Puts a book on the shelf."""\n    return book\n',
+  );
+  const config = join(dir, "atlas.yaml");
+  const first = stdioClient(config);
+  await initialize(first);
+  await waitForMap(first, "cache, first start");
+  await first.close();
+  check(!first.stderr().includes("from the cache"), "cache: the first start runs the adapter", first.stderr());
+
+  const fresh = stdioClient(config);
+  await initialize(fresh);
+  const hit = await expect(fresh, "cache, fresh hit", "search", { query: "shelve" }, ["function shelve — "]);
+  check(!hit.includes("Note:"), "cache: a fresh hit carries no note", hit);
+  await fresh.close();
+  check(fresh.stderr().includes("from the cache"), "cache: the second start takes the cache", fresh.stderr());
+
+  writeFileSync(
+    core,
+    readFileSync(core, "utf8") + '\n\ndef unshelve(book):\n    """Takes a book off the shelf."""\n    return book\n',
+  );
+  const stale = stdioClient(config);
+  await initialize(stale);
+  await expect(stale, "cache, stale hit", "search", { query: "shelve" }, [
+    "Note: 1 file changed since this map (out/mcp/cached/shelf/core.py)",
+    "function shelve — ",
+  ]);
+  let r = await tool(stale, "search", { query: "unshelve" });
+  for (let i = 0; i < 120 && (r.error || !r.text.includes("function unshelve — ")); i++) {
+    await new Promise(res => setTimeout(res, 500));
+    r = await tool(stale, "search", { query: "unshelve" });
+  }
+  check(
+    r.text.includes("function unshelve — ") && !r.text.includes("Note:"),
+    "cache: the rebuilt map replaces the stale one",
+    r.text,
+  );
+  await stale.close();
+
+  // A tour step that names a new function does not fit the cached map. The server
+  // must start anyway, show the files, and build a map that fits.
+  writeFileSync(
+    join(dir, "shelf", "extra.py"),
+    '"""Extra shelves."""\n\n\ndef stack(book):\n    """Stacks a book."""\n    return book\n',
+  );
+  writeFileSync(
+    config,
+    readFileSync(config, "utf8") +
+      "tour:\n  - title: Stack a book\n    open: { view: symbol, name: stack }\n    text: One function stacks a book.\n",
+  );
+  const misfit = stdioClient(config);
+  await initialize(misfit);
+  await waitForMap(misfit, "cache, a config that the cache does not fit");
+  await expect(misfit, "cache, misfit", "search", { query: "stack" }, ["function stack — "]);
+  await misfit.close();
+  check(
+    misfit.stderr().includes("does not fit the config now"),
+    "cache: a cached map that the config does not fit makes way for a new run",
+    misfit.stderr(),
+  );
+
+  const clean = spawnSync(acu, ["cache", "clean", "--root", dir], { encoding: "utf8" });
+  check(
+    clean.status === 0 && /deleted [1-9]\d* cached file/.test(clean.stderr),
+    "cache: acu cache clean deletes the entries",
+    clean.stderr,
+  );
+}
+
 mkdirSync(work, { recursive: true });
+// Keep the cache of adapter output inside the work folder, and start it
+// empty, so that an earlier run's maps do not answer for this one.
+process.env.XDG_CACHE_HOME = join(work, "cache");
+rmSync(process.env.XDG_CACHE_HOME, { recursive: true, force: true });
+await cacheRun();
+console.log("mcp: the cache of adapter output: done");
+await folderRun();
+console.log("mcp: chi without atlas.yaml: done");
 for (const name of ["chi", "cobra"]) {
   await stdioRun(name);
   console.log(`mcp: ${name} over standard input and output: done`);

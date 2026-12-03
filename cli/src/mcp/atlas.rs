@@ -37,7 +37,7 @@ impl Snapshot {
     pub fn new(doc: Value, warnings: Vec<String>) -> Snapshot {
         let bytes = serde_json::to_vec(&doc).unwrap_or_default();
         let index = Index::new(&doc);
-        let lookup = Lookup::new(&doc);
+        let lookup = Lookup::new(&doc).with_units(&index);
         Snapshot {
             doc,
             bytes,
@@ -65,6 +65,16 @@ enum Origin {
         /// The time stamp of the copy in memory.
         stamp: Mutex<Option<SystemTime>>,
     },
+    /// A config that acu detected in a folder without atlas.yaml. It lives
+    /// in memory only, so the write tools stay off and nothing applies it
+    /// again.
+    Detected,
+    /// No map yet: the files of a folder, while the adapters run or when
+    /// they cannot run. The map tools answer with the reason.
+    Text {
+        /// Why no map shows, and since when acu waits for one.
+        pending: Arc<super::start::Pending>,
+    },
 }
 
 /// The live map: its origin, its current state, and its limits.
@@ -85,6 +95,13 @@ pub struct Atlas {
     /// True once [`Live::install`] put a newer map on show; a write to this
     /// map then fails, so no change reaches the file but not the map.
     retired: std::sync::atomic::AtomicBool,
+    /// A line for `overview` about where the map came from, such as a
+    /// config that acu detected.
+    note: Option<String>,
+    /// The files that changed since the adapters read them, for a map from
+    /// a stale cache entry, and what to do about it. The background run
+    /// shares the hint, so a failed rebuild can say so.
+    stale: Option<(Vec<String>, Arc<Mutex<String>>)>,
 }
 
 /// The slot that holds the map a server shows now. `acu serve` and `acu mcp`
@@ -212,6 +229,9 @@ pub const READ_ONLY: &str = "acu runs with --read-only; start it without the fla
 /// other computers can reach.
 pub const REMOTE: &str = "acu listens on an address that other computers can reach; start it with --allow-remote-writes to draft text";
 
+/// Why the write tools stay off for a folder without atlas.yaml.
+pub const NO_CONFIG: &str = "no atlas.yaml stands behind this map; write one, such as with acu studio, then start acu again to draft text";
+
 /// What a write answers when atlas.yaml changed on disk while acu checked
 /// the change.
 const CHANGED: &str = "acu: atlas.yaml changed on disk while acu checked the change, so acu wrote nothing; read the file again, then make the change again";
@@ -222,6 +242,26 @@ const RETIRED: &str =
 
 /// The message of a lock that a panic in another thread left broken.
 const BROKEN: &str = "acu: a lock broke after an earlier failure; restart acu";
+
+/// The roots whose files the read tools see for a detected map: the
+/// repository roots, where the map's paths start, and the folder itself
+/// only when no repository root holds it. A folder inside a repository
+/// would otherwise list each of its files twice, under two names.
+fn detected_roots(repo_roots: &[PathBuf], root: &Path) -> Result<Vec<PathBuf>> {
+    let mut roots: Vec<PathBuf> = repo_roots
+        .iter()
+        .filter_map(|r| r.canonicalize().ok())
+        .collect();
+    let root = root
+        .canonicalize()
+        .with_context(|| format!("find {}", root.display()))?;
+    if !roots.iter().any(|r| root.starts_with(r)) {
+        roots.push(root);
+    }
+    roots.sort();
+    roots.dedup();
+    Ok(roots)
+}
 
 impl Atlas {
     /// Opens a map from the adapters' output and a config; the result must
@@ -248,10 +288,12 @@ impl Atlas {
         Ok(Atlas {
             origin: Origin::Config { path, run },
             current: RwLock::new(Arc::new(snap)),
-            sources: Sources::new(roots, None),
+            sources: Sources::new(roots, None, false),
             read_only,
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
+            note: None,
+            stale: None,
         })
     }
 
@@ -277,13 +319,116 @@ impl Atlas {
                 stamp: Mutex::new(stamp),
             },
             current: RwLock::new(Arc::new(Snapshot::new(doc, Vec::new()))),
-            sources: Sources::new(vec![root], hint),
+            sources: Sources::new(vec![root], hint, false),
             read_only: Some(
                 "acu serves a finished atlas.json, so no config stands behind it; start acu with -c atlas.yaml to draft text",
             ),
             writing: Arc::new(Mutex::new(())),
             retired: std::sync::atomic::AtomicBool::new(false),
+            note: None,
+            stale: None,
         })
+    }
+
+    /// Opens a map from the adapters' output and a config that acu detected
+    /// in `root`, which no file holds. The write tools stay off, because no
+    /// atlas.yaml stands behind the map. `note` tells `overview` where the
+    /// config came from.
+    pub fn from_detected(
+        root: &Path,
+        run: AdapterRun,
+        cfg: &config::Config,
+        note: String,
+    ) -> Result<Atlas> {
+        let snap = assemble_checked(&run, cfg).map_err(|e| {
+            anyhow::anyhow!("{e}; write an atlas.yaml that fixes it, such as with acu studio")
+        })?;
+        let roots = detected_roots(&run.repo_roots, root)?;
+        Ok(Atlas {
+            origin: Origin::Detected,
+            current: RwLock::new(Arc::new(snap)),
+            sources: Sources::new(roots, None, true),
+            read_only: Some(NO_CONFIG),
+            writing: Arc::new(Mutex::new(())),
+            retired: std::sync::atomic::AtomicBool::new(false),
+            note: Some(note),
+            stale: None,
+        })
+    }
+
+    /// Opens a folder without a map: the read tools see the files of
+    /// `sources`, and the map tools answer with the reason that `pending`
+    /// holds. `root` names the project. `read_only` says whether the map to
+    /// come takes drafts, so a client sees the same tools before and after
+    /// the map arrives.
+    pub fn text(
+        root: &Path,
+        sources: Sources,
+        pending: Arc<super::start::Pending>,
+        note: String,
+        read_only: Option<&'static str>,
+    ) -> Result<Atlas> {
+        let root = root
+            .canonicalize()
+            .with_context(|| format!("find {}", root.display()))?;
+        let name = root
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        Ok(Atlas {
+            origin: Origin::Text { pending },
+            current: RwLock::new(Arc::new(Snapshot::new(empty_doc(&name), Vec::new()))),
+            sources,
+            read_only,
+            writing: Arc::new(Mutex::new(())),
+            retired: std::sync::atomic::AtomicBool::new(false),
+            note: Some(note),
+            stale: None,
+        })
+    }
+
+    /// Says why no map shows yet, for a folder in text mode; `None` once a
+    /// map shows.
+    pub fn waiting(&self) -> Option<String> {
+        match &self.origin {
+            Origin::Text { pending } => Some(pending.message()),
+            _ => None,
+        }
+    }
+
+    /// Reports whether a map still builds in the background for a folder
+    /// in text mode; `false` once a map shows, or when none will come.
+    pub fn building(&self) -> bool {
+        match &self.origin {
+            Origin::Text { pending } => {
+                matches!(pending.state(), super::start::Waiting::Building)
+            }
+            _ => false,
+        }
+    }
+
+    /// Marks the map as built from files that have changed since: every
+    /// answer from the map then says so, with `hint` on what happens next.
+    pub fn with_stale(mut self, changed: Vec<String>, hint: Arc<Mutex<String>>) -> Atlas {
+        self.stale = Some((changed, hint));
+        self
+    }
+
+    /// Says that the map may no longer match the files, and why, for a map
+    /// from a stale cache entry; `None` otherwise.
+    pub fn stale_note(&self) -> Option<String> {
+        self.stale.as_ref().map(|(c, hint)| {
+            let hint = hint.lock().map(|h| h.clone()).unwrap_or_default();
+            format!(
+                "Note: {}; symbols, lines and uses in them may have moved. {hint}.",
+                crate::cache::describe(c)
+            )
+        })
+    }
+
+    /// The line for `overview` about where the map came from, if any.
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
     }
 
     /// The canonical path of atlas.yaml, when a config stands behind the
@@ -291,7 +436,7 @@ impl Atlas {
     pub fn config_path(&self) -> Option<&Path> {
         match &self.origin {
             Origin::Config { path, .. } => Some(path),
-            Origin::File { .. } => None,
+            Origin::File { .. } | Origin::Detected | Origin::Text { .. } => None,
         }
     }
 
@@ -493,6 +638,28 @@ fn assemble_checked(run: &AdapterRun, cfg: &config::Config) -> Result<Snapshot, 
         ));
     }
     Ok(Snapshot::new(doc, rep.warnings))
+}
+
+/// Makes the smallest map that passes for one: a project name and no
+/// content. Text mode shows it while the map tools wait.
+fn empty_doc(name: &str) -> Value {
+    serde_json::json!({
+        "version": 1,
+        "meta": {
+            "schemaVersion": 1,
+            "tool": { "name": "acu", "version": env!("CARGO_PKG_VERSION") },
+            "generated": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+            "adapters": [],
+            "languages": []
+        },
+        "project": { "name": name },
+        "containers": [],
+        "symbols": [],
+        "edges": [],
+        "entryPoints": [],
+        "regions": [],
+        "tour": []
+    })
 }
 
 /// Reads and parses an atlas.json, with its time stamp.
@@ -712,6 +879,7 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let atlas = Atlas::from_config(&dir.path().join("atlas.yaml"), run, None).unwrap();
         (dir, atlas)
@@ -760,6 +928,7 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let new = Atlas::from_config(&dir.path().join("atlas.yaml"), run, None)
             .unwrap()
@@ -1000,11 +1169,28 @@ tour:\n  - title: Start\n    open: { view: overview }\n    text: Two units.\n  #
             merged: fixture_doc(),
             commit: None,
             repo_roots: vec![dir.path().to_path_buf()],
+            stale: Vec::new(),
         };
         let atlas =
             Atlas::from_config(&dir.path().join("atlas.yaml"), run, Some(READ_ONLY)).unwrap();
         assert!(!atlas.writable());
         let err = atlas.write(|t| Ok((t.to_string(), "test"))).err().unwrap();
         assert!(err.contains("--read-only"), "{err}");
+    }
+
+    #[test]
+    fn a_detected_folder_inside_a_repository_lists_files_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().canonicalize().unwrap();
+        std::fs::create_dir(repo.join("sub")).unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let other = other.path().canonicalize().unwrap();
+        assert_eq!(
+            detected_roots(std::slice::from_ref(&repo), &repo.join("sub")).unwrap(),
+            vec![repo.clone()]
+        );
+        let mut want = vec![other.clone(), repo.join("sub")];
+        want.sort();
+        assert_eq!(detected_roots(&[other], &repo.join("sub")).unwrap(), want);
     }
 }

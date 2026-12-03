@@ -4,14 +4,20 @@
 //!    atlas.yaml, checks the result and writes atlas.json.
 //! 2. `acu build` writes a static site: the viewer plus the data.
 //! 3. `acu serve` runs the viewer locally, with an MCP server at `/mcp`.
-//! 4. `acu mcp` runs the same MCP server over standard input and output.
+//! 4. `acu mcp` runs the same MCP server over standard input and output; in
+//!    a folder without atlas.yaml it detects the languages itself.
 //! 5. `acu check` reports config and data problems without writing anything.
 //! 6. `acu studio` serves the viewer with a setup screen and an editor: pick
 //!    a folder or clone a repository, write atlas.yaml, extract, and edit
 //!    the regions and the tour in the browser.
+//! 7. `acu agent-snippet` prints the text that points a coding agent at
+//!    `acu mcp`.
+//! 8. `acu cache clean` deletes the adapter output that `acu mcp`,
+//!    `acu serve -c` and `acu extract --cache` keep for a fast start.
 
 mod adapter;
 mod assemble;
+mod cache;
 mod config;
 mod mcp;
 mod secret;
@@ -38,7 +44,7 @@ struct Cli {
     cmd: Cmd,
 }
 
-/// The five things acu does.
+/// The things acu does.
 #[derive(Subcommand)]
 enum Cmd {
     /// Run the adapters and write atlas.json.
@@ -51,6 +57,16 @@ enum Cmd {
         /// Indent the JSON.
         #[arg(long)]
         pretty: bool,
+        /// Store each adapter's output in acu's cache folder, so that a
+        /// later `acu mcp` or `acu serve -c` starts at once. This run
+        /// always runs the adapters.
+        #[arg(long)]
+        cache: bool,
+    },
+    /// Delete the adapter output that acu keeps in its cache folder.
+    Cache {
+        #[command(subcommand)]
+        action: CacheCmd,
     },
     /// Write a static site (viewer and data) to a folder.
     Build {
@@ -79,12 +95,27 @@ enum Cmd {
         #[arg(long, value_name = "NAME[:PORT]", value_parser = studio::parse_allow_host)]
         allow_host: Vec<String>,
     },
-    /// Run the MCP server over standard input and output, for desktop clients.
+    /// Run the MCP server over standard input and output, for desktop
+    /// clients. Without -c or -d it uses atlas.yaml in the project folder,
+    /// or, when none exists, detects the languages and maps them in memory.
     Mcp {
         #[command(flatten)]
         input: Input,
         #[command(flatten)]
         mcp: McpArgs,
+        /// In a folder without atlas.yaml, run the adapters, which run the
+        /// project's own build tools. ACU_TRUST=1 does the same. Without
+        /// it, the server shows the files only.
+        #[arg(long)]
+        trust: bool,
+    },
+    /// Print a paragraph for AGENTS.md or CLAUDE.md and an MCP client entry
+    /// that start acu for a coding agent. Writes nothing.
+    AgentSnippet {
+        /// The project folder that the entry names. Default: the current
+        /// folder.
+        #[arg(long)]
+        root: Option<PathBuf>,
     },
     /// Check the config and the data, and report problems.
     Check {
@@ -106,6 +137,18 @@ enum Cmd {
         /// Default: acu/repos in your cache folder.
         #[arg(long)]
         workspace: Option<PathBuf>,
+    },
+}
+
+/// What `acu cache` does.
+#[derive(Subcommand)]
+enum CacheCmd {
+    /// Delete the cached maps of every project, or of one.
+    Clean {
+        /// The project folder (the folder of its atlas.yaml) whose entries
+        /// go. Default: every project.
+        #[arg(long)]
+        root: Option<PathBuf>,
     },
 }
 
@@ -136,9 +179,13 @@ struct McpArgs {
     #[arg(long)]
     read_only: bool,
     /// With --data: the folder of the mapped repository, where read_source
-    /// reads files. Default: the current folder.
-    #[arg(long, requires = "data")]
+    /// reads files. For `acu mcp` without -c or -d: the project folder.
+    /// Default: the current folder.
+    #[arg(long, conflicts_with = "config")]
     root: Option<PathBuf>,
+    /// Neither read nor write acu's cache of adapter output.
+    #[arg(long)]
+    no_cache: bool,
 }
 
 /// Parses the command line and runs it; a failure exits with status 1.
@@ -158,8 +205,22 @@ fn main() {
 /// `ACU_TOKEN` held at start, for `serve` and `studio`.
 fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
     match cli.cmd {
-        Cmd::Extract { input, out, pretty } => {
-            let doc = extract(&input.config)?;
+        Cmd::Extract {
+            input,
+            out,
+            pretty,
+            cache,
+        } => {
+            let how = if cache {
+                cache::Use {
+                    lookup: cache::Lookup::Never,
+                    store: true,
+                }
+            } else {
+                cache::Use::OFF
+            };
+            let exclude = [canonical(&input.config), canonical(&out)];
+            let doc = extract(&input.config, how, &exclude)?;
             let bytes = if pretty {
                 serde_json::to_vec_pretty(&doc)?
             } else {
@@ -187,6 +248,11 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             mut allow_host,
         } => {
             let secret = secret::Secret::from_value(token).map_err(anyhow::Error::msg)?;
+            if mcp.root.is_some() && input.data.is_none() {
+                bail!(
+                    "acu serve takes --root only with --data; pass -d atlas.json, or drop --root"
+                );
+            }
             if !allow_host.is_empty() && !addr.ip().is_loopback() {
                 eprintln!("acu: {addr} answers any name, so --allow-host changes nothing; drop it, or listen on a loopback address");
             }
@@ -252,15 +318,77 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             );
             tokio::runtime::Runtime::new()?.block_on(site::serve(Arc::new(studio)))
         }
-        Cmd::Mcp { input, mcp } => {
+        Cmd::Mcp { input, mcp, trust } => {
             let why = mcp.read_only.then_some(mcp::atlas::READ_ONLY);
-            let atlas = Arc::new(open_atlas(&input, &mcp, why)?);
-            tokio::runtime::Runtime::new()?.block_on(mcp::serve_stdio(atlas))
+            let live = if input.data.is_some() {
+                Arc::new(mcp::Live::of(Arc::new(open_atlas(&input, &mcp, why)?)))
+            } else {
+                let (root, config) = match &input.config {
+                    Some(c) => (
+                        c.parent()
+                            .filter(|p| !p.as_os_str().is_empty())
+                            .unwrap_or(Path::new("."))
+                            .to_path_buf(),
+                        Some(c.clone()),
+                    ),
+                    None => {
+                        let root = match &mcp.root {
+                            Some(r) => r.clone(),
+                            None => std::env::current_dir().context("find the current folder")?,
+                        };
+                        let file = root.join("atlas.yaml");
+                        (root, file.is_file().then_some(file))
+                    }
+                };
+                mcp::start::open(
+                    &root,
+                    config.as_deref(),
+                    mcp::start::Options {
+                        trust: trust || trusted_by_env(),
+                        read_only: why,
+                        cache: !mcp.no_cache,
+                    },
+                )?
+            };
+            tokio::runtime::Runtime::new()?.block_on(mcp::serve_stdio(live))
+        }
+        Cmd::Cache {
+            action: CacheCmd::Clean { root },
+        } => {
+            let n = cache::clean(root.as_deref())?;
+            eprintln!(
+                "acu: deleted {n} cached file{} {}",
+                if n == 1 { "" } else { "s" },
+                match &root {
+                    Some(r) => format!("of {}", r.display()),
+                    None => "of every project".into(),
+                }
+            );
+            Ok(())
+        }
+        Cmd::AgentSnippet { root } => {
+            let root = match root {
+                Some(r) => r,
+                None => std::env::current_dir().context("find the current folder")?,
+            };
+            let root = root
+                .canonicalize()
+                .with_context(|| format!("find {}", root.display()))?;
+            let exe = std::env::current_exe().context("find the acu program")?;
+            print!("{}", snippet(&exe, &root));
+            Ok(())
         }
         Cmd::Check { input } => {
             let doc = match (&input.config, &input.data) {
                 (_, Some(d)) => read_json(d)?,
-                (c, None) => extract_unchecked(c.as_deref().unwrap_or(Path::new("atlas.yaml")))?.0,
+                (c, None) => {
+                    extract_unchecked(
+                        c.as_deref().unwrap_or(Path::new("atlas.yaml")),
+                        cache::Use::OFF,
+                        &[],
+                    )?
+                    .0
+                }
             };
             let rep = assemble::check(&doc);
             rep.print();
@@ -272,6 +400,42 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Reports whether `ACU_TRUST` says to trust a folder without atlas.yaml:
+/// `1`, `true` or `yes`.
+fn trusted_by_env() -> bool {
+    std::env::var("ACU_TRUST")
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+}
+
+/// Writes the text of `acu agent-snippet`: a paragraph for an agent's
+/// instructions file, and the MCP client entry that starts acu in `root`.
+fn snippet(exe: &Path, root: &Path) -> String {
+    let entry = serde_json::json!({
+        "mcpServers": {
+            "atlas": {
+                "command": exe.display().to_string(),
+                "args": ["mcp", "--root", root.display().to_string()]
+            }
+        }
+    });
+    format!(
+        "## For AGENTS.md or CLAUDE.md\n\n\
+This repository has a code map server, `atlas` (Atlas Carries Us). Before you\n\
+read files to find your way, call its `overview` tool: it describes the project,\n\
+its folders and its most used units. Use `search` and `symbol` to find a function\n\
+or type by name with its docs and tests, `neighbours` to see what uses it, and\n\
+`read_source` to read only the lines you need.\n\n\
+## For the MCP client's config\n\n\
+{}\n\n\
+Without atlas.yaml in the folder, acu detects the languages but runs no build\n\
+tools until you add \"--trust\" to args, or set ACU_TRUST=1 in the entry's env.\n\
+In Claude Code: claude mcp add atlas -- \"{}\" mcp --root \"{}\"\n",
+        serde_json::to_string_pretty(&entry).unwrap_or_default(),
+        exe.display(),
+        root.display()
+    )
 }
 
 /// Says why the MCP write tools of `serve` stay off, or `None` when they
@@ -309,6 +473,8 @@ fn load_input(input: &Input) -> Result<Vec<u8>> {
         }
         (c, None) => Ok(serde_json::to_vec(&extract(
             c.as_deref().unwrap_or(Path::new("atlas.yaml")),
+            cache::Use::OFF,
+            &[],
         )?)?),
     }
 }
@@ -338,8 +504,23 @@ fn open_atlas(
         .clone()
         .unwrap_or_else(|| PathBuf::from("atlas.yaml"));
     let loaded = config::load(&path)?;
-    let run = run_adapters(&loaded)?;
+    let how = if opts.no_cache {
+        cache::Use::OFF
+    } else {
+        cache::Use {
+            lookup: cache::Lookup::Fresh,
+            store: true,
+        }
+    };
+    let run = run_adapters_using(&loaded, how, &[canonical(&path)])?;
     mcp::Atlas::from_config(&path, run, read_only)
+}
+
+/// Returns a path in canonical form when it exists, else as given, so the
+/// cache can leave acu's own files out of a manifest.
+fn canonical(p: &Path) -> PathBuf {
+    p.canonicalize()
+        .unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
 }
 
 /// What the adapters found: their merged document before acu applies the
@@ -352,6 +533,9 @@ pub struct AdapterRun {
     pub commit: Option<String>,
     /// The repository root of each language, without repeats.
     pub repo_roots: Vec<PathBuf>,
+    /// The files that changed since the adapters read them, when a part of
+    /// the run came from a stale cache entry; empty otherwise.
+    pub stale: Vec<String>,
 }
 
 /// Applies a config to a copy of the merged document and stamps the time.
@@ -367,9 +551,13 @@ pub fn apply_config(run: &AdapterRun, cfg: &config::Config) -> (Value, assemble:
 }
 
 /// Runs the adapters and applies the config, without the final check.
-fn extract_unchecked(config_path: &Path) -> Result<(Value, assemble::Report)> {
+fn extract_unchecked(
+    config_path: &Path,
+    how: cache::Use,
+    exclude: &[PathBuf],
+) -> Result<(Value, assemble::Report)> {
     let loaded = config::load(config_path)?;
-    let run = run_adapters(&loaded)?;
+    let run = run_adapters_using(&loaded, how, exclude)?;
     Ok(apply_config(&run, &loaded.config))
 }
 
@@ -384,6 +572,51 @@ pub fn run_adapters_with(
     loaded: &config::Loaded,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<AdapterRun> {
+    run_adapters_cached(loaded, cache::Use::OFF, &[], progress)?
+        .context("acu ran no adapter; report this as a bug")
+}
+
+/// Takes each language's document from the cache, without running any
+/// adapter. It returns `None` unless every language entry has a hit.
+pub fn cached_run(
+    loaded: &config::Loaded,
+    lookup: cache::Lookup,
+    exclude: &[PathBuf],
+) -> Option<AdapterRun> {
+    if lookup == cache::Lookup::Never {
+        return None;
+    }
+    let how = cache::Use {
+        lookup,
+        store: false,
+    };
+    run_adapters_cached(loaded, how, exclude, &|_| {})
+        .ok()
+        .flatten()
+}
+
+/// Runs the adapters as [`run_adapters`] does, with the cache as `how`
+/// says, for the commands that use it.
+pub fn run_adapters_using(
+    loaded: &config::Loaded,
+    how: cache::Use,
+    exclude: &[PathBuf],
+) -> Result<AdapterRun> {
+    run_adapters_cached(loaded, how, exclude, &|_| {})?
+        .context("acu ran no adapter; report this as a bug")
+}
+
+/// Runs each language's adapter, or takes its document from the cache as
+/// `how` allows, and merges the documents. `exclude` names files whose
+/// changes do not count, such as atlas.yaml and the output. With
+/// [`cache::Use`] `store` false and a lookup, a miss runs nothing and
+/// returns `None`; that is how [`cached_run`] peeks.
+fn run_adapters_cached(
+    loaded: &config::Loaded,
+    how: cache::Use,
+    exclude: &[PathBuf],
+    progress: &(dyn Fn(&str) + Sync),
+) -> Result<Option<AdapterRun>> {
     let cfg = &loaded.config;
     for e in &cfg.entry_points {
         if e.adapter.is_none() && adapter::plugin_adapter(&e.plugin).is_none() {
@@ -393,10 +626,17 @@ pub fn run_adapters_with(
             );
         }
     }
+    let peek = how.lookup != cache::Lookup::Never && !how.store;
+    let store = if how == cache::Use::OFF {
+        None
+    } else {
+        cache::Store::open(&loaded.dir)
+    };
     let mut docs = Vec::new();
     let mut commit = None;
     let mut repo_roots: Vec<PathBuf> = Vec::new();
-    for lang in &cfg.languages {
+    let mut stale = Vec::new();
+    for (index, lang) in cfg.languages.iter().enumerate() {
         let src = adapter::source(&loaded.dir, lang)?;
         if commit.is_none() {
             commit = src.commit.clone();
@@ -412,6 +652,45 @@ pub fn run_adapters_with(
                     == Some(lang.adapter.as_str())
             })
             .collect();
+        let keyed = match &store {
+            Some(s) => match cache::fingerprint(lang, &plugins, &src.root) {
+                Ok(fp) => Some((s, fp)),
+                Err(e) => {
+                    if peek {
+                        return Ok(None);
+                    }
+                    eprintln!("acu: the cache skips the {} adapter: {e:#}", lang.adapter);
+                    None
+                }
+            },
+            None => None,
+        };
+        if let Some((s, fp)) = &keyed {
+            let key = cache::Key { index, lang, fp };
+            if let Some(hit) = s.lookup(&key, &src.root, exclude, how.lookup) {
+                let line = format!(
+                    "acu: took the {} adapter's output for {} from the cache{}",
+                    lang.adapter,
+                    src.root.display(),
+                    if hit.changed.is_empty() {
+                        String::new()
+                    } else {
+                        format!("; {}", cache::describe(&hit.changed))
+                    }
+                );
+                eprintln!("{line}");
+                progress(&line);
+                // The map's paths start at the repository root; the
+                // manifest's start at the language's root.
+                let prefix = cache::prefix(&src.repo_root, &src.root);
+                stale.extend(hit.changed.into_iter().map(|c| format!("{prefix}{c}")));
+                docs.push(hit.doc);
+                continue;
+            }
+        }
+        if peek {
+            return Ok(None);
+        }
         let line = format!(
             "acu: running the {} adapter on {}",
             lang.adapter,
@@ -419,19 +698,43 @@ pub fn run_adapters_with(
         );
         eprintln!("{line}");
         progress(&line);
-        docs.push(adapter::run(lang, &src, &plugins, progress)?);
+        let before = keyed.as_ref().filter(|_| how.store).and_then(|_| {
+            let skip = cache::Skip::new(&src.root, exclude, &lang.exclude);
+            let m = cache::manifest(&src.root, None, &skip);
+            if m.is_none() {
+                eprintln!(
+                    "acu: the cache skips the {} adapter: {} holds too many files to list; the next start runs it again",
+                    lang.adapter,
+                    src.root.display()
+                );
+            }
+            m
+        });
+        let doc = adapter::run(lang, &src, &plugins, progress)?;
+        if let (Some((s, fp)), Some(before)) = (&keyed, before) {
+            s.store(
+                &cache::Key { index, lang, fp },
+                &src.root,
+                exclude,
+                before,
+                &doc,
+            );
+        }
+        docs.push(doc);
     }
-    Ok(AdapterRun {
+    stale.sort();
+    Ok(Some(AdapterRun {
         merged: assemble::merge(docs)?,
         commit,
         repo_roots,
-    })
+        stale,
+    }))
 }
 
 /// Runs the adapters, applies the config and checks the result; any error
 /// stops it.
-fn extract(config_path: &Path) -> Result<Value> {
-    let (doc, mut rep) = extract_unchecked(config_path)?;
+fn extract(config_path: &Path, how: cache::Use, exclude: &[PathBuf]) -> Result<Value> {
+    let (doc, mut rep) = extract_unchecked(config_path, how, exclude)?;
     let check = assemble::check(&doc);
     rep.errors.extend(check.errors);
     rep.warnings.extend(check.warnings);
@@ -478,9 +781,13 @@ mod tests {
     }
 
     #[test]
-    fn root_needs_data() {
-        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x"]).is_err());
+    fn root_goes_with_data_or_a_folder_without_config() {
+        // acu mcp takes --root alone: the folder to map without atlas.yaml.
+        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "mcp", "--root", "x", "--trust"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "mcp", "-c", "a.yaml", "--root", "x"]).is_err());
         assert!(Cli::try_parse_from(["acu", "mcp", "-d", "a.json", "--root", "x"]).is_ok());
+        assert!(Cli::try_parse_from(["acu", "agent-snippet", "--root", "x"]).is_ok());
         assert!(Cli::try_parse_from(["acu", "serve", "--allow-remote-writes"]).is_ok());
         assert!(Cli::try_parse_from(["acu", "studio", "some/folder", "--root", "/"]).is_ok());
         let Ok(Cli {
