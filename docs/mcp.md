@@ -324,6 +324,14 @@ lists at most 40 regions and 40 tour steps, and says how many it leaves out.
 A trace stops at 2000 rows in all, and then says so. No test with a local
 model has checked these sizes yet.
 
+`search` and `neighbours` name each symbol by the shortest key that leads
+back to it, such as `Mux.Get` in place of
+`go:github.com/go-chi/chi/v5#Mux.Get`. Every tool takes that key where it
+takes an ID. When a short key would match more than one symbol, the answer
+gives the whole ID. Each edge in `neighbours` gives the file and line of the
+use, as `mux.go:282`. On chi, these two rules make the answers about a fifth
+shorter.
+
 Give the model your model's name in the `model` parameter of the write
 tools, or the mark names only the client.
 

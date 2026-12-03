@@ -34,6 +34,16 @@ The build follows the design below, with these differences:
    belongs to the marks of item 4.
 7. **The wider read rules of item 3 wait with item 3.** `read_source` opens
    what it opened before, plus the files of a walk outside git.
+8. **Answers name symbols by short keys.** `search` and `neighbours` print
+   `Mux.Get` in place of `go:github.com/go-chi/chi/v5#Mux.Get` when that key
+   leads back to one symbol. Each edge gives the file of the use, as
+   `mux.go:282`, so the agent needs no further call to find it. On chi, five
+   calls shrink from 10,363 to 8,271 characters (20 %).
+
+Measured on chi against `rg -n`: the definition of `NewRouter` takes 216
+characters from `search` and 7,725 from `rg`; its callers take 214 from
+`neighbours` and 7,639 from `rg`. The fixed cost of the server (instructions
+and tool list) comes to about 4,700 characters per session.
 
 Measured on Hono: the first useful answer after a start drops from 9.2 s
 (adapters run) to 0.13 s (fresh hit). A `touch` that changes no content

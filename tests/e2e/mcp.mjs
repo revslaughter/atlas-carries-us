@@ -18,7 +18,7 @@
 import { chromium } from "playwright";
 import { spawn, spawnSync } from "node:child_process";
 import { request } from "node:http";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -128,7 +128,7 @@ const cases = {
   chi: async c => {
     const mux = "go:github.com/go-chi/chi/v5#Mux";
     await expect(c, "chi", "overview", {}, ["Project: chi", "router: Router", "Write tools: on"]);
-    await expect(c, "chi", "search", { query: "ServeHTTP" }, [`${mux}.ServeHTTP`]);
+    await expect(c, "chi", "search", { query: "ServeHTTP" }, ["method Mux.ServeHTTP — mux.go:"]);
     await expect(c, "chi", "search", { query: "middleware", kind: "unit" }, [
       "unit go:pkg:github.com/go-chi/chi/v5/middleware",
     ]);
@@ -139,9 +139,9 @@ const cases = {
       "region Router",
     ]);
     await expect(c, "chi", "symbol", { id: "chi.Router" }, ["interface Router", "Members ("]);
-    await expect(c, "chi", "neighbours", { id: "Mux.Get", direction: "out" }, [`calls ${mux}.handle`]);
+    await expect(c, "chi", "neighbours", { id: "Mux.Get", direction: "out" }, ["calls Mux.handle — exact, mux.go:"]);
     await expect(c, "chi", "neighbours", { id: "chi.Router", direction: "in", kind: "implements" }, [
-      `implements ${mux}`,
+      "implements Mux — ",
     ]);
     await expect(c, "chi", "path", { from: "Mux.Get", to: "chi.node.InsertRoute" }, ["A chain of", `${mux}.handle`]);
     await expect(c, "chi", "trace", { start: "Mux.routeHTTP", depth: 2 }, ["FindRoute"]);
@@ -154,13 +154,13 @@ const cases = {
   cobra: async c => {
     const cmd = "go:github.com/spf13/cobra#Command";
     await expect(c, "cobra", "overview", {}, ["Project:", "Tour:"]);
-    await expect(c, "cobra", "search", { query: "ExecuteC" }, [`${cmd}.ExecuteC`]);
+    await expect(c, "cobra", "search", { query: "ExecuteC" }, ["method Command.ExecuteC — command.go:"]);
     await expect(c, "cobra", "symbol", { id: "Command.Execute" }, [
       `ID: ${cmd}.Execute`,
       "Signature: func (c *Command) Execute() error",
     ]);
     await expect(c, "cobra", "neighbours", { id: "Command.Execute", direction: "out", kind: "calls" }, [
-      `calls ${cmd}.ExecuteC`,
+      "calls Command.ExecuteC — exact, command.go:",
     ]);
     await expect(c, "cobra", "path", { from: "Command.Execute", to: "Command.execute" }, [
       "A chain of",
@@ -477,11 +477,7 @@ async function folderRun() {
     await new Promise(res => setTimeout(res, 1000));
     r = await tool(trusted, "search", { query: "NewRouter" });
   }
-  check(
-    !r.error && r.text.includes("go:github.com/go-chi/chi/v5#NewRouter"),
-    "folder --trust: search finds NewRouter",
-    r.text,
-  );
+  check(!r.error && r.text.includes("function NewRouter — chi.go:"), "folder --trust: search finds NewRouter", r.text);
   await expect(trusted, "folder --trust", "overview", {}, [
     "acu found no atlas.yaml",
     "Entry points (",
@@ -521,7 +517,7 @@ async function cacheRun() {
 
   const fresh = stdioClient(config);
   await initialize(fresh);
-  const hit = await expect(fresh, "cache, fresh hit", "search", { query: "shelve" }, ["shelf.core#shelve"]);
+  const hit = await expect(fresh, "cache, fresh hit", "search", { query: "shelve" }, ["function shelve — "]);
   check(!hit.includes("Note:"), "cache: a fresh hit carries no note", hit);
   await fresh.close();
   check(fresh.stderr().includes("from the cache"), "cache: the second start takes the cache", fresh.stderr());
@@ -534,15 +530,15 @@ async function cacheRun() {
   await initialize(stale);
   await expect(stale, "cache, stale hit", "search", { query: "shelve" }, [
     "Note: 1 file changed since this map (shelf/core.py)",
-    "shelf.core#shelve",
+    "function shelve — ",
   ]);
   let r = await tool(stale, "search", { query: "unshelve" });
-  for (let i = 0; i < 120 && (r.error || !r.text.includes("shelf.core#unshelve")); i++) {
+  for (let i = 0; i < 120 && (r.error || !r.text.includes("function unshelve — ")); i++) {
     await new Promise(res => setTimeout(res, 500));
     r = await tool(stale, "search", { query: "unshelve" });
   }
   check(
-    r.text.includes("shelf.core#unshelve") && !r.text.includes("Note:"),
+    r.text.includes("function unshelve — ") && !r.text.includes("Note:"),
     "cache: the rebuilt map replaces the stale one",
     r.text,
   );
@@ -557,8 +553,10 @@ async function cacheRun() {
 }
 
 mkdirSync(work, { recursive: true });
-// Keep the cache of adapter output inside the work folder.
+// Keep the cache of adapter output inside the work folder, and start it
+// empty, so that an earlier run's maps do not answer for this one.
 process.env.XDG_CACHE_HOME = join(work, "cache");
+rmSync(process.env.XDG_CACHE_HOME, { recursive: true, force: true });
 await cacheRun();
 console.log("mcp: the cache of adapter output: done");
 await folderRun();

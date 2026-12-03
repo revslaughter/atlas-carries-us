@@ -31,7 +31,7 @@ use serde_json::{json, Value};
 pub use atlas::{Atlas, Live};
 
 /// What the server tells a client when it connects.
-const INSTRUCTIONS: &str = "This server maps one code base for you: its folders, units, symbols, the uses between them, entry points and tests. Call overview first; it describes the project, its README, its folders and the most used units, and says whether the map is ready. To find a function, type or file by name, call search, then symbol for its signature, docs and tests. Call neighbours for what uses a symbol and what it uses, path for how one symbol reaches another, and trace for the calls from an entry point. Call read_source to read the lines of a symbol or file; it returns only the lines you need. These answers come from the compiler's view of the code, so they hold where a text search guesses. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
+const INSTRUCTIONS: &str = "This server maps one code base for you: its folders, units, symbols, the uses between them, entry points and tests. Call overview first; it describes the project, its README, its folders and the most used units, and says whether the map is ready. To find a function, type or file by name, call search, then symbol for its signature, docs and tests. Call neighbours for what uses a symbol and what it uses, path for how one symbol reaches another, and trace for the calls from an entry point. Call read_source to read the lines of a symbol or file; it returns only the lines you need. These answers come from the compiler's view of the code, so they hold where a text search guesses. Answers name symbols by short keys such as Mux.Get; every tool takes them where it takes an ID. Lists come in pages; pass page to read more. Write tools (draft_*) put text into atlas.yaml with a drafted mark; give your model name in the model parameter.";
 
 /// The MCP server: one handler over the shared live map.
 #[derive(Clone)]
@@ -526,7 +526,7 @@ mod tests {
         let (_d, a) = fixture();
         let args = json!({"query": "Buy", "page": "1"});
         let t = call(&a, "search", args.as_object().unwrap(), "").unwrap();
-        assert!(t.contains("go:shop#Service.Buy"), "{t}");
+        assert!(t.contains("method Service.Buy"), "{t}");
         let args = json!({"text": "A shop."});
         let t = call(
             &a,

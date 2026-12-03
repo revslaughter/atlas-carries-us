@@ -326,6 +326,45 @@ fn qual(snap: &Snapshot, id: &str) -> String {
     }
 }
 
+/// The shortest key that every tool resolves back to this ID: the part
+/// after `#`, then the unit's last name in front of it, then the whole ID.
+/// Short keys keep answers small.
+fn short(snap: &Snapshot, id: &str) -> String {
+    if let Some((_, path)) = id.split_once('#') {
+        let mut keys = vec![path.to_string()];
+        if let Some(unit) = snap.index.unit_of.get(id) {
+            let name = qual_unit(snap, unit);
+            if !name.is_empty() {
+                keys.push(format!("{name}.{path}"));
+            }
+        }
+        for k in keys {
+            if matches!(resolve(snap, &k), Ok(Target::Symbol(ref got)) if got == id) {
+                return k;
+            }
+        }
+    }
+    id.to_string()
+}
+
+/// The last part of a unit's name, as the index keys names with it.
+fn qual_unit(snap: &Snapshot, unit: &str) -> String {
+    snap.index
+        .units
+        .iter()
+        .find(|u| u.0 == unit)
+        .map(|u| u.2.rsplit('/').next().unwrap_or(&u.2).to_string())
+        .unwrap_or_default()
+}
+
+/// The file of a symbol or a container, relative to the repository root.
+fn file_of<'a>(snap: &'a Snapshot, id: &str) -> &'a str {
+    match sym(snap, id) {
+        Some(sy) => s(&sy["location"], "path"),
+        None => cont(snap, id).map_or("", |c| s(c, "path")),
+    }
+}
+
 /// Where a symbol sits, as `path:line` or `path:line-endLine`.
 fn place(v: &Value) -> String {
     let l = &v["location"];
@@ -480,7 +519,7 @@ pub fn search(snap: &Snapshot, query: &str, kind: &str, page: usize) -> String {
             format!(
                 "{} {} — {} — {}",
                 s(sy, "kind"),
-                id,
+                short(snap, id),
                 place(sy),
                 or(&cut(&summary(sy), 110), "no doc")
             ),
@@ -540,7 +579,7 @@ pub fn search(snap: &Snapshot, query: &str, kind: &str, page: usize) -> String {
         PAGE,
     );
     if !rows.is_empty() {
-        out.push_str("Next: call symbol with an ID from the list.");
+        out.push_str("Next: call symbol with a name or ID from the list.");
     }
     out
 }
@@ -769,8 +808,8 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
                     rows.insert(format!(
                         "uses: {} {} — {}{via}",
                         s(e, "kind"),
-                        s(e, "to"),
-                        edge_note(e)
+                        short(snap, s(e, "to")),
+                        edge_note(snap, e)
                     ));
                 }
             }
@@ -789,8 +828,8 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
                     rows.insert(format!(
                         "used by: {} {} — {}{via}",
                         s(e, "kind"),
-                        s(e, "from"),
-                        edge_note(e)
+                        short(snap, s(e, "from")),
+                        edge_note(snap, e)
                     ));
                 }
             }
@@ -800,11 +839,15 @@ pub fn neighbours(snap: &Snapshot, key: &str, direction: &str, kind: &str, page:
     paged(&format!("Edges of {}", qual(snap, &id)), &rows, page, PAGE)
 }
 
-/// Says how far to trust an edge, and its line.
-fn edge_note(e: &Value) -> String {
+/// Says how far to trust an edge, and where the use sits, as `path:line`
+/// in the file of the user.
+fn edge_note(snap: &Snapshot, e: &Value) -> String {
     let mut n = s(e, "confidence").to_string();
     if let Some(line) = e.get("line").and_then(Value::as_u64) {
-        n.push_str(&format!(", line {line}"));
+        match file_of(snap, s(e, "from")) {
+            "" => n.push_str(&format!(", line {line}")),
+            f => n.push_str(&format!(", {f}:{line}")),
+        }
     }
     n
 }
@@ -1545,7 +1588,7 @@ mod tests {
         let t = search(&snap, "get", "", 1);
         let first = t.lines().nth(1).unwrap();
         assert!(
-            first.contains("go:store#Mem.Get") || first.contains("go:store#Store.Get"),
+            first.contains("method Mem.Get") || first.contains("method Store.Get"),
             "{t}"
         );
         assert!(search(&snap, "shop", "unit", 1).contains("unit go:pkg:shop"));
@@ -1577,15 +1620,37 @@ mod tests {
     }
 
     #[test]
+    fn short_keys_resolve_back_to_their_ids() {
+        let (_d, a) = fixture();
+        let snap = a.snapshot().unwrap();
+        for sy in arr(&snap.doc, "symbols") {
+            let id = s(sy, "id");
+            let k = short(&snap, id);
+            assert!(k.len() <= id.len(), "{k}");
+            assert!(
+                matches!(resolve(&snap, &k), Ok(Target::Symbol(ref got)) if got == id),
+                "{k} does not lead back to {id}"
+            );
+        }
+        assert_eq!(short(&snap, "go:store#Store.Get"), "Store.Get");
+    }
+
+    #[test]
     fn neighbours_follow_both_directions_and_members() {
         let (_d, a) = fixture();
         let snap = a.snapshot().unwrap();
         let t = neighbours(&snap, "Service", "both", "", 1);
-        assert!(t.contains("uses: calls go:store#Store.Get"), "{t}");
-        assert!(t.contains("used by: calls go:shop#Run"), "{t}");
+        assert!(
+            t.contains("uses: calls Store.Get — exact, shop/shop.go:8"),
+            "{t}"
+        );
+        assert!(
+            t.contains("used by: calls Run — exact, shop/shop.go:12"),
+            "{t}"
+        );
         let t = neighbours(&snap, "Service.Buy", "out", "param_type", 1);
         assert!(
-            t.contains("param_type go:store#Store") && !t.contains("calls"),
+            t.contains("param_type Store") && !t.contains("calls"),
             "{t}"
         );
     }
