@@ -174,8 +174,8 @@ fn start_lines(studio: &Studio, addr: SocketAddr, what: &str, writes: &str) -> V
 }
 
 /// Sends a request under `/api/` to the studio, and any other to
-/// [`respond`]. A page address with `?token=` exchanges the token for
-/// the cookie first.
+/// [`respond`]. A page address with `?token=` exchanges the token for a
+/// one-time code first.
 async fn route(req: Request, studio: Arc<Studio>) -> Response {
     let path = req.uri().path().to_string();
     // Every page needs a known Host in the studio, and in acu serve on a
@@ -199,28 +199,23 @@ async fn route(req: Request, studio: Arc<Studio>) -> Response {
     }
     let Some(call) = path.strip_prefix("/api/") else {
         let atlas = studio.live.get().ok();
-        // Only a page that the API would answer learns of the API: its own
-        // Host and the token. A page through a forwarded name, or without
-        // the token, never calls the API and logs no refused request. In
-        // acu serve with writes on, a page at the own Host without the
-        // token gets the hint mark, so the viewer can say why the editor
-        // stays off.
-        let h = req.headers();
-        let own = studio.check_host(h).is_ok();
-        let mark = if own && studio.check_token(h).is_ok() {
-            Some(API_MARK)
-        } else if own
-            && studio.mode == studio::Mode::Serve
-            && atlas.as_ref().is_some_and(|a| a.writable())
-        {
-            Some(TOKEN_MARK)
-        } else {
-            None
+        // Only a page that the API would answer learns of the API: one at
+        // its own Host. A page through a forwarded name never calls the API
+        // and logs no refused request. A page request carries no session
+        // value, so the mark says only whether the editor could write; the
+        // viewer calls the API when it holds the value.
+        let own = studio.check_host(req.headers()).is_ok();
+        let writes =
+            studio.mode == studio::Mode::Studio || atlas.as_ref().is_some_and(|a| a.writable());
+        let mark = match (own, writes) {
+            (false, _) => None,
+            (true, true) => Some(API_MARK),
+            (true, false) => Some(READ_MARK),
         };
         return respond(&path, atlas.as_deref(), mark);
     };
     // Refuse a foreign request before reading its body.
-    if let Err(r) = studio.admit(req.method(), req.headers()) {
+    if let Err(r) = studio.admit_call(req.method(), call, req.headers()) {
         return json_reply(r);
     }
     let (parts, body) = req.into_parts();
@@ -237,12 +232,15 @@ async fn route(req: Request, studio: Arc<Studio>) -> Response {
     json_reply(r)
 }
 
-/// Exchanges a `?token=` in a page address for the session cookie: a good
-/// token gets the cookie and a redirect to the address without it; a wrong
-/// one gets 401. A name other than the server's own (a forward, or a LAN
-/// name on `0.0.0.0`) gets the redirect without a cookie and without a
-/// look at the token: its API refuses every call, and the map still shows
-/// there. An address without the token gets `None`.
+/// Exchanges a `?token=` in a page address for a one-time code: a good
+/// token gets a redirect to the address without it, with the code in the
+/// fragment as `#acu=<code>`; a wrong one gets 401. A browser never sends
+/// the fragment to any server, and the viewer trades the code for the
+/// session value at `POST /api/session` (issue #50). A name other than the
+/// server's own (a forward, or a LAN name on `0.0.0.0`) gets the redirect
+/// without a code and without a look at the token: its API refuses every
+/// call, and the map still shows there. An address without the token gets
+/// `None`.
 fn exchange_token(
     studio: &Studio,
     path: &str,
@@ -265,11 +263,22 @@ fn exchange_token(
     } else {
         path
     };
-    let to = if rest.is_empty() {
+    let mut to = if rest.is_empty() {
         path.to_string()
     } else {
         format!("{path}?{rest}")
     };
+    if own {
+        match studio.codes.issue() {
+            Ok(code) => to = format!("{to}#{}={code}", crate::secret::FRAGMENT),
+            Err(e) => {
+                return Some(json_reply(studio::fail(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    e,
+                )))
+            }
+        }
+    }
     let Ok(loc) = header::HeaderValue::from_str(&to) else {
         return Some(json_reply(studio::fail(
             StatusCode::BAD_REQUEST,
@@ -278,13 +287,6 @@ fn exchange_token(
     };
     let mut r = reply(StatusCode::SEE_OTHER, "text/plain", Vec::new());
     r.headers_mut().insert(header::LOCATION, loc);
-    if own {
-        if let Ok(cookie) =
-            header::HeaderValue::from_str(&studio.secret.set_cookie(studio.addr().port()))
-        {
-            r.headers_mut().insert(header::SET_COOKIE, cookie);
-        }
-    }
     Some(r)
 }
 
@@ -298,7 +300,7 @@ fn json_reply((status, body): studio::Reply) -> Response {
 }
 
 /// Answers one request: the data at `DATA_PATH`, else a file of the viewer.
-/// The viewer's page carries `mark` ([`API_MARK`] or [`TOKEN_MARK`]) when
+/// The viewer's page carries `mark` ([`API_MARK`] or [`READ_MARK`]) when
 /// one comes.
 fn respond(path: &str, atlas: Option<&Atlas>, mark: Option<&str>) -> Response {
     let path = path.trim_start_matches('/');
@@ -335,15 +337,17 @@ fn respond(path: &str, atlas: Option<&Atlas>, mark: Option<&str>) -> Response {
 }
 
 /// The tag that tells the viewer a server with the studio's API serves the
-/// page, and that the request carried the session token. A static site from
-/// `acu build`, and a page without the token, lack it, so their viewer never
-/// calls the API and never logs a failed request.
+/// page, and that its editor can write: `acu studio`, or `acu serve` with
+/// writes on. A static site from `acu build`, and a page through a
+/// forwarded name, lack it, so their viewer never calls the API and never
+/// logs a failed request. A viewer without the session value calls no API
+/// either, and says how to get the editor.
 pub const API_MARK: &str = "<meta name=\"acu-api\" content=\"1\" />";
 
-/// The tag that tells the viewer of `acu serve` that the editor would work
-/// but the request lacked the session token. The viewer then calls no API
-/// and says how to get the editor.
-pub const TOKEN_MARK: &str = "<meta name=\"acu-api\" content=\"token\" />";
+/// The tag that tells the viewer a server with the studio's API serves the
+/// page, but with writes off. A viewer with the session value asks the API
+/// why; one without it shows no hint, since no editor waits.
+pub const READ_MARK: &str = "<meta name=\"acu-api\" content=\"read\" />";
 
 /// Adds a mark to the viewer's page, right after `<head>`.
 fn add_mark(page: &[u8], mark: &str) -> Vec<u8> {
@@ -370,7 +374,8 @@ fn reply(status: StatusCode, mime: &str, body: Vec<u8>) -> Response {
 mod tests {
     use super::*;
     use crate::mcp::Live;
-    use crate::secret::tests::{COOKIE, TEST};
+    use crate::secret::tests::{SESSION, TEST};
+    use crate::secret::{FRAGMENT, SESSION_HEADER};
 
     /// Makes a server of the given mode with no project, on `addr`.
     fn server(mode: studio::Mode, addr: &str) -> Arc<Studio> {
@@ -384,15 +389,15 @@ mod tests {
         ))
     }
 
-    /// Sends one request through [`route`] with a Host, and an optional
-    /// cookie that holds the token.
-    async fn get(studio: Arc<Studio>, host: &str, uri: &str, cookie: bool) -> Response {
+    /// Sends one request through [`route`] with a Host, and optionally the
+    /// session value in its header.
+    async fn get(studio: Arc<Studio>, host: &str, uri: &str, session: bool) -> Response {
         let mut b = Request::builder()
             .method("GET")
             .uri(uri)
             .header(header::HOST, host);
-        if cookie {
-            b = b.header(header::COOKIE, format!("acu-token-4321={COOKIE}"));
+        if session {
+            b = b.header(SESSION_HEADER, SESSION);
         }
         route(b.body(Body::empty()).unwrap(), studio).await
     }
@@ -426,7 +431,7 @@ mod tests {
             send("evil.example", "/data/atlas.json", vec![]).await,
             StatusCode::FORBIDDEN
         );
-        // A foreign Host with a token in the address gets no cookie.
+        // A foreign Host with a token in the address gets no code.
         let r = get(
             server(studio::Mode::Studio, "127.0.0.1:4321"),
             "evil.example",
@@ -435,7 +440,7 @@ mod tests {
         )
         .await;
         assert_eq!(r.status(), StatusCode::FORBIDDEN);
-        assert!(r.headers().get(header::SET_COOKIE).is_none());
+        assert!(r.headers().get(header::LOCATION).is_none());
         // acu serve on a loopback address checks the Host of pages too.
         assert_eq!(
             send_to(studio::Mode::Serve, "localhost:9999", "/index.html", vec![]).await,
@@ -464,8 +469,8 @@ mod tests {
         assert_eq!(r.status(), StatusCode::OK);
         let r = get(forwarded.clone(), "localhost:9998", "/index.html", false).await;
         assert_eq!(r.status(), StatusCode::FORBIDDEN);
-        // With the cookie, a forwarded page still lacks the API mark: the
-        // API refuses that name.
+        // With the session value, a forwarded page still lacks the API
+        // mark: the API refuses that name.
         let r = get(forwarded.clone(), "localhost:9999", "/", true).await;
         assert!(!page_text(r).await.contains(API_MARK));
         // The API keeps its own names, token or not.
@@ -477,7 +482,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn acu_serve_with_writes_hints_at_the_token_and_forwards_take_none() {
+    async fn acu_serve_marks_its_pages_by_writes_and_forwards_take_no_code() {
         let (_dir, atlas) = crate::mcp::atlas::tests::fixture();
         assert!(atlas.writable());
         let s = Arc::new(
@@ -491,16 +496,17 @@ mod tests {
             )
             .with_allow_hosts(vec!["fwd.example:9999".into()]),
         );
-        // Own Host without the token: the hint mark, not the API mark.
+        // Own Host: the API mark, with or without the session value, since
+        // a page request never carries it.
         let page = page_text(get(s.clone(), "127.0.0.1:4321", "/", false).await).await;
-        assert!(page.contains(TOKEN_MARK) && !page.contains(API_MARK));
+        assert!(page.contains(API_MARK) && !page.contains(READ_MARK));
         let page = page_text(get(s.clone(), "127.0.0.1:4321", "/", true).await).await;
-        assert!(page.contains(API_MARK) && !page.contains(TOKEN_MARK));
+        assert!(page.contains(API_MARK) && !page.contains(READ_MARK));
         // A forwarded name gets neither mark, and takes no token.
         let page = page_text(get(s.clone(), "fwd.example:9999", "/", false).await).await;
         assert!(!page.contains("acu-api"));
-        // A forwarded name drops the token from the address and sets no
-        // cookie, whatever the token; the map then shows without it.
+        // A forwarded name drops the token from the address and gets no
+        // code, whatever the token; the map then shows without it.
         let r = get(
             s.clone(),
             "fwd.example:9999",
@@ -513,14 +519,15 @@ mod tests {
         assert!(r.headers().get(header::SET_COOKIE).is_none());
         let r = get(s, "fwd.example:9999", "/?token=wrong", false).await;
         assert_eq!(r.status(), StatusCode::SEE_OTHER);
-        // Without writes, acu serve gives no hint: no editor to miss.
+        assert_eq!(r.headers()[header::LOCATION], "/");
+        // Without writes, acu serve gives the read mark: no editor to miss.
         let ro = server(studio::Mode::Serve, "127.0.0.1:4321");
         let page = page_text(get(ro, "127.0.0.1:4321", "/", false).await).await;
-        assert!(!page.contains("acu-api"));
+        assert!(page.contains(READ_MARK) && !page.contains(API_MARK));
     }
 
     #[tokio::test]
-    async fn a_good_token_in_the_address_becomes_a_cookie() {
+    async fn a_good_token_in_the_address_becomes_a_one_time_code() {
         let s = server(studio::Mode::Studio, "127.0.0.1:4321");
         let r = get(
             s.clone(),
@@ -530,13 +537,16 @@ mod tests {
         )
         .await;
         assert_eq!(r.status(), StatusCode::SEE_OTHER);
-        assert_eq!(r.headers()[header::LOCATION], "/");
-        assert_eq!(
-            r.headers()[header::SET_COOKIE],
-            format!("acu-token-4321={COOKIE}; Path=/; HttpOnly; SameSite=Lax").as_str()
-        );
+        // No cookie at all: a browser would send it to every local port.
+        assert!(r.headers().get(header::SET_COOKIE).is_none());
         assert_eq!(r.headers()[header::REFERRER_POLICY], "no-referrer");
         assert_eq!(r.headers()[header::CACHE_CONTROL], "no-store");
+        let to = r.headers()[header::LOCATION].to_str().unwrap().to_string();
+        let (path, code) = to.split_once(&format!("#{FRAGMENT}=")).unwrap();
+        assert_eq!(path, "/");
+        assert_eq!(code.len(), 64);
+        assert!(s.codes.redeem(code));
+        assert!(!s.codes.redeem(code));
         let r = get(
             s.clone(),
             "localhost:4321",
@@ -544,7 +554,11 @@ mod tests {
             false,
         )
         .await;
-        assert_eq!(r.headers()[header::LOCATION], "/index.html?a=1&b=2");
+        let to = r.headers()[header::LOCATION].to_str().unwrap();
+        assert!(
+            to.starts_with(&format!("/index.html?a=1&b=2#{FRAGMENT}=")),
+            "{to}"
+        );
         // A path of two slashes would leave the server.
         let r = get(
             s.clone(),
@@ -553,7 +567,10 @@ mod tests {
             false,
         )
         .await;
-        assert_eq!(r.headers()[header::LOCATION], "/");
+        assert!(r.headers()[header::LOCATION]
+            .to_str()
+            .unwrap()
+            .starts_with(&format!("/#{FRAGMENT}=")));
         let r = get(
             s.clone(),
             "127.0.0.1:4321",
@@ -561,7 +578,10 @@ mod tests {
             false,
         )
         .await;
-        assert_eq!(r.headers()[header::LOCATION], "/");
+        assert!(r.headers()[header::LOCATION]
+            .to_str()
+            .unwrap()
+            .starts_with(&format!("/#{FRAGMENT}=")));
         // The last token counts, and a percent escape decodes.
         let r = get(
             s.clone(),
@@ -573,7 +593,7 @@ mod tests {
         assert_eq!(r.status(), StatusCode::SEE_OTHER);
         let r = get(s.clone(), "127.0.0.1:4321", "/?token=wrong", false).await;
         assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
-        assert!(r.headers().get(header::SET_COOKIE).is_none());
+        assert!(r.headers().get(header::LOCATION).is_none());
         let r = get(s, "127.0.0.1:4321", "/?tokens=1", false).await;
         assert_eq!(r.status(), StatusCode::OK);
     }
@@ -583,13 +603,12 @@ mod tests {
         let s = server(studio::Mode::Studio, "127.0.0.1:4321");
         let r = get(s.clone(), "127.0.0.1:4321", "/data/atlas.json", false).await;
         assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
-        // With the cookie, the request passes; no project shows yet.
+        // With the session value, the request passes; no project shows yet.
         let r = get(s.clone(), "127.0.0.1:4321", "/data/atlas.json", true).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        // The page shows without the value, and names the API.
         let r = get(s.clone(), "127.0.0.1:4321", "/index.html", false).await;
         assert_eq!(r.status(), StatusCode::OK);
-        assert!(!page_text(r).await.contains(API_MARK));
-        let r = get(s, "127.0.0.1:4321", "/", true).await;
         assert!(page_text(r).await.contains(API_MARK));
         let serve = server(studio::Mode::Serve, "127.0.0.1:4321");
         let r = get(serve.clone(), "127.0.0.1:4321", "/data/atlas.json", false).await;
@@ -670,12 +689,8 @@ mod tests {
         let r = ask(Some("Bearer wrong".into())).await;
         assert_eq!(status(&r), "401");
         assert!(r.contains("error=\"invalid_token\""), "{r}");
-        // The cookie that opens the API does not open MCP.
-        let r = ask(Some(format!(
-            "Basic x\r\nCookie: acu-token-{}={COOKIE}",
-            addr.port()
-        )))
-        .await;
+        // The session value that opens the API does not open MCP.
+        let r = ask(Some(format!("Basic x\r\nX-Acu-Session: {SESSION}"))).await;
         assert_eq!(status(&r), "401");
         let r = ask(Some(format!("Bearer {TEST}"))).await;
         assert_eq!(status(&r), "200", "{r}");

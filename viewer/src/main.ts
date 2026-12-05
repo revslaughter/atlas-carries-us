@@ -24,7 +24,7 @@
  * @packageDocumentation
  */
 
-import { lacksToken, loadState } from "./api";
+import { apiMark, editorNeedsSession, loadState, sessionHeaders, startSession, takeCode } from "./api";
 import { back, debug, fwd, go, start } from "./app";
 import { wireEditor } from "./editor";
 import { Model } from "./model";
@@ -61,16 +61,20 @@ function storedTheme(): string | null {
 
 /** What the page says when acu refuses the data for want of the session token. */
 const TOKEN_REFUSED =
-  "acu refused the map data: this page lacks the session token, or holds an old one. Open the address that acu printed last, with its ?token= part. If this message stays, let the browser keep cookies for this address.";
+  "acu refused the map data: this page lacks the session token, or holds an old one. Open the address that acu printed last, with its ?token= part. If this message stays, let the browser keep site data for this address.";
 
 /**
- * Starts the viewer: sets the theme, waits for the fonts (at most 2.5
- * seconds), asks the server for its state, shows the setup screen when the
+ * Starts the viewer: takes a one-time code from the address, sets the theme,
+ * waits for the fonts (at most 2.5 seconds), trades the code for the session
+ * value, asks the server for its state, shows the setup screen when the
  * studio holds no project yet, else loads data/atlas.json, checks its
  * version, builds the {@link Model}, wires the header's buttons and the
  * editor, and opens the view that the address names.
  */
 async function boot() {
+  // Take the one-time code before anything else reads the address; only a
+  // page with the API mark can trade it.
+  const code = takeCode();
   setTheme(storedTheme());
   document.getElementById("themeBtn")!.addEventListener("click", () => {
     const now =
@@ -101,6 +105,7 @@ async function boot() {
   } catch {
     /* fonts fall back to the system */
   }
+  if (code && apiMark()) await startSession(code);
   // Only acu serve and acu studio answer the API; a static site does not.
   const server = await loadState();
   if (server?.setup && !server.map) {
@@ -109,7 +114,7 @@ async function boot() {
   }
   let doc: AtlasDoc;
   try {
-    const res = await fetch("data/atlas.json");
+    const res = await fetch("data/atlas.json", { headers: sessionHeaders() });
     if (res.status === 401) {
       loading.textContent = TOKEN_REFUSED;
       return;
@@ -152,7 +157,7 @@ async function boot() {
   buildSearch();
   wireSearch();
   if (server) wireEditor(server);
-  else if (lacksToken()) document.getElementById("tokenNote")!.hidden = false;
+  else if (editorNeedsSession()) document.getElementById("tokenNote")!.hidden = false;
   (window as any).atlas = { model: M, go, tour, debug };
 }
 

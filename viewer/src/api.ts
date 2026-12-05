@@ -55,13 +55,83 @@ export interface Answer<T = any> {
   data: T;
 }
 
-/** What a call says when acu refuses it for want of the session token: a restart or a lost cookie. */
+/** What a call says when acu refuses it for want of the session token: a restart or cleared site data. */
 export const SESSION_ENDED =
-  "acu: the session ended, because acu restarted or the browser dropped the cookie. Keep this tab open: open the address that acu printed in a new tab, then come back here and try again.";
+  "acu: the session ended, because acu restarted or the browser cleared this site's data. Keep this tab open: open the address that acu printed in a new tab, then come back here and try again.";
 
-/** Says whether the page carries the hint that the editor needs the session token (acu serve without the cookie). */
-export function lacksToken(): boolean {
-  return document.querySelector('meta[name="acu-api"]')?.getAttribute("content") === "token";
+/** The local storage key that keeps the session value; local storage stays with one origin, so with one port. */
+export const SESSION_KEY = "acu-session";
+
+/** The header that carries the session value on each call. */
+export const SESSION_HEADER = "X-Acu-Session";
+
+/**
+ * Reads the API mark that acu serve and acu studio put in the page: "1" when
+ * the editor can write, "read" when writes stay off, or null on a static site
+ * or a forwarded name, which have no API to ask.
+ */
+export function apiMark(): "1" | "read" | null {
+  const v = document.querySelector('meta[name="acu-api"]')?.getAttribute("content");
+  return v === "1" || v === "read" ? v : null;
+}
+
+/** Reads the stored session value, or null when none waits or the browser refuses storage. */
+export function storedSession(): string | null {
+  try {
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Gives the header that carries the stored session value, or no header without one. */
+export function sessionHeaders(): Record<string, string> {
+  const v = storedSession();
+  return v ? { [SESSION_HEADER]: v } : {};
+}
+
+/**
+ * Takes the one-time code from a fragment of the form `#acu=<code>`, which
+ * acu's redirect after `?token=` adds, and removes the fragment from the
+ * address, so the router never sees it and the history keeps no code.
+ * Returns null for any other fragment.
+ */
+export function takeCode(): string | null {
+  const m = /^#acu=([0-9a-f]{64})$/.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  return m[1];
+}
+
+/**
+ * Trades a one-time code for the session value at `POST /api/session`, and
+ * keeps the value in local storage for every tab of this address. Returns
+ * whether the trade worked; on failure any older value stays.
+ */
+export async function startSession(code: string): Promise<boolean> {
+  try {
+    const res = await fetch("api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Acu-Studio": "1" },
+      body: JSON.stringify({ code }),
+    });
+    if (!res.ok) return false;
+    const v = (await res.json())?.session;
+    if (typeof v !== "string" || !v) return false;
+    localStorage.setItem(SESSION_KEY, v);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Says whether the editor could write here. Ask it after {@link loadState}
+ * gave null: the page then holds no session value, or an old one, and should
+ * say how to get the editor.
+ */
+export function editorNeedsSession(): boolean {
+  return apiMark() === "1";
 }
 
 /** Gives the answer of a failed call: a 401 gets {@link SESSION_ENDED}, any other keeps the server's error. */
@@ -69,13 +139,16 @@ export function failure(status: number, data: any): any {
   return status === 401 ? { ...(data ?? {}), error: SESSION_ENDED } : data;
 }
 
-/** Reads the server's state, or returns null when no API answers, as on a static site that lacks the page mark. */
+/**
+ * Reads the server's state, or returns null when no API answers: on a static
+ * site that lacks the page mark, and on a page without the session value,
+ * which would meet only refusals.
+ */
 export async function loadState(): Promise<ServerState | null> {
   // acu serve and acu studio mark the page; a static site has no API to ask.
-  const mark = document.querySelector('meta[name="acu-api"]');
-  if (!mark || mark.getAttribute("content") !== "1") return null;
+  if (!apiMark() || !storedSession()) return null;
   try {
-    const res = await fetch("api/state", { headers: { Accept: "application/json" } });
+    const res = await fetch("api/state", { headers: { Accept: "application/json", ...sessionHeaders() } });
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("application/json")) return null;
     return (await res.json()) as ServerState;
   } catch {
@@ -83,14 +156,15 @@ export async function loadState(): Promise<ServerState | null> {
   }
 }
 
-/** Sends one call. A changing call carries the header that the API demands of the studio's own page. */
+/** Sends one call with the session value. A changing call also carries the header that the API demands of the studio's own page. */
 export async function call<T = any>(path: string, body?: unknown): Promise<Answer<T>> {
+  // Read the value at each call: another tab may have traded a newer one.
   const init: RequestInit =
     body === undefined
-      ? {}
+      ? { headers: sessionHeaders() }
       : {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Acu-Studio": "1" },
+          headers: { "Content-Type": "application/json", "X-Acu-Studio": "1", ...sessionHeaders() },
           body: JSON.stringify(body),
         };
   try {

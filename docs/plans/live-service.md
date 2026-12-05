@@ -184,8 +184,8 @@ These changes help the hosted service and also help the local studio:
    hosted edit API takes the same bodies with a pull request backend in
    place of the file backend (8).
 4. **Pluggable auth.** A session secret locally, a GitHub App token hosted
-   (8). The session secret also needs a change in the viewer, which must
-   exchange the secret for a cookie.
+   (8). The session secret also needs a change in the viewer, which
+   trades a one-time code for a session value (issue #50).
 5. **Broken steps in the editor.** `acu check` and a save already fail on a
    step whose target matches nothing. The editor could also mark such a
    step after each extraction and suggest a repair (7.4).
