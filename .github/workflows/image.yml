@@ -65,8 +65,36 @@ jobs:
     # builds the toolchain and the cross stage first. The limit stops a hung
     # run long before GitHub's default of 6 hours.
     timeout-minutes: 40
+    # "cross" tells the job "cross" below whether to run. See the step
+    # "Decide whether the cross jobs run".
+    outputs:
+      cross: ${{ steps.cross.outputs.cross }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The macOS and Windows jobs run the exported programs and map
+      # examples/mixed. A change to another part of the repository gives them
+      # nothing to test. A push to main always runs them. A pull request runs
+      # them when a changed file matches the list below.
+      - name: Decide whether the cross jobs run
+        id: cross
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "cross=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          echo "$files"
+          if echo "$files" | grep -Eq '^(cli/|adapters/(go|rust|typescript)/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|package\.json$|package-lock\.json$|Dockerfile$|\.dockerignore$|\.node-version$|scripts/docker-export\.sh$|\.github/workflows/image\.yml$)'; then
+            echo "cross=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cross=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/setup-buildx-action@v3
       - name: Build the runtime image
         uses: docker/build-push-action@v6
@@ -207,8 +235,11 @@ jobs:
   cross:
     name: Exported programs on ${{ matrix.os }}
     needs: image
-    # The job maps two small examples; it takes about two minutes.
-    timeout-minutes: 15
+    if: needs.image.outputs.cross == 'true'
+    # The job maps two small examples; it takes about two minutes. The limit
+    # also counts the time that the job waits in the queue for a runner, and
+    # a macOS runner can take 15 minutes or more to arrive.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
