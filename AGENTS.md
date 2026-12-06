@@ -96,6 +96,36 @@ to find your way in this code while you change it.
 7. Another client takes the same command. `acu agent-snippet` prints an
    entry with absolute paths for it.
 
+## How agents build this project
+
+Each work package (WP) is one GitHub issue, one branch, and one PR. The
+rules are in `docs/agentic/process.md`. The settings are in
+`.claude/agentic.json`.
+
+1. To run the build, start a session on sonnet at effort low, then run
+   `/orchestrate`. Run `/scrum` first when the backlog needs priorities.
+2. Before any push, run each command of the `checks` setting.
+3. PRs follow `docs/agentic/pull-requests.md`. A PR that closes an issue
+   leads with `Closes #N`, and uses no other closing keyword.
+4. GitHub holds the state. `scripts/agentic/scrum.py snapshot` prints it.
+   This file holds no status.
+5. Each correction of the orchestrator becomes a rule once, with a row in
+   `docs/agentic/corrections.md`. Each `/scrum` reviews the orchestrator's
+   own decisions (`/decisions` between meetings). The coach reads each run and opens one `QI`
+   issue with proposals.
+6. Before you merge a change to a reviewer agent, run the reviewer eval
+   (`docs/agentic/review-eval.md`) and give both scores in the PR.
+7. In a story-first epic (`docs/agentic/process.md` section 8), the tests
+   are the spec. Do not change a protected path (`epic_protected`). When
+   your tests pass, add your own WP ID, and no other, to the test gate
+   file (`docs/agentic/testgate.md`).
+8. The adversarial audit (`/audit`, `docs/agentic/adversarial-review.md`)
+   runs between waves, on opus, on a frozen `main`. Auditors and verifiers
+   never push, comment, or open a PR. While an audit holds the merge freeze
+   (an open issue with the label `audit:freeze`), merge nothing: the merge
+   gate fails. Edit `docs/agentic/audit-lenses.md` to fit the project before
+   the first audit.
+
 ## Rules
 
 1. Run `scripts/check.sh` before you call a change done. Report failures

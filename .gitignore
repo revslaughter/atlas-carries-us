@@ -22,3 +22,6 @@ dist-test/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Worktrees of the agentic kit's implementers
+.claude/worktrees/
