@@ -322,12 +322,47 @@ through cgo. So the studio asks you to confirm that you trust the code before
 the first extraction of a picked folder. Open only code that you would also
 build.
 
+acu always runs the Go adapter with `GOTOOLCHAIN=local`, in the studio and in
+every other command. A `toolchain` line in the project's `go.mod` then
+downloads nothing: `go` uses the toolchain that you installed. A project that
+needs a newer Go fails with a message from `go`; install that version, then
+extract again.
+
 1. Confirm that you trust the code.
 2. Choose **Write and extract** (or **Open and extract** for an existing
    `atlas.yaml`). The studio writes the new `atlas.yaml`, runs each adapter,
    and shows each line of progress.
 3. The map opens when the check passes. A failure shows the reason; fix the
    config or install the missing toolchain, then try again.
+
+### Trust and restricted mode
+
+The open call (`POST /api/open`) takes one of two modes. The setup screen
+sends trust today; a script or a later screen can send `restricted: true`.
+
+| Mode | Body | What runs | What acu skips |
+| --- | --- | --- | --- |
+| Trust | `trust: true` | Every language entry in `atlas.yaml`, with its `command` when it names one. | Nothing. |
+| Restricted | `restricted: true` | The Go, TypeScript and Python adapters. They read the code and run none of the project's build tools. | The Rust adapter, which runs `build.rs` scripts and procedural macros. Any entry with a `command`, which runs a program that the project chose. Any other adapter. |
+
+A body with both fields runs restricted. In restricted mode:
+
+1. Each skip shows in the job's log, as a line that starts with
+   `acu: restricted mode skips`.
+2. The map says so. A note for each skipped entry joins the notes of the
+   first adapter (`meta.adapters[0].notes`). The map's help (**How to
+   read**) lists it under "What the map leaves out".
+3. The project stays restricted. **Run the adapters again** in the editor, and
+   `POST /api/extract`, skip the same entries, until you open a project
+   with trust. `GET /api/state` reports `restricted`.
+4. acu refuses a config in which no entry stays, with a message that names
+   the skipped adapters.
+5. A tour step or region that opens skipped code fails the check, as for
+   any target that the map lacks. Fix the step, or open the project with
+   trust.
+6. The Go adapter still runs `go list`, with `GOTOOLCHAIN=local`. For a
+   package with cgo files, `go list` may run the C compiler with the
+   `#cgo` flags that Go's allow list accepts.
 
 ## Open the editor
 
@@ -487,17 +522,17 @@ one-time code instead.
 | Call | Body | Answer |
 | --- | --- | --- |
 | `POST /api/session` | `code` | Trades the one-time code from the fragment `#acu=<code>` for the session value: `{ "session": "<value>" }`. A code works once, and for two minutes. Needs no session value, but meets every other guard. |
-| `GET /api/state` | none | The mode (`serve` or `studio`), whether a map shows, whether writes work and why not, the open project, the last job, and the picker's root and workspace. |
+| `GET /api/state` | none | The mode (`serve` or `studio`), whether a map shows, whether writes work and why not, the open project, whether it runs `restricted`, the last job, and the picker's root and workspace. |
 | `GET /api/config` | none | The file's `revision` and `path`; `writable` and `why`; `project`, `regions`, `layout` and `tour` as written; `resolved.tour` and `resolved.regions` as acu resolved them; every unit with its path and region; the map's warnings. |
 | `GET /api/job` | none | The last job: `id`, `kind` (`extract`, `open` or `clone`), `state` (`running`, `done` or `failed`), `log`, `error`, and the `path` that the job opened or cloned. |
 | `POST /api/tour` | `revision`, `tour` | Replaces the tour. Answers the new `revision`, `how` (`in place`, `section`, or `unchanged` when the save changed nothing) and `warnings`. |
 | `POST /api/regions` | `revision`, `regions`, optional `layout`, optional `tour` | Replaces the regions; with `layout`, also the layout (`null` removes it); with `tour`, also the tour, in the same write. Answers as `POST /api/tour` does. |
 | `POST /api/project` | `revision`, `name`, `description`, `descriptionDrafted` | Sets the project's name and description; a missing or null `descriptionDrafted` removes the mark. |
 | `POST /api/match` | `paths` | The IDs of the units that the globs match, and the globs that do not parse. |
-| `POST /api/extract` | none | Starts a job that runs the adapters again on the open config. |
+| `POST /api/extract` | none | Starts a job that runs the adapters again on the open config. A project opened in restricted mode stays restricted. |
 | `POST /api/folders` | optional `path` | The folders inside `path` (default: the root), each with `config` and `git` marks; the listed folder's own `config` and `git`; `more` when the list stopped at 500; the parent folder, inside the root only. `acu studio` only. |
 | `POST /api/propose` | `path` | The folder's `atlas.yaml`, or a proposal, with the languages and plugins found, and `exists` when an `atlas.yaml` exists. `acu studio` only. |
-| `POST /api/open` | `path`, optional `config`, `trust: true` | Starts a job that writes `config` as a new `atlas.yaml` (never over an existing one), extracts, and opens the map. `acu studio` only. |
+| `POST /api/open` | `path`, optional `config`, and `trust: true` or `restricted: true` | Starts a job that writes `config` as a new `atlas.yaml` (never over an existing one), extracts, and opens the map. `acu studio` only. |
 | `POST /api/clone` | `url` | Starts a job that clones the repository into the workspace. `acu studio` only. |
 
 Every answer holds JSON. A failed call answers `{ "error": "acu: …" }`, and
@@ -516,7 +551,7 @@ the text names the next step.
 | 413 | The body exceeds 4 MB. |
 | 415 | The content type differs from `application/json`. |
 | 422 | The change fails the schema or the check; the error gives the reason. |
-| 428 | `open` lacks `trust: true`. |
+| 428 | `open` lacks both `trust: true` and `restricted: true`. |
 | 500 | A lock broke after an earlier failure, or a call stopped; restart acu. |
 
 ## Security
@@ -601,7 +636,8 @@ from another site gets 403 too.
    repository. It also refuses a target whose real path leaves the
    workspace.
 10. **Trust.** Opening a picked folder needs `trust: true`, because
-    extraction runs the project's build tools.
+    extraction runs the project's build tools. `restricted: true` opens it
+    without them (see "Trust and restricted mode").
 
 acu runs the clone in these steps:
 
@@ -621,7 +657,12 @@ acu runs the clone in these steps:
 5. It runs git in a process group of its own, for at most 10 minutes. After
    that time, acu stops the group. It removes the folder, with the host and
    owner folders that stay empty.
-6. Git writes into a hidden staging folder (`.<name>.acu-partial`). The
+6. It measures the clone's folder, `.git` included, each second and once
+   more when git ends. When the folder holds more than 1 GiB, acu stops the
+   group and removes the folder in the same way. The message names the cap.
+   It counts each file under the folder and follows no symbolic link. A
+   larger repository needs a clone by hand into a folder under `--root`.
+7. Git writes into a hidden staging folder (`.<name>.acu-partial`). The
    folder takes the final name only after git succeeds. So a clone that
    Ctrl-C stopped halfway never opens later as a good one. Ctrl-C stops a
    running clone's group.
@@ -716,10 +757,9 @@ the sources for each guard.
    - A write can still fall between the other server's read and its write.
      Then the later write replaces the file, and the earlier change gets
      lost.
-9. Some guards from the research note do not exist yet:
-   `Content-Security-Policy: default-src 'self'`, a random default port, a
-   size cap on a clone, a restricted mode for untrusted code, and
-   `GOTOOLCHAIN=local` for the Go adapter. Issue #44 tracks them.
+9. Two guards from the research note do not exist yet:
+   `Content-Security-Policy: default-src 'self'`, and a random default
+   port.
 10. On Windows, a save writes a new file and renames it over `atlas.yaml`.
     Another hard link to the old file keeps the old text.
 

@@ -7,7 +7,10 @@
 // change the description, run the adapters again, and see a save over a
 // newer file refused. It checks atlas.yaml after each save and fails on any
 // console error. It also writes screenshots of the setup screen and the
-// editor in both themes.
+// editor in both themes. Last, it opens a second project, Go with a Rust
+// crate whose build script leaves a mark, in restricted mode: the map's help
+// names the skipped Rust entry, and neither the open nor a second
+// extraction runs the build script.
 //
 //   node tests/e2e/studio.mjs <acu program> <work folder>
 //
@@ -16,7 +19,7 @@
 
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,6 +42,32 @@ cpSync(join(repo, "adapters/go/testdata/fixture"), project, { recursive: true })
 const configPath = join(project, "atlas.yaml");
 const yaml = () => readFileSync(configPath, "utf8");
 
+// The project for restricted mode: the Go fixture, and a Rust crate whose
+// build script writes a mark beside it when anything builds the crate.
+const mixed = join(code, "mixed");
+cpSync(join(repo, "adapters/go/testdata/fixture"), mixed, { recursive: true });
+const buildMark = join(mixed, "build-script-ran");
+mkdirSync(join(mixed, "core/src"), { recursive: true });
+writeFileSync(join(mixed, "core/Cargo.toml"), '[package]\nname = "core"\nversion = "0.1.0"\nedition = "2021"\n');
+writeFileSync(
+  join(mixed, "core/src/lib.rs"),
+  "//! An invented crate.\n\n/// Adds one.\npub fn one(x: u32) -> u32 {\n    x + 1\n}\n",
+);
+writeFileSync(
+  join(mixed, "core/build.rs"),
+  'fn main() {\n    std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/../build-script-ran"), "ran").unwrap();\n}\n',
+);
+const mixedConfig = [
+  "version: 1",
+  "project:",
+  "  name: Mixed",
+  "languages:",
+  "  - adapter: go",
+  "  - adapter: rust",
+  "    root: core",
+  "",
+].join("\n");
+
 /** Sends one raw HTTP request, so the test can set any Host or Origin. */
 function raw(method, path, headers = {}, body = "") {
   return new Promise((ok, fail) => {
@@ -56,6 +85,17 @@ function raw(method, path, headers = {}, body = "") {
 let token = "";
 /** The headers of a call from the studio's own page, with its session value; set at start. */
 let own = {};
+
+/** Waits up to three minutes for the last job to end, and returns it. */
+async function waitForJob() {
+  for (let i = 0; i < 1800; i++) {
+    const r = await raw("GET", "/api/job", own);
+    const job = r.status === 200 ? JSON.parse(r.body).job : null;
+    if (job && job.state !== "running") return job;
+    await new Promise(ok => setTimeout(ok, 100));
+  }
+  return null;
+}
 
 const child = spawn(acu, ["studio", "--addr", `127.0.0.1:${port}`, "--root", code, "--workspace", join(work, "ws")], {
   stdio: ["ignore", "ignore", "pipe"],
@@ -336,6 +376,68 @@ async function main() {
   await page.waitForSelector("#setup:not([hidden]) .su-folder");
   await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
   await page.screenshot({ path: join(work, "shot-setup-light.png") });
+
+  // Restricted mode: open the second project without trust. Its Rust entry
+  // stays unread, the map says so, and its build script never runs.
+  const before = JSON.parse((await raw("GET", "/api/state", own)).body);
+  check(before.restricted === false, "a trusted project runs unrestricted", JSON.stringify(before));
+  const opened = await raw(
+    "POST",
+    "/api/open",
+    own,
+    JSON.stringify({ path: mixed, config: mixedConfig, restricted: true }),
+  );
+  check(opened.status === 202, "the open call takes restricted: true in place of trust", opened.body);
+  let job = await waitForJob();
+  check(job?.state === "done", "the restricted open succeeds", JSON.stringify(job));
+  check(
+    job?.log?.some(l => /^acu: restricted mode skips the rust entry for core/.test(l)),
+    "the job log names the skipped Rust entry",
+    (job?.log ?? []).join("\n"),
+  );
+  const after = JSON.parse((await raw("GET", "/api/state", own)).body);
+  check(after.restricted === true, "the studio reports restricted mode", JSON.stringify(after));
+  const notesOf = async () => {
+    const data = await raw("GET", "/data/atlas.json", own);
+    const doc = data.status === 200 ? JSON.parse(data.body) : null;
+    return { doc, notes: (doc?.meta?.adapters ?? []).flatMap(a => a.notes ?? []) };
+  };
+  let seen = await notesOf();
+  check(seen.doc?.project?.name === "Mixed", "the restricted project's map shows", seen.doc?.project?.name);
+  check(
+    (seen.doc?.meta?.adapters ?? []).every(a => a.language !== "rust"),
+    "the Rust adapter did not run",
+    JSON.stringify(seen.doc?.meta?.adapters),
+  );
+  check(
+    seen.notes.some(n => n.startsWith("Restricted mode skipped the rust entry for the folder core")),
+    "the map's notes name the skipped Rust entry",
+    seen.notes.join("\n"),
+  );
+  check(!existsSync(buildMark), "the restricted open ran no build script");
+  // A second extraction stays restricted.
+  const extracted = await raw("POST", "/api/extract", own, "{}");
+  check(extracted.status === 202, "the restricted project extracts again", extracted.body);
+  job = await waitForJob();
+  check(job?.state === "done", "the second extraction succeeds", JSON.stringify(job));
+  seen = await notesOf();
+  check(
+    seen.notes.some(n => n.startsWith("Restricted mode skipped the rust entry")),
+    "after a second extraction, the map still names the skipped entry",
+    seen.notes.join("\n"),
+  );
+  check(!existsSync(buildMark), "the second extraction ran no build script");
+  // The help in the page lists the note with the other limits.
+  await page.goto(base);
+  await page.waitForSelector("#editBtn:not([hidden])");
+  await page.click("#aboutBtn");
+  const help = await page.innerText("#panel");
+  check(
+    /What the map leaves out/i.test(help) && /Restricted mode skipped the rust entry/.test(help),
+    "the map's help says that restricted mode skipped the Rust entry",
+    help,
+  );
+  await page.screenshot({ path: join(work, "shot-restricted-help.png") });
 
   check(errors.length === 0, "no console errors", errors.join("\n"));
   await browser.close();

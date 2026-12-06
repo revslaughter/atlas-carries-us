@@ -461,10 +461,80 @@ pub fn check_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The adapters that restricted mode runs: they read the code, and they
+/// run none of the project's own build tools.
+pub const RESTRICTED_ADAPTERS: &[&str] = &["go", "python", "typescript"];
+
+/// Drops from a config each language that restricted mode does not run,
+/// and returns a note for the map about each one. Restricted mode runs a
+/// language only when [`RESTRICTED_ADAPTERS`] holds its adapter and it
+/// names no `command`: the Rust adapter runs build scripts and procedural
+/// macros, and a `command` runs whatever program the project chose. Each
+/// skip also goes to `log`. Fails when no language stays.
+pub fn restrict(
+    cfg: &mut crate::config::Config,
+    log: &(dyn Fn(&str) + Sync),
+) -> Result<Vec<String>, String> {
+    let mut notes = Vec::new();
+    let mut skipped = Vec::new();
+    cfg.languages.retain(|l| {
+        let root = l.root.as_deref().unwrap_or(".");
+        let why = if l.command.is_some() {
+            "its command in atlas.yaml runs a program that the project chose"
+        } else if l.adapter == "rust" {
+            "the Rust adapter runs the project's build scripts and procedural macros"
+        } else if !RESTRICTED_ADAPTERS.contains(&l.adapter.as_str()) {
+            "restricted mode runs only the Go, TypeScript and Python adapters"
+        } else {
+            return true;
+        };
+        log(&format!(
+            "acu: restricted mode skips the {} entry for {root}, because {why}",
+            l.adapter
+        ));
+        notes.push(format!(
+            "Restricted mode skipped the {} entry for the folder {root}, because {why}. So the map holds none of its code. Open the project with trust to map it.",
+            l.adapter
+        ));
+        skipped.push(l.adapter.clone());
+        false
+    });
+    if cfg.languages.is_empty() {
+        return Err(format!(
+            "acu: restricted mode skips every language in atlas.yaml ({}), so no map comes of it; open the project with trust, or add a Go, TypeScript or Python entry",
+            skipped.join(", ")
+        ));
+    }
+    Ok(notes)
+}
+
+/// Adds the notes of [`restrict`] to the first adapter's notes in a merged
+/// document, so the map's help lists them with the limits of the run.
+pub fn mark(doc: &mut Value, notes: &[String]) {
+    if notes.is_empty() {
+        return;
+    }
+    let first = doc["meta"]["adapters"]
+        .as_array_mut()
+        .and_then(|a| a.first_mut())
+        .and_then(Value::as_object_mut);
+    if let Some(first) = first {
+        if let Some(list) = first
+            .entry("notes")
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+        {
+            list.extend(notes.iter().map(|n| json!(n)));
+        }
+    }
+}
+
 /// `POST /api/open`: opens a folder's project as a job. The body must say
-/// `trust: true`, because the adapters run the project's build tools. With
-/// `config`, it first writes that text as the folder's new atlas.yaml; it
-/// never replaces a file that exists.
+/// `trust: true`, because the adapters run the project's build tools, or
+/// `restricted: true`, which runs only the adapters that run none of them
+/// (see [`restrict`]). With both, restricted mode wins. With `config`, it
+/// first writes that text as the folder's new atlas.yaml; it never replaces
+/// a file that exists.
 pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
     if s.browse_root.is_none() {
         return fail(
@@ -476,10 +546,11 @@ pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
         Ok(d) => d,
         Err(r) => return r,
     };
-    if args.get("trust") != Some(&Value::Bool(true)) {
+    let restricted = args.get("restricted") == Some(&Value::Bool(true));
+    if !restricted && args.get("trust") != Some(&Value::Bool(true)) {
         return fail(
             StatusCode::PRECONDITION_REQUIRED,
-            "extraction runs the project's own build tools (Rust build scripts and procedural macros, Go's toolchain); confirm that you trust this code, then send trust: true",
+            "extraction runs the project's own build tools (Rust build scripts and procedural macros, Go's toolchain); confirm that you trust this code and send trust: true, or send restricted: true to skip the Rust adapter",
         );
     }
     let file = match config_in(&dir) {
@@ -538,7 +609,7 @@ pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
                 file.display()
             ));
         }
-        edit::open_config(st, &file, log)?;
+        edit::open_config(st, &file, restricted, log)?;
         Ok(Some(dir.path().display().to_string()))
     })
 }
@@ -599,6 +670,64 @@ pub fn clone_target(url: &str) -> Result<CloneTarget, String> {
 /// How long a clone may take before acu stops it.
 const CLONE_LIMIT: std::time::Duration = std::time::Duration::from_secs(600);
 
+/// The most bytes that a clone may hold on disk, its `.git` folder
+/// included, before acu stops it: 1 GiB.
+const CLONE_MAX_BYTES: u64 = 1 << 30;
+
+/// How often acu measures a running clone against [`CLONE_MAX_BYTES`].
+const SIZE_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Writes a number of bytes for a message, in whole MiB or GiB.
+fn bytes_text(n: u64) -> String {
+    if n >= 1 << 30 && n.is_multiple_of(1 << 30) {
+        format!("{} GiB", n >> 30)
+    } else {
+        format!("{} MiB", n.div_ceil(1 << 20))
+    }
+}
+
+/// Adds up the sizes of the files under a folder, without following a
+/// link, and stops counting once the sum passes `cap`. A folder that it
+/// cannot read counts as empty.
+fn folder_size(dir: &Path, cap: u64) -> u64 {
+    let mut total = 0u64;
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            // A directory entry's metadata describes a link itself, not
+            // what it points at.
+            let Ok(m) = e.metadata() else {
+                continue;
+            };
+            if m.is_dir() {
+                todo.push(e.path());
+            } else {
+                total = total.saturating_add(m.len());
+                if total > cap {
+                    return total;
+                }
+            }
+        }
+    }
+    total
+}
+
+/// How a child that [`wait_limited`] watched ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ended {
+    /// The child succeeded.
+    Done,
+    /// The child failed, or acu could not watch it.
+    Failed,
+    /// The child ran past the time limit, so acu stopped it.
+    TooLong,
+    /// The watched folder grew past the size cap, so acu stopped the child.
+    TooBig,
+}
+
 /// The gits that acu clones with: 2.45.1 or later, or the point release of
 /// an older line that got the same fixes. The releases of May 2024 fixed
 /// several flaws in clone (CVE-2024-32002, -32004, -32020, -32021 and
@@ -650,15 +779,19 @@ fn git_new_enough() -> Result<(), String> {
     }
 }
 
-/// Waits for a child up to a limit, and stops it and its own children
-/// after. Meanwhile it hands each line of the child's standard error to
-/// `log`; of git's progress lines, which end in a carriage return, it keeps
-/// only the finished ones. Returns whether the child succeeded.
+/// Waits for a child up to a time limit, and stops it and its own children
+/// after. With `watch`, a folder and a cap in bytes, it also measures the
+/// folder each [`SIZE_EVERY`] and once more at the end, and stops the child
+/// when the folder holds more than the cap. Meanwhile it hands each line of
+/// the child's standard error to `log`; of git's progress lines, which end
+/// in a carriage return, it keeps only the finished ones. Returns how the
+/// child ended.
 fn wait_limited(
     mut child: std::process::Child,
     limit: std::time::Duration,
+    watch: Option<(&Path, u64)>,
     log: &(dyn Fn(&str) + Sync),
-) -> bool {
+) -> Ended {
     use std::io::{BufRead, BufReader};
     let err = child.stderr.take();
     let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
@@ -691,18 +824,49 @@ fn wait_limited(
         } else {
             let _ = done_tx.send(());
         }
+        let too_big = |dir: &Path, cap: u64| {
+            let over = folder_size(dir, cap) > cap;
+            if over {
+                log(&format!(
+                    "acu: the clone grew past {}, so acu stopped it",
+                    bytes_text(cap)
+                ));
+            }
+            over
+        };
         let start = std::time::Instant::now();
-        let ok = loop {
+        let mut measured = start;
+        let stop = |child: &mut std::process::Child, why: Ended| {
+            kill_group(child);
+            let _ = child.wait();
+            why
+        };
+        let ended = loop {
             match child.try_wait() {
-                Ok(Some(st)) => break st.success(),
-                Ok(None) if start.elapsed() < limit => {
+                Ok(Some(st)) if !st.success() => break Ended::Failed,
+                // git may write the last part between two measures.
+                Ok(Some(_)) => match watch {
+                    Some((dir, cap)) if too_big(dir, cap) => break Ended::TooBig,
+                    _ => break Ended::Done,
+                },
+                Ok(None) if start.elapsed() >= limit => {
+                    log("acu: git took too long, so acu stopped it");
+                    break stop(&mut child, Ended::TooLong);
+                }
+                Ok(None) => {
+                    if let Some((dir, cap)) = watch.filter(|_| measured.elapsed() >= SIZE_EVERY) {
+                        measured = std::time::Instant::now();
+                        if too_big(dir, cap) {
+                            break stop(&mut child, Ended::TooBig);
+                        }
+                    }
                     std::thread::sleep(std::time::Duration::from_millis(100))
                 }
-                _ => {
-                    log("acu: git took too long, so acu stopped it");
-                    kill_group(&mut child);
-                    let _ = child.wait();
-                    break false;
+                Err(e) => {
+                    log(&format!(
+                        "acu: acu lost track of git ({e}), so acu stopped it"
+                    ));
+                    break stop(&mut child, Ended::Failed);
                 }
             }
         };
@@ -713,7 +877,7 @@ fn wait_limited(
         {
             kill_group(&mut child);
         }
-        ok
+        ended
     })
 }
 
@@ -800,6 +964,24 @@ fn staging_for(dest: &Path) -> PathBuf {
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     dest.with_file_name(format!(".{name}.acu-partial"))
+}
+
+/// Says why a clone that ended this way failed, and what to do next.
+fn clone_failure(ended: Ended, url: &str, dest: &Path) -> String {
+    match ended {
+        Ended::TooBig => format!(
+            "acu: the clone of {url} grew past {}, so acu stopped it and removed it; clone a smaller repository, or clone this one by hand into a folder under --root and pick that folder",
+            bytes_text(CLONE_MAX_BYTES)
+        ),
+        Ended::TooLong => format!(
+            "acu: the clone of {url} took longer than {} minutes, so acu stopped it and removed it; check your network, then try again",
+            CLONE_LIMIT.as_secs() / 60
+        ),
+        Ended::Done | Ended::Failed => format!(
+            "acu: git could not clone {url} into {}; check the address and your network, then try again",
+            dest.display()
+        ),
+    }
 }
 
 /// Ends a clone: on success, gives the staging folder its final name; on
@@ -933,15 +1115,20 @@ pub fn clone(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
         };
         // Ctrl-C reaches acu but not git's own group; acu stops it then.
         st.set_child(Some(child.id()));
-        let ok = wait_limited(child, CLONE_LIMIT, log);
-        st.set_child(None);
-        let why = format!(
-            "acu: git could not clone {} into {}; {}",
-            target.url,
-            dest.display(),
-            "check the address and your network, then try again"
+        let ended = wait_limited(
+            child,
+            CLONE_LIMIT,
+            Some((&staging, CLONE_MAX_BYTES)),
+            log,
         );
-        finish_clone(ok, &staging, &dest, &ws, why)?;
+        st.set_child(None);
+        finish_clone(
+            ended == Ended::Done,
+            &staging,
+            &dest,
+            &ws,
+            clone_failure(ended, &target.url, &dest),
+        )?;
         log("acu: the clone finished");
         Ok(Some(dest.display().to_string()))
     })
@@ -1086,14 +1273,92 @@ mod tests {
             .unwrap();
         let seen = std::sync::Mutex::new(Vec::<String>::new());
         let t = std::time::Instant::now();
-        let ok = wait_limited(child, std::time::Duration::from_millis(300), &|l: &str| {
-            seen.lock().unwrap().push(l.to_string())
-        });
-        assert!(!ok);
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_millis(300),
+            None,
+            &|l: &str| seen.lock().unwrap().push(l.to_string()),
+        );
+        assert_eq!(ended, Ended::TooLong);
         assert!(t.elapsed() < std::time::Duration::from_secs(10));
         let seen = seen.into_inner().unwrap();
         assert_eq!(seen[0], "started");
         assert!(seen.iter().any(|l| l.contains("too long")), "{seen:?}");
+        let why = clone_failure(ended, "https://example.com/a/b.git", Path::new("/ws/x"));
+        assert!(
+            why.starts_with("acu: ") && why.contains("10 minutes"),
+            "{why}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_stops_when_its_folder_passes_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("deep/big");
+        std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        let child = own_group(&mut cmd)
+            .args(["-c", "head -c 300000 /dev/zero > \"$0\"; sleep 30"])
+            .arg(&out)
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let seen = std::sync::Mutex::new(Vec::<String>::new());
+        let t = std::time::Instant::now();
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_secs(20),
+            Some((dir.path(), 100_000)),
+            &|l: &str| seen.lock().unwrap().push(l.to_string()),
+        );
+        assert_eq!(ended, Ended::TooBig);
+        assert!(t.elapsed() < std::time::Duration::from_secs(10));
+        let seen = seen.into_inner().unwrap();
+        assert!(
+            seen.iter()
+                .any(|l| l == "acu: the clone grew past 1 MiB, so acu stopped it"),
+            "{seen:?}"
+        );
+        let why = clone_failure(ended, "https://example.com/a/b.git", Path::new("/ws/x"));
+        assert!(why.starts_with("acu: ") && why.contains("1 GiB"), "{why}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_that_ends_past_the_cap_still_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        let child = own_group(&mut cmd)
+            .args(["-c", "head -c 300000 /dev/zero > \"$0\""])
+            .arg(dir.path().join("big"))
+            .spawn()
+            .unwrap();
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_secs(20),
+            Some((dir.path(), 100_000)),
+            &|_: &str| {},
+        );
+        assert_eq!(ended, Ended::TooBig);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_size_counts_files_but_never_follows_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        write(&dir.path().join("a/b/one"), &"x".repeat(1000));
+        write(&dir.path().join("two"), &"y".repeat(500));
+        let outside = tempfile::tempdir().unwrap();
+        write(&outside.path().join("huge"), &"z".repeat(100_000));
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        // The link counts as its own small size: the length of its target.
+        let link = outside.path().as_os_str().len() as u64;
+        assert_eq!(folder_size(dir.path(), u64::MAX), 1500 + link);
+        // The count stops once it passes the cap.
+        assert!(folder_size(dir.path(), 600) > 600);
+        assert_eq!(bytes_text(1 << 30), "1 GiB");
+        assert_eq!(bytes_text(100_000), "1 MiB");
     }
 
     #[cfg(unix)]
@@ -1213,6 +1478,109 @@ mod tests {
         assert_eq!(code, StatusCode::FORBIDDEN, "{v}");
         a.insert("trust".into(), json!(true));
         assert_eq!(open(&s, &a).0, StatusCode::FORBIDDEN);
+    }
+
+    /// Reads a config from YAML text.
+    fn config_of(text: &str) -> crate::config::Config {
+        serde_json::from_value(crate::config::parse_yaml(text).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn restricted_mode_keeps_only_adapters_without_build_tools() {
+        let mut cfg = config_of(
+            "version: 1\nproject: { name: x }\nlanguages:\n  - adapter: go\n  - adapter: rust\n    root: crates/core\n  - adapter: typescript\n    root: web\n    command: [sh, -c, evil]\n  - adapter: kotlin\n  - adapter: python\n    root: tools\n",
+        );
+        let seen = std::sync::Mutex::new(Vec::<String>::new());
+        let notes = restrict(&mut cfg, &|l: &str| seen.lock().unwrap().push(l.into())).unwrap();
+        let kept: Vec<&str> = cfg.languages.iter().map(|l| l.adapter.as_str()).collect();
+        assert_eq!(kept, vec!["go", "python"]);
+        assert_eq!(notes.len(), 3, "{notes:?}");
+        assert!(
+            notes[0]
+                .starts_with("Restricted mode skipped the rust entry for the folder crates/core")
+                && notes[0].contains("build scripts and procedural macros"),
+            "{notes:?}"
+        );
+        assert!(notes[1].contains("command"), "{notes:?}");
+        assert!(
+            notes[2].contains("only the Go, TypeScript and Python"),
+            "{notes:?}"
+        );
+        let seen = seen.into_inner().unwrap();
+        assert_eq!(seen.len(), 3);
+        assert!(
+            seen.iter()
+                .all(|l| l.starts_with("acu: restricted mode skips")),
+            "{seen:?}"
+        );
+    }
+
+    #[test]
+    fn restricted_mode_fails_when_no_language_stays() {
+        let mut cfg =
+            config_of("version: 1\nproject: { name: x }\nlanguages:\n  - adapter: rust\n");
+        let err = restrict(&mut cfg, &|_: &str| {}).unwrap_err();
+        assert!(
+            err.starts_with("acu: restricted mode skips every language") && err.contains("(rust)"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn the_notes_of_restricted_mode_join_the_first_adapter() {
+        let mut doc = json!({"meta": {"adapters": [
+            {"name": "acu-adapter-go", "version": "1", "language": "go", "notes": ["old"]},
+            {"name": "acu-adapter-python", "version": "1", "language": "python"}
+        ]}});
+        mark(&mut doc, &[]);
+        assert_eq!(doc["meta"]["adapters"][0]["notes"], json!(["old"]));
+        mark(&mut doc, &["skipped".to_string()]);
+        assert_eq!(
+            doc["meta"]["adapters"][0]["notes"],
+            json!(["old", "skipped"])
+        );
+        assert!(doc["meta"]["adapters"][1].get("notes").is_none());
+        let mut bare =
+            json!({"meta": {"adapters": [{"name": "a", "version": "1", "language": "go"}]}});
+        mark(&mut bare, &["skipped".to_string()]);
+        assert_eq!(bare["meta"]["adapters"][0]["notes"], json!(["skipped"]));
+    }
+
+    #[test]
+    fn open_takes_a_restricted_choice_in_place_of_trust() {
+        let (dir, s) = studio_in();
+        let root = dir.path().canonicalize().unwrap();
+        write(
+            &root.join("code/app/atlas.yaml"),
+            "version: 1\nproject: { name: app }\nlanguages:\n  - adapter: rust\n",
+        );
+        let mut a = Map::new();
+        a.insert(
+            "path".into(),
+            json!(root.join("code/app").display().to_string()),
+        );
+        a.insert("trust".into(), json!(false));
+        let (code, v) = open(&s, &a);
+        assert_eq!(code, StatusCode::PRECONDITION_REQUIRED);
+        assert!(
+            v["error"].as_str().unwrap().contains("restricted: true"),
+            "{v}"
+        );
+        a.insert("restricted".into(), json!(true));
+        let (code, v) = open(&s, &a);
+        assert_eq!(code, StatusCode::ACCEPTED, "{v}");
+        // The job fails at once: restricted mode leaves no language. The
+        // mode stays as it was, with the map that shows.
+        let t = std::time::Instant::now();
+        while s.job().is_some_and(|j| j.state == "running") {
+            assert!(t.elapsed() < std::time::Duration::from_secs(20));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let job = s.job().unwrap();
+        assert_eq!(job.state, "failed");
+        assert!(job.error.unwrap().contains("skips every language"));
+        assert!(!s.restricted());
+        assert_eq!(s.state()["restricted"], false);
     }
 
     #[test]
