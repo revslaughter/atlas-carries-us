@@ -125,9 +125,10 @@ cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries
    leaves out. CI must pass before a merge. CI skips a draft pull request;
    mark it ready for review to run CI. CI also skips a change that touches
    only `docs/` or the Markdown files at the root, apart from this file. The
-   runtime image and the macOS and Windows programs build only when a pull
-   request changes their inputs (see `.github/workflows/image.yml`), and on
-   every push to `main`.
+   runtime image builds only when a pull request changes its inputs (see
+   `.github/workflows/image.yml`). The macOS and Windows jobs run only when
+   it changes `cli/`, the Go, Rust or TypeScript adapter, or the build and
+   pin files that the workflow lists. Both run on every push to `main`.
 
 ## 3. Checks
 
