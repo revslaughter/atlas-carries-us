@@ -1,0 +1,14 @@
+{
+  "$comment": "The Go adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "go",
+  "title": "Go",
+  "plugins": ["cobra", "go-chi", "go-nethttp"],
+  "program": "acu-adapter-go",
+  "env": { "GOTOOLCHAIN": "local" },
+  "dev": {
+    "marker": "go.mod",
+    "command": ["go", "run", "./cmd/acu-adapter-go"],
+    "cwd": "{dir}"
+  },
+  "hint": "go install github.com/revslaughter/atlas-carries-us/adapters/go/cmd/acu-adapter-go@latest"
+}

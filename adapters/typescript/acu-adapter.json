@@ -1,0 +1,14 @@
+{
+  "$comment": "The TypeScript adapter's manifest: what acu needs to know to run it. The adapter reads JavaScript and Svelte too, so its plugins serve all three. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "typescript",
+  "title": "TypeScript",
+  "plugins": ["express", "hono", "sveltekit"],
+  "program": "acu-adapter-typescript",
+  "dev": {
+    "marker": "package.json",
+    "built": "dist/src/main.js",
+    "build": "npm ci && npm run build -w adapters/typescript",
+    "command": ["node", "{dir}/dist/src/main.js"]
+  },
+  "hint": "npm install --global ./adapters/typescript from a checkout, after npm run build -w adapters/typescript"
+}

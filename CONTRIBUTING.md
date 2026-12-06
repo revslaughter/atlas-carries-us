@@ -137,11 +137,10 @@ cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries
 | Step | What it checks |
 | --- | --- |
 | Versions | `scripts/check-pins.sh`: every pinned tool version agrees across its files. |
-| Go adapter | `gofmt`, `go vet`, and the tests: golden file, schema validation, named facts. |
 | Node workspace | `npm ci`, and Prettier on the viewer, the TypeScript adapter and the end-to-end tests. |
-| TypeScript adapter | The type check, the tests (golden file, schema validation, named facts, doc and glob units), and the build. |
+| Adapters | Each `adapters/<name>/check.sh`, in the folders' sorted order; the script skips a folder without one. Go: `gofmt`, `go vet`, and the tests. Python: every file compiles, and the tests. Rust: `cargo fmt`, `cargo clippy` with warnings as errors, and the tests. TypeScript: the type check, the tests (with doc and glob units), and the build. Each adapter's tests cover its golden file, schema validation and named facts. |
 | Viewer | The TypeScript type check, unit tests (including the language-word test), and the build. |
-| `acu` and the Rust adapter | `cargo fmt`, `cargo clippy` with warnings as errors, the tests (for the Rust adapter: golden file, schema validation, named facts), and a release build of the workspace. |
+| `acu` | `cargo fmt`, `cargo clippy` with warnings as errors, the tests, and a release build of the workspace, which puts the Rust adapter beside `acu`. |
 | End to end | For each example: `acu extract`, the count snapshot, `acu build`, and the smoke test in both themes. |
 | Studio | `tests/e2e/studio.mjs`: sets up a fixture project in the browser, extracts, records and reorders tour steps, edits a region, and checks the API's guards. For the token, it first exchanges `?token=` for a one-time code in the redirect's fragment, with no cookie, and trades the code once at `POST /api/session`; a trade from another local port's `Origin` gets 403. Then it checks: a call without the token (401), the token itself in `X-Acu-Session`, a cookie with the session value, a working session header and Bearer header, the studio's data and `/mcp` without the token, the session value on `/mcp`, and a foreign `Origin` on `/mcp` (403). A page without the token calls no API, only its data answers 401, and the page shows the message. After the token, the page keeps the session value in local storage, the browser holds no cookie, and a second tab works without the token ([`docs/studio.md`](docs/studio.md)). |
 | MCP server | `tests/e2e/mcp.mjs`: a scripted client calls every MCP tool on chi and Cobra. It then runs `acu serve --allow-host Fwd.Example:9999`, reads the token, and checks the token and the `Host` rule: 401 without the token, 403 for a foreign `Origin` on `/mcp`, 403 with the hint for a foreign `Host`, 200 without the API mark and 200 for the data on the allowed name, 403 on its `/api/` even with the token, and 403 on another port. In the browser, a page without the token shows the "Editor off" note, keeps the Edit button hidden and calls no API. Last, it drafts a tour step over HTTP with the Bearer header and checks the viewer's "Machine-drafted" label ([`docs/mcp.md`](docs/mcp.md)). |
@@ -291,6 +290,7 @@ Each tool version lives in two or more files. Change a group together;
 | cargo-zigbuild | `CARGO_ZIGBUILD_VERSION` in `Dockerfile`; `cargo-zigbuild@` in this file |
 | GitHub Actions | Each `uses:` in `.github/workflows/`, `action.yml`, `examples/github-pages/` and `docs/github-action.md`: one version per action |
 | This action's tag | `uses: revslaughter/atlas-carries-us@v<version>` in those files; `[workspace.package] version` in `Cargo.toml` |
+| An adapter's own tools | The files that each group of `adapters/<name>/pins` names ([`docs/adapters.md`](docs/adapters.md), "Ship an adapter") |
 
 1. Pin base images by tag and digest.
 2. Pin npm packages to exact versions.
@@ -341,12 +341,15 @@ generated maps of private code. Never commit generated files such as
    `languageKind`, and mark every edge's `confidence`.
 5. Add the tests in section 4.10, and an example config with a tour that you
    checked against the source.
-6. Teach `acu` the adapter's built-in plugins (`plugin_adapter` in
-   `cli/src/adapter.rs`) and add the adapter's toolchain to the `Dockerfile`.
+6. Add the adapter's own files: its manifest `acu-adapter.json`, which
+   names its built-in plugins for `acu`, its `check.sh`, its toolchain
+   `Dockerfile`, its `pins`, and its CI workflow.
+   `docs/adapters.md` ("Ship an adapter") lists every file to add.
 7. Put the adapter into the release: its program into the `build` stage's
    `/out` folder, and its program and run-time tools into the `runtime`
-   stage. `docs/adapters.md` ("Ship an adapter") lists every file to change.
-8. Record the decisions in `docs/adapters.md`.
+   stage. `docs/adapters.md` ("Put an adapter into the release") lists every
+   file to change.
+8. Record the decisions in `docs/adapters/<name>.md`.
 
 ## 6. Licence
 

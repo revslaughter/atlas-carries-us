@@ -1,0 +1,67 @@
+name: Adapter (reusable)
+
+# Checks one adapter in its own toolchain image. It builds the image from
+# adapters/<adapter>/Dockerfile, then runs adapters/<adapter>/check.sh in
+# it, with the repository mounted at /workspace. A new adapter's own
+# workflow calls this one, with a path filter on the adapter's folder, so
+# that the adapter adds its CI without a change to ci.yml. docs/adapters.md
+# ("Ship an adapter") shows such a workflow.
+#
+# The four adapters that came first still run in ci.yml, in the shared
+# toolchain image.
+
+on:
+  workflow_call:
+    inputs:
+      adapter:
+        description: The adapter's folder under adapters/, such as "kotlin".
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: adapters/${{ inputs.adapter }}/check.sh, in the adapter's toolchain image
+    # Like ci.yml: a draft pull request runs nothing until it becomes ready
+    # for review.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ADAPTER: ${{ inputs.adapter }}
+    steps:
+      - name: Check the adapter's name
+        # The name becomes part of paths and an image tag; allow only
+        # lower-case letters, digits and hyphens.
+        run: |
+          if [[ ! "$ADAPTER" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "adapter-reusable: the adapter name '$ADAPTER' holds a character other than a-z, 0-9 and -; use the folder's name under adapters/"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that the adapter has a Dockerfile and a check.sh
+        run: |
+          for f in Dockerfile check.sh; do
+            if [[ ! -f "adapters/$ADAPTER/$f" ]]; then
+              echo "adapter-reusable: adapters/$ADAPTER/$f is missing; add it, as docs/adapters.md (\"Ship an adapter\") says"
+              exit 1
+            fi
+          done
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the adapter's toolchain image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: adapters/${{ inputs.adapter }}/Dockerfile
+          tags: acu-adapter-${{ inputs.adapter }}:ci
+          load: true
+          cache-from: type=gha,scope=adapter-${{ inputs.adapter }}
+          cache-to: type=gha,scope=adapter-${{ inputs.adapter }},mode=max
+      - name: Run the adapter's check.sh
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace
+          "acu-adapter-$ADAPTER:ci" bash "adapters/$ADAPTER/check.sh"

@@ -1,7 +1,11 @@
 //! Runs language adapters. Each adapter gets one JSON request on standard
 //! input (protocol 1) and writes one schema-v1 document to standard output.
-//! docs/adapters.md describes the protocol.
+//! docs/adapters.md describes the protocol. What acu knows about each
+//! adapter in this repository comes from its manifest,
+//! `adapters/<name>/acu-adapter.json`, which `cli/build.rs` reads at compile
+//! time.
 
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -11,16 +15,119 @@ use serde_json::{json, Value};
 
 use crate::config::{EntryPointPlugin, Language};
 
-/// The adapter that runs each built-in entry-point plugin.
+/// What one adapter's manifest (`adapters/<name>/acu-adapter.json`) tells
+/// acu. `cli/build.rs` checks each manifest and writes this table at
+/// compile time; docs/adapters.md ("Ship an adapter") describes the fields.
+struct Manifest {
+    /// The adapter's name, as `adapter:` in atlas.yaml gives it. It equals
+    /// the adapter's folder under `adapters/`.
+    name: &'static str,
+    /// The adapter's name for people, such as `TypeScript`.
+    title: &'static str,
+    /// The built-in entry-point plugins that the adapter runs, sorted.
+    plugins: &'static [&'static str],
+    /// The adapter's program in a release, such as `acu-adapter-go`.
+    program: &'static str,
+    /// Variables that acu sets on every run of the adapter, whatever
+    /// program runs it.
+    env: &'static [(&'static str, &'static str)],
+    /// How to run the adapter from its source in this repository, if it can.
+    dev: Option<Launcher>,
+    /// How to install the adapter's program, for the message when acu
+    /// finds none.
+    hint: &'static str,
+}
+
+/// How to run an adapter from its source in this repository. In `command`,
+/// `env` and `cwd`, `{dir}` stands for the adapter's folder (see
+/// [`expand`]).
+struct Launcher {
+    /// A file or folder, relative to the adapter's folder, whose presence
+    /// shows that the source is there.
+    marker: &'static str,
+    /// A file, relative to the adapter's folder, that the source must have
+    /// built before it runs.
+    built: Option<&'static str>,
+    /// The command that makes `built`, for the message when it is missing.
+    build: Option<&'static str>,
+    /// The program and its arguments.
+    command: &'static [&'static str],
+    /// The folder to run the program in; without it, acu's own.
+    cwd: Option<&'static str>,
+    /// Variables to set for the program.
+    env: &'static [(&'static str, &'static str)],
+}
+
+/// The manifests of the adapters in this repository, sorted by name.
+static MANIFESTS: &[Manifest] = &include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
+
+/// Returns the manifest of an adapter in this repository, if it has one.
+fn manifest(adapter: &str) -> Option<&'static Manifest> {
+    MANIFESTS.iter().find(|m| m.name == adapter)
+}
+
+/// The adapter that runs each built-in entry-point plugin, as the adapters'
+/// manifests list them.
 pub fn plugin_adapter(plugin: &str) -> Option<&'static str> {
-    match plugin {
-        "go-chi" | "go-nethttp" | "cobra" => Some("go"),
-        // The TypeScript adapter reads JavaScript too, so these serve both.
-        "express" | "hono" | "sveltekit" => Some("typescript"),
-        "axum" | "clap" => Some("rust"),
-        "flask" | "fastapi" | "django" | "click" | "typer" | "python-main" => Some("python"),
-        _ => None,
+    MANIFESTS
+        .iter()
+        .find(|m| m.plugins.contains(&plugin))
+        .map(|m| m.name)
+}
+
+/// Returns the name of an adapter's program: the manifest's `program`, or
+/// `acu-adapter-<name>` for an adapter without a manifest.
+fn program_name(adapter: &str) -> String {
+    manifest(adapter).map_or_else(
+        || format!("acu-adapter-{adapter}"),
+        |m| m.program.to_string(),
+    )
+}
+
+/// Replaces `{dir}` at the start of a launcher value with the adapter's
+/// folder. `{dir}/a/b` becomes the folder joined with `a` and `b`, so the
+/// path takes the system's own separator. Any other value stays as it is.
+fn expand(dir: &Path, value: &str) -> OsString {
+    if value == "{dir}" {
+        return dir.as_os_str().to_owned();
     }
+    match value.strip_prefix("{dir}/") {
+        Some(rest) => rest
+            .split('/')
+            .fold(dir.to_path_buf(), |p, part| p.join(part))
+            .into_os_string(),
+        None => OsString::from(value),
+    }
+}
+
+/// Returns the command that runs an adapter from its source in `dir`, or
+/// `None` when the manifest gives no launcher or the source is not there.
+/// It fails when the source has not built the file that it needs.
+fn dev_command(m: &Manifest, dir: &Path) -> Result<Option<Command>> {
+    let Some(dev) = &m.dev else {
+        return Ok(None);
+    };
+    if !dir.join(dev.marker).exists() {
+        return Ok(None);
+    }
+    if let (Some(built), Some(build)) = (dev.built, dev.build) {
+        if !dir.join(built).is_file() {
+            bail!(
+                "the {} adapter in {} has no build yet; run `{build}`, then run acu again",
+                m.title,
+                dir.display()
+            );
+        }
+    }
+    let mut c = Command::new(expand(dir, dev.command[0]));
+    c.args(dev.command[1..].iter().map(|a| expand(dir, a)));
+    if let Some(cwd) = dev.cwd {
+        c.current_dir(expand(dir, cwd));
+    }
+    for (k, v) in dev.env {
+        c.env(k, expand(dir, v));
+    }
+    Ok(Some(c))
 }
 
 /// Facts about the folder an adapter reads.
@@ -124,13 +231,16 @@ fn device_name(name: &str) -> bool {
 }
 
 /// Picks the program that runs an adapter (see [`program_for`]) and sets
-/// its environment. The Go adapter always gets `GOTOOLCHAIN=local`: else a
-/// `toolchain` line in the project's go.mod makes `go` download another
-/// toolchain and run it, and the project chooses that toolchain.
+/// the variables that its manifest's `env` names. The Go adapter's manifest
+/// sets `GOTOOLCHAIN=local`: else a `toolchain` line in the project's go.mod
+/// makes `go` download another toolchain and run it, and the project
+/// chooses that toolchain.
 pub fn command_for(lang: &Language) -> Result<Command> {
     let mut c = program_for(lang)?;
-    if lang.adapter == "go" {
-        c.env("GOTOOLCHAIN", "local");
+    if let Some(m) = manifest(&lang.adapter) {
+        for (k, v) in m.env {
+            c.env(k, v);
+        }
     }
     Ok(c)
 }
@@ -165,7 +275,7 @@ fn program_for(lang: &Language) -> Result<Command> {
             return Ok(c);
         }
     }
-    let exe = format!("acu-adapter-{}", lang.adapter);
+    let exe = program_name(&lang.adapter);
     if on_path(&exe) {
         return Ok(Command::new(exe));
     }
@@ -177,51 +287,21 @@ fn program_for(lang: &Language) -> Result<Command> {
             return Ok(c);
         }
     }
-    let dev = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("adapters")
-        .join(&lang.adapter);
-    if lang.adapter == "go" && dev.join("go.mod").exists() {
-        let mut c = Command::new("go");
-        c.args(["run", "./cmd/acu-adapter-go"]).current_dir(dev);
-        return Ok(c);
-    }
-    if lang.adapter == "typescript" && dev.join("package.json").exists() {
-        let main = dev.join("dist").join("src").join("main.js");
-        if !main.is_file() {
-            bail!(
-                "the TypeScript adapter in {} has no build yet; run `npm ci && npm run build -w adapters/typescript`, then run acu again",
-                dev.display()
-            );
+    let m = manifest(&lang.adapter);
+    if let Some(m) = m {
+        let dev = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("adapters")
+            .join(m.name);
+        if let Some(c) = dev_command(m, &dev)? {
+            return Ok(c);
         }
-        let mut c = Command::new("node");
-        c.arg(main);
-        return Ok(c);
-    }
-    if lang.adapter == "rust" && dev.join("Cargo.toml").exists() {
-        let mut c = Command::new("cargo");
-        c.args([
-            "run",
-            "--quiet",
-            "--release",
-            "-p",
-            "acu-adapter-rust",
-            "--manifest-path",
-        ])
-        .arg(dev.join("Cargo.toml"))
-        .arg("--");
-        return Ok(c);
-    }
-    if lang.adapter == "python" && dev.join("acu_adapter_python").is_dir() {
-        let mut c = Command::new("python3");
-        c.args(["-m", "acu_adapter_python"]).env("PYTHONPATH", &dev);
-        return Ok(c);
     }
     bail!(
         "no program runs the {name} adapter. Install {exe} on the PATH ({hint}), \
          set {var}, or give `command` in atlas.yaml",
         name = lang.adapter,
-        hint = install_hint(&lang.adapter),
+        hint = m.map_or("see the adapter's own docs", |m| m.hint),
     )
 }
 
@@ -262,15 +342,16 @@ fn python_command() -> Command {
 }
 
 /// Finds the program for an adapter in the folder that holds acu. It returns
-/// `None` when nothing named acu-adapter-<name> sits there. A file runs as
-/// a program. A file acu-adapter-<name>.pyz, a Python zip application, runs
+/// `None` when nothing named acu-adapter-<name> sits there; an adapter's
+/// manifest may give its program another name (see [`program_name`]). A
+/// file runs as a program. A file acu-adapter-<name>.pyz, a Python zip application, runs
 /// with Python (see [`python_command`]); the release for Windows ships the
 /// Python adapter in that form. A folder must hold a Node package: acu runs `node` with the
 /// entry point from the package's `bin` field, or with `dist/src/main.js`
 /// when `bin` names none. It fails when the folder holds no package.json or
 /// no entry point.
 fn beside_acu(acu_dir: &Path, adapter: &str) -> Result<Option<Command>> {
-    let exe = format!("acu-adapter-{adapter}");
+    let exe = program_name(adapter);
     let path = acu_dir.join(&exe);
     if path.is_file() || path.with_extension("exe").is_file() {
         return Ok(Some(Command::new(path)));
@@ -319,17 +400,6 @@ fn package_bin<'a>(package: &'a Value, exe: &str) -> Option<&'a str> {
             .or_else(|| (map.len() == 1).then(|| map.values().next()).flatten())
             .and_then(Value::as_str),
         _ => None,
-    }
-}
-
-/// How to install the program of a built-in adapter.
-fn install_hint(adapter: &str) -> &'static str {
-    match adapter {
-        "go" => "go install github.com/revslaughter/atlas-carries-us/adapters/go/cmd/acu-adapter-go@latest",
-        "typescript" => "npm install --global ./adapters/typescript from a checkout, after npm run build -w adapters/typescript",
-        "rust" => "cargo install --path adapters/rust from a checkout",
-        "python" => "acu-adapter-python, or acu-adapter-python.pyz on Windows, from a release archive beside acu; or a launcher that runs python3 -m acu_adapter_python with adapters/python on PYTHONPATH",
-        _ => "see the adapter's own docs",
     }
 }
 
@@ -418,6 +488,13 @@ pub fn run(
         .with_context(|| format!("read the {} adapter's output as JSON", lang.adapter))
 }
 
+/// The manifest checks of `cli/build.rs`, which the tests run on folders of
+/// their own.
+#[cfg(test)]
+#[path = "../build.rs"]
+#[allow(dead_code)]
+mod build_script;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,6 +510,199 @@ mod tests {
         assert_eq!(plugin_adapter("flask"), Some("python"));
         assert_eq!(plugin_adapter("python-main"), Some("python"));
         assert_eq!(plugin_adapter("rails"), None);
+    }
+
+    #[test]
+    fn every_built_in_plugin_keeps_the_adapter_it_had_before_the_manifests() {
+        let before = [
+            ("go-chi", "go"),
+            ("go-nethttp", "go"),
+            ("cobra", "go"),
+            ("express", "typescript"),
+            ("hono", "typescript"),
+            ("sveltekit", "typescript"),
+            ("axum", "rust"),
+            ("clap", "rust"),
+            ("flask", "python"),
+            ("fastapi", "python"),
+            ("django", "python"),
+            ("click", "python"),
+            ("typer", "python"),
+            ("python-main", "python"),
+        ];
+        for (plugin, adapter) in before {
+            assert_eq!(plugin_adapter(plugin), Some(adapter), "{plugin}");
+        }
+        let all: usize = MANIFESTS.iter().map(|m| m.plugins.len()).sum();
+        assert_eq!(
+            all,
+            before.len(),
+            "a manifest lists a plugin that this test does not know"
+        );
+    }
+
+    #[test]
+    fn the_manifests_name_the_programs_and_hints_of_before() {
+        for name in ["go", "python", "rust", "typescript"] {
+            assert_eq!(program_name(name), format!("acu-adapter-{name}"));
+        }
+        assert_eq!(program_name("kotlin"), "acu-adapter-kotlin");
+        assert_eq!(
+            manifest("go").unwrap().hint,
+            "go install github.com/revslaughter/atlas-carries-us/adapters/go/cmd/acu-adapter-go@latest"
+        );
+        assert_eq!(
+            manifest("rust").unwrap().hint,
+            "cargo install --path adapters/rust from a checkout"
+        );
+        assert!(manifest("kotlin").is_none());
+    }
+
+    /// Returns the folder that a command runs in, if it sets one.
+    fn cwd_of(c: &Command) -> Option<PathBuf> {
+        c.get_current_dir().map(Path::to_path_buf)
+    }
+
+    #[test]
+    fn the_source_launchers_run_the_commands_of_before() {
+        let dir = folder();
+        let d = dir.path();
+        let run = |name: &str| dev_command(manifest(name).unwrap(), &d.join(name));
+
+        assert!(run("go").unwrap().is_none(), "no go.mod, no launcher");
+        write(&d.join("go/go.mod"), "");
+        let go = run("go").unwrap().unwrap();
+        assert_eq!(parts(&go), vec!["go", "run", "./cmd/acu-adapter-go"]);
+        assert_eq!(cwd_of(&go), Some(d.join("go")));
+
+        write(&d.join("typescript/package.json"), "{}");
+        let err = run("typescript").unwrap_err().to_string();
+        assert_eq!(
+            err,
+            format!(
+                "the TypeScript adapter in {} has no build yet; run `npm ci && npm run build -w adapters/typescript`, then run acu again",
+                d.join("typescript").display()
+            )
+        );
+        write(&d.join("typescript/dist/src/main.js"), "");
+        let ts = run("typescript").unwrap().unwrap();
+        let main = d
+            .join("typescript")
+            .join("dist")
+            .join("src")
+            .join("main.js");
+        assert_eq!(
+            parts(&ts),
+            vec!["node".to_string(), main.display().to_string()]
+        );
+        assert_eq!(cwd_of(&ts), None);
+
+        write(&d.join("rust/Cargo.toml"), "");
+        let rust = run("rust").unwrap().unwrap();
+        let toml = d.join("rust").join("Cargo.toml").display().to_string();
+        assert_eq!(
+            parts(&rust),
+            vec![
+                "cargo",
+                "run",
+                "--quiet",
+                "--release",
+                "-p",
+                "acu-adapter-rust",
+                "--manifest-path",
+                &toml,
+                "--"
+            ]
+        );
+
+        std::fs::create_dir_all(d.join("python/acu_adapter_python")).unwrap();
+        let py = run("python").unwrap().unwrap();
+        assert_eq!(parts(&py), vec!["python3", "-m", "acu_adapter_python"]);
+        let pythonpath = d.join("python").display().to_string();
+        assert_eq!(env_of(&py, "PYTHONPATH"), Some(pythonpath));
+    }
+
+    #[test]
+    fn dir_expands_to_the_adapter_folder_only_at_the_start() {
+        let d = Path::new("a").join("b");
+        assert_eq!(expand(&d, "{dir}"), d.as_os_str());
+        assert_eq!(
+            expand(&d, "{dir}/x/y.js"),
+            d.join("x").join("y.js").as_os_str()
+        );
+        assert_eq!(expand(&d, "x/{dir}"), "x/{dir}");
+        assert_eq!(expand(&d, "{dir}x"), "{dir}x");
+    }
+
+    /// Writes one manifest into a temporary `adapters` folder.
+    fn manifest_file(adapters: &Path, folder: &str, plugins: &[&str]) {
+        let m = json!({
+            "$comment": "A test manifest.",
+            "name": folder,
+            "title": folder,
+            "plugins": plugins,
+            "program": format!("acu-adapter-{folder}"),
+            "hint": "none",
+        });
+        write(
+            &adapters.join(folder).join("acu-adapter.json"),
+            &m.to_string(),
+        );
+    }
+
+    #[test]
+    fn two_manifests_that_claim_one_plugin_fail_the_build_and_name_both() {
+        let dir = folder();
+        manifest_file(dir.path(), "alpha", &["shared", "x"]);
+        manifest_file(dir.path(), "beta", &["shared"]);
+        let err = build_script::manifest_table(dir.path()).unwrap_err();
+        assert!(err.contains("adapters/alpha/acu-adapter.json"), "{err}");
+        assert!(err.contains("adapters/beta/acu-adapter.json"), "{err}");
+        assert!(err.contains("shared"), "{err}");
+        assert!(err.starts_with("cli/build.rs: "), "{err}");
+    }
+
+    #[test]
+    fn the_build_takes_this_repository_s_manifests_and_skips_other_folders() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../adapters");
+        let table = build_script::manifest_table(&here).unwrap();
+        assert_eq!(table.matches("Manifest {").count(), MANIFESTS.len());
+        let dir = folder();
+        manifest_file(dir.path(), "alpha", &["a"]);
+        std::fs::create_dir(dir.path().join("no-manifest")).unwrap();
+        let table = build_script::manifest_table(dir.path()).unwrap();
+        assert_eq!(table.matches("Manifest {").count(), 1);
+    }
+
+    #[test]
+    fn the_build_refuses_a_manifest_it_cannot_trust() {
+        let cases = [
+            (json!({"name": "other"}), "differs from its folder"),
+            (json!({"plugins": ["b", "a"]}), "sorted"),
+            (json!({"colour": "red"}), "unknown key \"colour\""),
+            (
+                json!({"dev": {"marker": "m", "command": []}}),
+                "names no program",
+            ),
+            (
+                json!({"dev": {"marker": "m", "command": ["x"], "built": "y"}}),
+                "give both or neither",
+            ),
+        ];
+        for (change, want) in cases {
+            let dir = folder();
+            manifest_file(dir.path(), "alpha", &["a"]);
+            let file = dir.path().join("alpha/acu-adapter.json");
+            let mut m: Value =
+                serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+            for (k, v) in change.as_object().unwrap() {
+                m[k] = v.clone();
+            }
+            std::fs::write(&file, m.to_string()).unwrap();
+            let err = build_script::manifest_table(dir.path()).unwrap_err();
+            assert!(err.contains(want), "{want}: {err}");
+            assert!(err.contains("adapters/alpha/acu-adapter.json"), "{err}");
+        }
     }
 
     #[test]
