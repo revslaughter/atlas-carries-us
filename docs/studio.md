@@ -38,8 +38,8 @@ acu studio --workspace ~/clones    # clone repositories into ~/clones
 1. Run the command. It prints the address with a session token, by
    default `http://127.0.0.1:4321/?token=<token>`.
 2. Open that whole address in a browser. acu exchanges the token for a
-   cookie. Then it drops the token from the address bar (see
-   [The session token](#the-session-token)).
+   session value that the page keeps. Then it drops the token from the
+   address bar (see [The session token](#the-session-token)).
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -87,66 +87,82 @@ server, for example to open a folder with `trust: true`.
    browser to the same path without the token. Other parts of the query
    stay. acu reads the value percent-decoded. When the address holds
    `token` more than once, the last one counts.
-6. The 303 sets this cookie:
-   `acu-token-<port>=<cookie value>; Path=/; HttpOnly; SameSite=Lax`.
-   - The cookie value differs from the token. acu makes it from 32 more
+6. The 303 adds a one-time code to the address as a fragment:
+   `/#acu=<code>`. A browser never sends a fragment to any server.
+   - acu makes the code from 32 random bytes, written as 64 hex digits.
+   - The code works once, and for two minutes at most. At most 16 codes
+     wait at once; a newer code pushes out the oldest.
+   - acu sets no cookie. A browser sends a cookie of `127.0.0.1` to every
+     port of it, so another local server, such as a dev server of a
+     project that you do not trust, could read a cookie and replay it
+     (issue #50).
+7. The viewer reads the code before anything else and removes the fragment
+   from the address bar. It sends the code to `POST /api/session` and gets
+   the session value back.
+   - The session value differs from the token. acu makes it from 32 more
      random bytes at each start, and writes it as 64 hex digits.
-   - The cookie carries no expiry, so it lasts for the browser session. A
-     browser that restores its session at start may keep it longer. No
-     script can read it.
-   - The name holds the port, because a browser sends a cookie of
-     `127.0.0.1` to every port. So two servers on one computer keep their
-     cookies apart.
-7. A wrong or old token in the address answers 401 with "acu: the address
+   - The viewer keeps the value in the browser's local storage under the
+     key `acu-session`. Local storage stays with one origin, and so with
+     one port: a page on another port cannot read it.
+   - Every tab of the same address shares the value. A new tab or a
+     bookmark works without the printed address, until acu restarts.
+   - A wrong, used or expired code answers 401 with "acu: the one-time code
+     is wrong, used, or older than two minutes; open the address with
+     ?token= that acu printed".
+8. A wrong or old token in the address answers 401 with "acu: the address
    holds a wrong or old token; open the address that acu printed last". No
-   cookie follows.
-8. A token in the address at a name other than the server's own, such as
+   code follows.
+9. A token in the address at a name other than the server's own, such as
    a forwarded name or a LAN name on `0.0.0.0`, gets the 303 to the
-   address without the token, and no cookie. acu does not compare the
-   token there. The API refuses that name anyway, and the map shows
-   without the token.
-9. A call to `/api/` must carry the cookie or the header
-   `Authorization: Bearer <token>`. The token itself in the cookie does not
-   count. A call without either answers 401 with "acu: the request lacks
-   the session token; open the address with ?token= that acu printed, or
-   send the header Authorization: Bearer <token>".
-10. A call to `/mcp` must carry `Authorization: Bearer <token>`. The cookie
-    does not open `/mcp`. So a page in the browser never reaches the MCP
-    tools.
-11. A call to `/mcp` without a good bearer token answers 401 with "acu: the
+   address without the token, and no code. acu does not compare the token
+   there. The API refuses that name anyway, and the map shows without the
+   token.
+10. A call to `/api/` must carry the session value in the header
+    `X-Acu-Session`, or the header `Authorization: Bearer <token>`. The
+    token itself in `X-Acu-Session` does not count, and a cookie counts for
+    nothing. A call without either answers 401 with "acu: the request
+    lacks the session token; open the address with ?token= that acu
+    printed, or send the header Authorization: Bearer <token>".
+    `POST /api/session` alone needs neither; it takes the code instead.
+11. A call to `/mcp` must carry `Authorization: Bearer <token>`. The
+    session value does not open `/mcp`. So a page in the browser never
+    reaches the MCP tools.
+12. A call to `/mcp` without a good bearer token answers 401 with "acu: the
     MCP request lacks the session token; send the header Authorization:
     Bearer <token> with the token that acu printed".
     - The answer carries `WWW-Authenticate: Bearer realm="acu"`.
     - A sent but wrong token adds `, error="invalid_token"`.
     - The header names no sign-in server. A client that looks for one
       under `/.well-known/oauth-*` gets 404.
-12. acu compares the token and the cookie value in a time that does not
-    depend on where they differ.
-13. The viewer's page carries the API mark
-    (`<meta name="acu-api" content="1" />`) only when the request names the
-    server's own `Host` and carries the cookie or the token. A page without
-    the mark never calls the API, so the browser logs no refused request.
-14. In `acu studio`, `/data/atlas.json` needs the cookie too, because it
-    holds the open project. Without it, the studio page shows "acu refused
-    the map data: this page lacks the session token, or holds an old one.
-    Open the address that acu printed last, with its ?token= part. If this
-    message stays, let the browser keep cookies for this address."
-15. `acu serve` keeps its pages and `/data/atlas.json` open without a
-    token, so that it can share a map. With writes on, a page at the
-    server's own `Host` without the cookie carries a second mark,
-    `<meta name="acu-api" content="token" />`. Its viewer calls no API.
-    In place of the Edit button, it shows "Editor off: this page lacks the
-    session token. Open the address that acu printed. If this note stays,
-    let the browser keep cookies for this address." `acu serve` with
-    writes off shows no note, because it has no editor.
-16. After acu restarts, the old cookie no longer counts. A call from an
-    open editor then answers 401, and the editor shows "acu: the session
-    ended, because acu restarted or the browser dropped the cookie. Keep
-    this tab open: open the address that acu printed in a new tab, then
-    come back here and try again." The editor keeps the text that you have
-    not saved. The new tab sets the new cookie under the same name, so the
-    old tab sends it too. The revision check of a save still applies.
-17. On a forwarded name (see `--allow-host` below), the map and its data
+13. acu compares the token, the session value and each code in a time that
+    does not depend on where they differ.
+14. A page request carries no session value, so the viewer's page carries
+    an API mark whenever it names the server's own `Host`:
+    `<meta name="acu-api" content="1" />` in `acu studio` and in
+    `acu serve` with writes on, and `<meta name="acu-api" content="read" />`
+    in `acu serve` with writes off. A page without the mark, and a page
+    without a stored session value, never call the API, so the browser
+    logs no refused request.
+15. In `acu studio`, `/data/atlas.json` needs the session value too,
+    because it holds the open project. Without it, the studio page shows
+    "acu refused the map data: this page lacks the session token, or holds
+    an old one. Open the address that acu printed last, with its ?token=
+    part. If this message stays, let the browser keep site data for this
+    address."
+16. `acu serve` keeps its pages and `/data/atlas.json` open without a
+    token, so that it can share a map. With writes on, a page without a
+    good session value shows, in place of the Edit button, "Editor off:
+    this page lacks the session token. Open the address that acu printed.
+    If this note stays, let the browser keep site data for this address."
+    `acu serve` with writes off shows no note, because it has no editor.
+17. After acu restarts, the stored session value no longer counts. A call
+    from an open editor then answers 401, and the editor shows "acu: the
+    session ended, because acu restarted or the browser cleared this site's
+    data. Keep this tab open: open the address that acu printed in a new
+    tab, then come back here and try again." The editor keeps the text that
+    you have not saved. The new tab stores the new value, and the old tab
+    reads it at its next call. The revision check of a save still applies.
+18. On a forwarded name (see `--allow-host` below), the map and its data
     show, but the editor does not. For the editor, forward the same port to
     the same name, such as `ssh -L 4321:127.0.0.1:4321 host`, and open the
     printed address.
@@ -220,7 +236,7 @@ Give that value instead.
 7. `acu studio` takes no `--allow-host`.
 
 A forward may rewrite the printed address to its own name. acu then drops
-`?token=` from the address with a 303 and sets no cookie, and the map
+`?token=` from the address with a 303 and gives no code, and the map
 shows. The editor needs the server's own address.
 
 ## Set up a project
@@ -463,12 +479,14 @@ In a list save, acu keeps comments by these rules:
 ## The API
 
 The editor talks to acu through a JSON API under `/api/`. The tests and other
-local tools may use it too. Each call needs the session token, in the
-cookie or as `Authorization: Bearer <token>` (see
-[The session token](#the-session-token)).
+local tools may use it too. Each call needs the session value in
+`X-Acu-Session`, or the token as `Authorization: Bearer <token>` (see
+[The session token](#the-session-token)). `POST /api/session` alone takes a
+one-time code instead.
 
 | Call | Body | Answer |
 | --- | --- | --- |
+| `POST /api/session` | `code` | Trades the one-time code from the fragment `#acu=<code>` for the session value: `{ "session": "<value>" }`. A code works once, and for two minutes. Needs no session value, but meets every other guard. |
 | `GET /api/state` | none | The mode (`serve` or `studio`), whether a map shows, whether writes work and why not, the open project, the last job, and the picker's root and workspace. |
 | `GET /api/config` | none | The file's `revision` and `path`; `writable` and `why`; `project`, `regions`, `layout` and `tour` as written; `resolved.tour` and `resolved.regions` as acu resolved them; every unit with its path and region; the map's warnings. |
 | `GET /api/job` | none | The last job: `id`, `kind` (`extract`, `open` or `clone`), `state` (`running`, `done` or `failed`), `log`, `error`, and the `path` that the job opened or cloned. |
@@ -489,7 +507,7 @@ the text names the next step.
 | --- | --- |
 | 200 | Done. |
 | 202 | A job started; read `GET /api/job` for its progress. |
-| 303 | A page address with a good `?token=`: the answer sets the cookie and sends the browser to the address without the token. Pages only, never the API. |
+| 303 | A page address with a good `?token=`: the answer sends the browser to the address without the token, with a one-time code in the fragment. Pages only, never the API. |
 | 400 | The body lacks a field or holds the wrong shape; or a token exchange cannot build its redirect. |
 | 401 | The call lacks the session token, or carries a wrong one; or a page address holds a wrong or old `?token=`. |
 | 403 | The `Host` or another guard refused the request (two `Host` headers count as none); writes stay off; the folder lies outside the root and the workspace; acu cannot read the folder; the `atlas.yaml` forms a symbolic link; the clone target passes through a link; or a setup call came to `acu serve`. |
@@ -528,11 +546,12 @@ from another site gets 403 too.
      and the data answer any name. The API keeps the rule.
 2. **Origin.** A request that sends `Origin` must name one of those hosts.
    Another `Origin` gets 403.
-3. **Token.** Every API call needs the cookie or
-   `Authorization: Bearer <token>`. In `acu studio`, the map's data needs
-   the cookie or the token too. Every call to `/mcp` needs
-   `Authorization: Bearer <token>`. The cookie does not count there. A call
-   without a good token gets 401. See
+3. **Token.** Every API call needs the session value in `X-Acu-Session`
+   or `Authorization: Bearer <token>`; `POST /api/session` takes a one-time
+   code instead. In `acu studio`, the map's data needs the session value or
+   the token too. Every call to `/mcp` needs
+   `Authorization: Bearer <token>`. The session value does not count there.
+   A call without a good token gets 401. See
    [The session token](#the-session-token).
 4. **Changing calls.** Every POST needs all of these:
    - the header `X-Acu-Studio: 1`;
@@ -618,36 +637,41 @@ the sources for each guard.
    for an `https://` `Origin`.
 2. After the token exchange, acu answers with a redirect that drops the
    token from the address. Jupyter does not redirect.
-3. The cookie holds a random value of its own, not the token. The cookie
-   opens `/api/` and the studio's data only. `/mcp` takes only the bearer
-   token. So a server that reads the cookie cannot call the MCP tools.
-4. The cookie takes `SameSite=Lax`, not `Strict`. A first visit can come
-   from a link in a web terminal or a chat page, which counts as another
-   site. With `Strict`, the browser could then leave the cookie out of the
-   request after the 303. With `Lax`, a write from another site still
-   meets the `Origin`, Fetch Metadata and `X-Acu-Studio` guards.
-5. `Lax` has a cost. A link on another site sends the cookie with a
-   top-level GET, such as a link to `/api/config`. The answer goes to the
-   person's own tab, and the other site cannot read it. So every GET call
-   of the API must change nothing. Today `state`, `config` and `job` only
-   read. A new call that changes something must take POST.
+3. The session value differs from the token. It opens `/api/` and the
+   studio's data only. `/mcp` takes only the bearer token. So a script
+   that reads the session value cannot call the MCP tools.
+4. acu sets no cookie (issue #50). A browser sends a cookie of
+   `127.0.0.1` to every port of it (RFC 6265, section 8.5), and `SameSite`
+   does not help, because every port of one host counts as the same site.
+   So a hostile server on another local port could read a cookie and call
+   `/api/`. The fragment and local storage stay with one origin, and so
+   with one port.
+5. The redirect carries a one-time code, not the session value. The
+   browser's history may keep the address with the code, but the viewer
+   trades the code at once, and an unused code expires after two minutes.
+6. The viewer keeps the value in local storage, not in session storage.
+   So every tab of one address shares it, and a new tab needs no new
+   address. The value stays on the disk after the browser closes, but it
+   opens nothing after acu stops: acu makes a new value at each start.
+7. A link on another site carries no session value, so a top-level GET
+   from it, such as a link to `/api/config`, gets 401. Every GET call of
+   the API still changes nothing: `state`, `config` and `job` only read. A
+   new call that changes something must take POST.
 
 ## Limits
 
 1. One job runs at a time. acu refuses a second job with status 409; start
    it again after the first ends.
-2. The session token and the cookie keep out a caller that lacks them.
-   Some callers can still learn one of them:
-   - A browser sends a cookie of `127.0.0.1` to every port, not only to
-     acu's (RFC 6265, section 8.5). A hostile server on another local port
-     learns the cookie value when your browser visits that port. The
-     `SameSite` attribute does not help, because every port of one host
-     counts as the same site. With the cookie, such a server can call
-     `/api/`, though not `/mcp`, which takes only the token. In
-     `acu studio`, `/api/` can clone a repository, open it with
+2. The session token and the session value keep out a caller that lacks
+   them. Some callers can still learn one of them:
+   - A script that runs in the viewer's own page can read local storage. A
+     flaw that lets a map's text run script there (cross-site scripting)
+     would give it the session value, and so `/api/`, though not `/mcp`.
+     In `acu studio`, `/api/` can clone a repository, open it with
      `trust: true` and extract it. Extraction runs the project's build
-     tools, so such a server can run code as you. Issue #50 proposes to
-     keep the credential in storage that the browser keeps apart by port.
+     tools, so such a flaw would let a map run code as you.
+   - Another program that reads your browser's profile on the disk can
+     read the session value while acu runs.
    - acu prints the token on standard error. Any process that can read
      that output learns it. The token also stays in your shell history if
      you type it into a command.
@@ -661,9 +685,9 @@ the sources for each guard.
 
    So run the studio on a computer that you alone use. Visit no untrusted
    local server while it runs. Open `http://127.0.0.1:<port>/`, as acu
-   prints it, not `localhost`. A cookie belongs to one host name. So the
-   cookie that `127.0.0.1` set does not go to `localhost`, and a page at
-   `localhost` lacks it. And `localhost` may lead to another process that
+   prints it, not `localhost`. Local storage belongs to one origin. So the
+   value that a page at `127.0.0.1` stored does not reach a page at
+   `localhost`. And `localhost` may lead to another process that
    listens on `[::1]`.
 3. A local user who owns a folder under the root can still swap that
    folder for a symbolic link in one short window: after acu's last check

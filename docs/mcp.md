@@ -249,7 +249,7 @@ A client that connects over HTTP takes the address of a running
    ```
 
 2. Give the client the header `Authorization: Bearer <token>`. `/mcp`
-   takes only this header. The viewer's cookie does not open it.
+   takes only this header. The viewer's session value does not open it.
 3. A call without the header, or with a wrong token, gets status 401. The
    error reads "acu: the MCP request lacks the session token; send the
    header Authorization: Bearer <token> with the token that acu printed".
@@ -452,7 +452,7 @@ keeps no other guide files yet, so the write tools change that one file.
    `--allow-host` changes nothing here: a forwarded name reaches the map's
    pages, never `/mcp`.
 6. Every HTTP call needs the session token as `Authorization: Bearer
-   <token>`. The viewer's cookie does not count. acu checks the `Host`,
+   <token>`. The viewer's session value does not count. acu checks the `Host`,
    the `Origin` and then the token, in the API's order, before the MCP
    library reads the request. So another process or user on the computer
    cannot call the tools without the token.

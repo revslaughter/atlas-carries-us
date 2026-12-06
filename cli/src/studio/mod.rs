@@ -6,7 +6,8 @@
 //! docs/studio.md describes each call.
 //!
 //! The API answers only requests for a loopback address that carry the
-//! session token (see [`crate::secret`]). A request that changes something
+//! session value or the token (see [`crate::secret`]). `POST /api/session`
+//! alone takes a one-time code in their place. A request that changes something
 //! must also carry the header `X-Acu-Studio: 1` and a JSON body, so a web
 //! page on another site cannot send one.
 
@@ -22,7 +23,7 @@ use axum::http::{header, HeaderMap, Method, StatusCode};
 use serde_json::{json, Value};
 
 use crate::mcp::Live;
-use crate::secret::Secret;
+use crate::secret::{Codes, Secret};
 
 /// The header that every changing request carries. A browser sends a
 /// custom header across sites only after a preflight, which acu never
@@ -106,6 +107,8 @@ pub struct Studio {
     child: Mutex<Option<u32>>,
     /// The session token that every API and MCP call must carry.
     pub secret: Secret,
+    /// The one-time codes that a page trades for the session value.
+    pub codes: Codes,
     /// The forwarded `Host` values, each `name:port`, that `acu serve`
     /// admits for pages and data on a loopback address.
     allow_hosts: Vec<String>,
@@ -142,6 +145,7 @@ impl Studio {
             job: Mutex::new(None),
             child: Mutex::new(None),
             secret,
+            codes: Codes::default(),
             allow_hosts: Vec::new(),
         }
     }
@@ -246,10 +250,10 @@ impl Studio {
         Err(fail(StatusCode::FORBIDDEN, hint))
     }
 
-    /// Checks that a request carries the session token, in the cookie or
-    /// as a bearer token.
+    /// Checks that a request carries the session value in its header, or
+    /// the token as a bearer token.
     pub fn check_token(&self, headers: &HeaderMap) -> Result<(), Reply> {
-        if self.secret.admits(headers, self.addr().port()) {
+        if self.secret.admits(headers) {
             return Ok(());
         }
         Err(fail(
@@ -293,12 +297,33 @@ impl Studio {
     /// Checks that a request may reach the API: its `Host` names this
     /// server, its `Origin` (when sent) names this server, it carries the
     /// session token, and a changing request carries the guard header and
-    /// a JSON body.
+    /// a JSON body. The server itself calls [`Studio::admit_call`].
+    #[cfg(test)]
     pub fn admit(&self, method: &Method, headers: &HeaderMap) -> Result<(), Reply> {
+        self.guard(method, headers, true)
+    }
+
+    /// Checks that a request may reach the API call `call`, as
+    /// [`Studio::admit`] does. `POST /api/session` needs no session token,
+    /// because it trades a one-time code for one; the other checks stay.
+    pub fn admit_call(
+        &self,
+        method: &Method,
+        call: &str,
+        headers: &HeaderMap,
+    ) -> Result<(), Reply> {
+        self.guard(method, headers, call != "session")
+    }
+
+    /// Runs the checks of [`Studio::admit`]; `token` says whether the
+    /// request must carry the session token.
+    fn guard(&self, method: &Method, headers: &HeaderMap, token: bool) -> Result<(), Reply> {
         self.check_host(headers)?;
         self.check_origin(headers)?;
         // After Origin, so a request that names another site meets 403.
-        self.check_token(headers)?;
+        if token {
+            self.check_token(headers)?;
+        }
         if method != Method::GET && method != Method::HEAD {
             // Fetch Metadata: a browser marks a request from another site.
             let site = headers
@@ -582,14 +607,14 @@ pub async fn handle(
     headers: &HeaderMap,
     bytes: &[u8],
 ) -> Reply {
-    if let Err(r) = studio.admit(&method, headers) {
+    if let Err(r) = studio.admit_call(&method, path, headers) {
         return r;
     }
     let get = method == Method::GET;
     let known = match path {
         "state" | "config" | "job" => get,
-        "tour" | "regions" | "project" | "match" | "extract" | "folders" | "propose" | "open"
-        | "clone" => method == Method::POST,
+        "session" | "tour" | "regions" | "project" | "match" | "extract" | "folders"
+        | "propose" | "open" | "clone" => method == Method::POST,
         _ => false,
     };
     if !known {
@@ -617,6 +642,7 @@ pub async fn handle(
     };
     let s = studio.clone();
     match path {
+        "session" => session(&s, &args),
         "tour" => blocking(move || edit::save_tour(&s, &args)).await,
         "regions" => blocking(move || edit::save_regions(&s, &args)).await,
         "project" => blocking(move || edit::save_project(&s, &args)).await,
@@ -633,6 +659,23 @@ pub async fn handle(
     }
 }
 
+/// Trades a one-time code from the redirect's fragment for the session
+/// value: `{"code": "<code>"}` gives `{"session": "<value>"}`. A code works
+/// once, and only for [`crate::secret::CODE_TTL`].
+fn session(studio: &Studio, args: &serde_json::Map<String, Value>) -> Reply {
+    let code = args.get("code").and_then(Value::as_str).unwrap_or("");
+    if !code.is_empty() && studio.codes.redeem(code) {
+        return (
+            StatusCode::OK,
+            json!({ "session": studio.secret.session() }),
+        );
+    }
+    fail(
+        StatusCode::UNAUTHORIZED,
+        "the one-time code is wrong, used, or older than two minutes; open the address with ?token= that acu printed",
+    )
+}
+
 /// Runs a call that reads files or checks a map on a thread that may
 /// block.
 async fn blocking(f: impl FnOnce() -> Reply + Send + 'static) -> Reply {
@@ -647,11 +690,12 @@ async fn blocking(f: impl FnOnce() -> Reply + Send + 'static) -> Reply {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use crate::secret::SESSION_HEADER;
     use axum::http::HeaderValue;
 
     /// The session token of every test studio.
     pub fn secret() -> Secret {
-        Secret::fixed(crate::secret::tests::TEST, crate::secret::tests::COOKIE)
+        Secret::fixed(crate::secret::tests::TEST, crate::secret::tests::SESSION)
     }
 
     /// Makes a studio over a slot, for the address 127.0.0.1:4321.
@@ -666,14 +710,14 @@ pub mod tests {
         ))
     }
 
-    /// Headers of a request from the studio's own page, with its cookie.
+    /// Headers of a request from the studio's own page, with its session
+    /// value.
     pub fn own(post: bool) -> HeaderMap {
         let mut h = HeaderMap::new();
         h.insert(header::HOST, HeaderValue::from_static("127.0.0.1:4321"));
         h.insert(
-            header::COOKIE,
-            HeaderValue::from_str(&format!("acu-token-4321={}", crate::secret::tests::COOKIE))
-                .unwrap(),
+            SESSION_HEADER,
+            HeaderValue::from_static(crate::secret::tests::SESSION),
         );
         h.insert(
             header::ORIGIN,
@@ -771,7 +815,7 @@ pub mod tests {
     fn the_api_needs_the_session_token() {
         let s = studio(Live::empty(), Mode::Serve);
         let mut h = own(true);
-        h.remove(header::COOKIE);
+        h.remove(SESSION_HEADER);
         let (code, v) = s.admit(&Method::GET, &h).unwrap_err();
         assert_eq!(code, StatusCode::UNAUTHORIZED);
         assert!(v["error"].as_str().unwrap().contains("?token="));
@@ -780,8 +824,18 @@ pub mod tests {
             StatusCode::UNAUTHORIZED
         );
         h.insert(
+            SESSION_HEADER,
+            HeaderValue::from_static(crate::secret::tests::TEST),
+        );
+        assert_eq!(
+            s.admit(&Method::GET, &h).unwrap_err().0,
+            StatusCode::UNAUTHORIZED
+        );
+        // The old cookie opens nothing any more (issue #50).
+        h.remove(SESSION_HEADER);
+        h.insert(
             header::COOKIE,
-            HeaderValue::from_str(&format!("acu-token-4321={}", crate::secret::tests::TEST))
+            HeaderValue::from_str(&format!("acu-token-4321={}", crate::secret::tests::SESSION))
                 .unwrap(),
         );
         assert_eq!(
@@ -809,6 +863,49 @@ pub mod tests {
             s.admit(&Method::GET, &h).unwrap_err().0,
             StatusCode::FORBIDDEN
         );
+    }
+
+    #[tokio::test]
+    async fn a_code_trades_once_for_the_session_value_without_the_token() {
+        let s = studio(Live::empty(), Mode::Studio);
+        let code = s.codes.issue().unwrap();
+        let mut h = own(true);
+        h.remove(SESSION_HEADER);
+        // Other calls still need the token.
+        assert_eq!(
+            s.admit_call(&Method::POST, "tour", &h).unwrap_err().0,
+            StatusCode::UNAUTHORIZED
+        );
+        let body = serde_json::to_vec(&json!({ "code": code })).unwrap();
+        let (st, v) = handle(s.clone(), Method::POST, "session", &h, &body).await;
+        assert_eq!(st, StatusCode::OK, "{v}");
+        assert_eq!(v["session"], crate::secret::tests::SESSION);
+        // A second trade with the same code fails, as does no code.
+        let (st, v) = handle(s.clone(), Method::POST, "session", &h, &body).await;
+        assert_eq!(st, StatusCode::UNAUTHORIZED);
+        assert!(v["error"].as_str().unwrap().starts_with("acu: "));
+        let (st, _) = handle(s.clone(), Method::POST, "session", &h, b"{}").await;
+        assert_eq!(st, StatusCode::UNAUTHORIZED);
+        // The trade keeps the other guards: a foreign Origin meets 403,
+        // and a GET finds no such call.
+        let code = s.codes.issue().unwrap();
+        let body = serde_json::to_vec(&json!({ "code": code })).unwrap();
+        let mut foreign = h.clone();
+        foreign.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://127.0.0.1:3000"),
+        );
+        let (st, _) = handle(s.clone(), Method::POST, "session", &foreign, &body).await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        let mut no_guard = h.clone();
+        no_guard.remove(GUARD_HEADER);
+        let (st, _) = handle(s.clone(), Method::POST, "session", &no_guard, &body).await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        let (st, _) = handle(s.clone(), Method::GET, "session", &h, &[]).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        // The refused tries left the code unused.
+        let (st, _) = handle(s, Method::POST, "session", &h, &body).await;
+        assert_eq!(st, StatusCode::OK);
     }
 
     #[test]

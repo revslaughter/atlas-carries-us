@@ -54,7 +54,7 @@ function raw(method, path, headers = {}, body = "") {
 
 /** The session token from the address that acu printed; set at start. */
 let token = "";
-/** The headers of a call from the studio's own page, with its cookie; set at start. */
+/** The headers of a call from the studio's own page, with its session value; set at start. */
 let own = {};
 
 const child = spawn(acu, ["studio", "--addr", `127.0.0.1:${port}`, "--root", code, "--workspace", join(work, "ws")], {
@@ -75,47 +75,52 @@ async function main() {
   check(token !== "", "acu prints the address with a 64-digit token", serverLog);
   check(lines?.[2] === token, "acu prints the header for MCP clients", serverLog);
 
-  // The session token: the exchange first, for the cookie's value.
+  // The session token: the exchange first, for a one-time code, then the
+  // trade of the code for the session value. acu sets no cookie (#50).
   const host = { Host: `127.0.0.1:${port}` };
   const wrongExchange = await raw("GET", "/?token=nope", host);
   check(
-    wrongExchange.status === 401 && !wrongExchange.headers["set-cookie"],
-    "a wrong token in the address gets no cookie",
+    wrongExchange.status === 401 && !wrongExchange.headers.location && !wrongExchange.headers["set-cookie"],
+    "a wrong token in the address gets no code",
     wrongExchange.status,
   );
   const exchange = await raw("GET", `/?token=${token}`, host);
-  const setCookie = String(exchange.headers["set-cookie"] ?? "");
-  const cookie = setCookie.split(";")[0];
-  const cookieValue = cookie.split("=")[1] ?? "";
+  const codeMatch = /^\/#acu=([0-9a-f]{64})$/.exec(exchange.headers.location ?? "");
   check(
-    exchange.status === 303 &&
-      exchange.headers.location === "/" &&
-      new RegExp(`^acu-token-${port}=[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Lax$`).test(setCookie),
-    "the token in the address becomes a cookie",
+    exchange.status === 303 && !!codeMatch && !exchange.headers["set-cookie"],
+    "the token in the address becomes a one-time code in the fragment, and no cookie",
     JSON.stringify(exchange.headers),
   );
-  check(cookieValue !== token, "the cookie holds its own value, not the token", setCookie);
-  own = {
+  const trade = {
     Host: `127.0.0.1:${port}`,
     Origin: `http://127.0.0.1:${port}`,
-    Cookie: cookie,
     "Content-Type": "application/json",
     "X-Acu-Studio": "1",
   };
+  const codeBody = JSON.stringify({ code: codeMatch?.[1] ?? "" });
+  const otherPortTrade = await raw("POST", "/api/session", { ...trade, Origin: "http://127.0.0.1:3000" }, codeBody);
+  check(otherPortTrade.status === 403, "a page on another local port cannot trade a code", otherPortTrade.status);
+  const traded = await raw("POST", "/api/session", trade, codeBody);
+  const session = traded.status === 200 ? JSON.parse(traded.body).session : "";
+  check(/^[0-9a-f]{64}$/.test(session), "the code trades for a session value", traded.body);
+  check(session !== token, "the session value differs from the token");
+  const again = await raw("POST", "/api/session", trade, codeBody);
+  check(again.status === 401, "a code trades only once", again.status);
+  own = { ...trade, "X-Acu-Session": session };
   const noToken = await raw("GET", "/api/state", host);
   check(
     noToken.status === 401 && /token/.test(JSON.parse(noToken.body).error),
     "a call without the token is refused",
     noToken.body,
   );
-  const noTokenPost = await raw("POST", "/api/folders", { ...own, Cookie: "" }, "{}");
+  const noTokenPost = await raw("POST", "/api/folders", { ...own, "X-Acu-Session": "" }, "{}");
   check(noTokenPost.status === 401, "a changing call without the token is refused", noTokenPost.status);
-  const tokenCookie = await raw("GET", "/api/state", { ...host, Cookie: `acu-token-${port}=${token}` });
-  check(tokenCookie.status === 401, "the token itself in the cookie is refused", tokenCookie.status);
-  const otherPort = await raw("GET", "/api/state", { ...host, Cookie: `acu-token-${port + 1}=${cookieValue}` });
-  check(otherPort.status === 401, "the cookie of another port is refused", otherPort.status);
-  const withCookie = await raw("GET", "/api/state", { ...host, Cookie: cookie });
-  check(withCookie.status === 200, "the cookie reaches the API", withCookie.status);
+  const tokenAsSession = await raw("GET", "/api/state", { ...host, "X-Acu-Session": token });
+  check(tokenAsSession.status === 401, "the token itself in the session header is refused", tokenAsSession.status);
+  const oldCookie = await raw("GET", "/api/state", { ...host, Cookie: `acu-token-${port}=${session}` });
+  check(oldCookie.status === 401, "a cookie opens nothing, whatever it holds", oldCookie.status);
+  const withSession = await raw("GET", "/api/state", { ...host, "X-Acu-Session": session });
+  check(withSession.status === 200, "the session value reaches the API", withSession.status);
   const bearer = await raw("GET", "/api/state", { ...host, Authorization: `Bearer ${token}` });
   check(bearer.status === 200, "a bearer token reaches the API", bearer.status);
   const noTokenData = await raw("GET", "/data/atlas.json", host);
@@ -128,8 +133,8 @@ async function main() {
     "MCP names the bearer scheme",
     noTokenMcp.headers["www-authenticate"],
   );
-  const cookieMcp = await raw("POST", "/mcp", { ...mcpHeaders, Cookie: cookie }, "{}");
-  check(cookieMcp.status === 401, "the cookie alone does not open MCP", cookieMcp.status);
+  const sessionMcp = await raw("POST", "/mcp", { ...mcpHeaders, "X-Acu-Session": session }, "{}");
+  check(sessionMcp.status === 401, "the session value alone does not open MCP", sessionMcp.status);
   const foreignMcp = await raw("POST", "/mcp", { ...mcpHeaders, Origin: "http://evil.example" }, "{}");
   check(
     foreignMcp.status === 403 && !foreignMcp.headers["www-authenticate"],
@@ -165,7 +170,9 @@ async function main() {
 
   const browser = await chromium.launch();
   const errors = [];
-  const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, colorScheme: "dark" });
+  // One context, so that a second tab shares the page's local storage.
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "dark" });
+  const page = await context.newPage();
   page.on("pageerror", e => errors.push("page error: " + e.message));
   // The stale save below answers 409 on purpose; the browser logs that one.
   page.on(
@@ -174,7 +181,8 @@ async function main() {
   );
 
   // Without the token, the page calls no API and says what to do. The one
-  // refused request: the data, with 401.
+  // refused request: the data, with 401. The page still carries the API
+  // mark, since a page request never carries the session value.
   const firstVisit = [];
   const onAnswer = r => firstVisit.push(`${r.status()} ${new URL(r.url()).pathname}`);
   page.on("response", onAnswer);
@@ -189,7 +197,11 @@ async function main() {
     "without the token, only the data answers 401",
     firstVisit.join("\n"),
   );
-  check((await page.locator('meta[name="acu-api"]').count()) === 0, "without the token, the page lacks the API mark");
+  check((await page.getAttribute('meta[name="acu-api"]', "content")) === "1", "the studio's page carries the API mark");
+  check(
+    (await page.evaluate(() => localStorage.getItem("acu-session"))) === null,
+    "without the token, no session waits",
+  );
   check(await page.isHidden("#setup"), "without the token, the setup screen stays shut");
   // The browser logged the data's 401 (awaited above); drop that one line,
   // keep any other.
@@ -198,8 +210,17 @@ async function main() {
 
   // Set up the project from the printed address.
   await page.goto(`${base}?token=${token}`);
-  check(page.url() === base, "the redirect drops the token from the address bar", page.url());
+  check(page.url() === base, "the redirect and the trade drop the token and the code from the address bar", page.url());
   await page.waitForSelector("#setup:not([hidden]) .su-folder");
+  const stored = await page.evaluate(() => localStorage.getItem("acu-session"));
+  check(/^[0-9a-f]{64}$/.test(stored ?? "") && stored !== token, "the page keeps the session value", stored);
+  const cookies = await context.cookies();
+  check(cookies.length === 0, "the browser holds no cookie of acu", JSON.stringify(cookies));
+  // A second tab of the same address needs no new token.
+  const tab = await context.newPage();
+  await tab.goto(base);
+  await tab.waitForSelector("#setup:not([hidden]) .su-folder");
+  await tab.close();
   await page.screenshot({ path: join(work, "shot-setup.png") });
   await page.click(".su-folder:has-text('lending')");
   await page.click("[data-act='choose']");
