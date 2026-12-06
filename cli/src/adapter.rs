@@ -123,13 +123,25 @@ fn device_name(name: &str) -> bool {
         .any(|p| upper.strip_prefix(p).is_some_and(digit))
 }
 
+/// Picks the program that runs an adapter (see [`program_for`]) and sets
+/// its environment. The Go adapter always gets `GOTOOLCHAIN=local`: else a
+/// `toolchain` line in the project's go.mod makes `go` download another
+/// toolchain and run it, and the project chooses that toolchain.
+pub fn command_for(lang: &Language) -> Result<Command> {
+    let mut c = program_for(lang)?;
+    if lang.adapter == "go" {
+        c.env("GOTOOLCHAIN", "local");
+    }
+    Ok(c)
+}
+
 /// Picks the program that runs an adapter, in this order: the config's
 /// `command`, the ACU_ADAPTER_<NAME> variable, acu-adapter-<name> on PATH,
 /// acu-adapter-<name> beside acu itself, and, inside this repository, the
 /// adapter's source. Beside acu, acu-adapter-<name> can be a program or a
 /// folder that holds a Node package; acu runs a package with `node` and the
 /// entry point that the package names (see [`beside_acu`]).
-pub fn command_for(lang: &Language) -> Result<Command> {
+fn program_for(lang: &Language) -> Result<Command> {
     if let Some(cmd) = &lang.command {
         if cmd.is_empty() {
             bail!(
@@ -454,6 +466,33 @@ mod tests {
             .chain(c.get_args())
             .map(|s| s.to_string_lossy().into_owned())
             .collect()
+    }
+
+    /// Reads one language entry from JSON.
+    fn language(v: Value) -> Language {
+        serde_json::from_value(v).expect("read a language entry")
+    }
+
+    /// Returns the value that a command sets for one variable, if any.
+    fn env_of(c: &Command, name: &str) -> Option<String> {
+        c.get_envs()
+            .find(|(k, _)| *k == name)
+            .and_then(|(_, v)| v)
+            .map(|v| v.to_string_lossy().into_owned())
+    }
+
+    #[test]
+    fn the_go_adapter_always_runs_with_the_local_toolchain() {
+        let given = language(json!({"adapter": "go", "command": ["my-go-adapter", "-v"]}));
+        let c = command_for(&given).unwrap();
+        assert_eq!(parts(&c), vec!["my-go-adapter", "-v"]);
+        assert_eq!(env_of(&c, "GOTOOLCHAIN").as_deref(), Some("local"));
+        // The source in this repository runs with `go run`, which reads
+        // the same variable.
+        let found = command_for(&language(json!({"adapter": "go"}))).unwrap();
+        assert_eq!(env_of(&found, "GOTOOLCHAIN").as_deref(), Some("local"));
+        let other = language(json!({"adapter": "python", "command": ["py-adapter"]}));
+        assert_eq!(env_of(&command_for(&other).unwrap(), "GOTOOLCHAIN"), None);
     }
 
     #[test]

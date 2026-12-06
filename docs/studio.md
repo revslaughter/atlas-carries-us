@@ -322,6 +322,12 @@ through cgo. So the studio asks you to confirm that you trust the code before
 the first extraction of a picked folder. Open only code that you would also
 build.
 
+acu always runs the Go adapter with `GOTOOLCHAIN=local`, in the studio and in
+every other command. A `toolchain` line in the project's `go.mod` then
+downloads nothing: `go` uses the toolchain that you installed. A project that
+needs a newer Go fails with a message from `go`; install that version, then
+extract again.
+
 1. Confirm that you trust the code.
 2. Choose **Write and extract** (or **Open and extract** for an existing
    `atlas.yaml`). The studio writes the new `atlas.yaml`, runs each adapter,
@@ -621,7 +627,12 @@ acu runs the clone in these steps:
 5. It runs git in a process group of its own, for at most 10 minutes. After
    that time, acu stops the group. It removes the folder, with the host and
    owner folders that stay empty.
-6. Git writes into a hidden staging folder (`.<name>.acu-partial`). The
+6. It measures the clone's folder, `.git` included, each second and once
+   more when git ends. When the folder holds more than 1 GiB, acu stops the
+   group and removes the folder in the same way. The message names the cap.
+   It counts each file under the folder and follows no symbolic link. A
+   larger repository needs a clone by hand into a folder under `--root`.
+7. Git writes into a hidden staging folder (`.<name>.acu-partial`). The
    folder takes the final name only after git succeeds. So a clone that
    Ctrl-C stopped halfway never opens later as a good one. Ctrl-C stops a
    running clone's group.
@@ -717,9 +728,9 @@ the sources for each guard.
      Then the later write replaces the file, and the earlier change gets
      lost.
 9. Some guards from the research note do not exist yet:
-   `Content-Security-Policy: default-src 'self'`, a random default port, a
-   size cap on a clone, a restricted mode for untrusted code, and
-   `GOTOOLCHAIN=local` for the Go adapter. Issue #44 tracks them.
+   `Content-Security-Policy: default-src 'self'`, a random default port,
+   and a restricted mode for untrusted code. Issue #44 tracks the
+   restricted mode.
 10. On Windows, a save writes a new file and renames it over `atlas.yaml`.
     Another hard link to the old file keeps the old text.
 

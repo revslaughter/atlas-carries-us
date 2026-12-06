@@ -599,6 +599,64 @@ pub fn clone_target(url: &str) -> Result<CloneTarget, String> {
 /// How long a clone may take before acu stops it.
 const CLONE_LIMIT: std::time::Duration = std::time::Duration::from_secs(600);
 
+/// The most bytes that a clone may hold on disk, its `.git` folder
+/// included, before acu stops it: 1 GiB.
+const CLONE_MAX_BYTES: u64 = 1 << 30;
+
+/// How often acu measures a running clone against [`CLONE_MAX_BYTES`].
+const SIZE_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Writes a number of bytes for a message, in whole MiB or GiB.
+fn bytes_text(n: u64) -> String {
+    if n >= 1 << 30 && n.is_multiple_of(1 << 30) {
+        format!("{} GiB", n >> 30)
+    } else {
+        format!("{} MiB", n.div_ceil(1 << 20))
+    }
+}
+
+/// Adds up the sizes of the files under a folder, without following a
+/// link, and stops counting once the sum passes `cap`. A folder that it
+/// cannot read counts as empty.
+fn folder_size(dir: &Path, cap: u64) -> u64 {
+    let mut total = 0u64;
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            // A directory entry's metadata describes a link itself, not
+            // what it points at.
+            let Ok(m) = e.metadata() else {
+                continue;
+            };
+            if m.is_dir() {
+                todo.push(e.path());
+            } else {
+                total = total.saturating_add(m.len());
+                if total > cap {
+                    return total;
+                }
+            }
+        }
+    }
+    total
+}
+
+/// How a child that [`wait_limited`] watched ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ended {
+    /// The child succeeded.
+    Done,
+    /// The child failed, or acu could not watch it.
+    Failed,
+    /// The child ran past the time limit, so acu stopped it.
+    TooLong,
+    /// The watched folder grew past the size cap, so acu stopped the child.
+    TooBig,
+}
+
 /// The gits that acu clones with: 2.45.1 or later, or the point release of
 /// an older line that got the same fixes. The releases of May 2024 fixed
 /// several flaws in clone (CVE-2024-32002, -32004, -32020, -32021 and
@@ -650,15 +708,19 @@ fn git_new_enough() -> Result<(), String> {
     }
 }
 
-/// Waits for a child up to a limit, and stops it and its own children
-/// after. Meanwhile it hands each line of the child's standard error to
-/// `log`; of git's progress lines, which end in a carriage return, it keeps
-/// only the finished ones. Returns whether the child succeeded.
+/// Waits for a child up to a time limit, and stops it and its own children
+/// after. With `watch`, a folder and a cap in bytes, it also measures the
+/// folder each [`SIZE_EVERY`] and once more at the end, and stops the child
+/// when the folder holds more than the cap. Meanwhile it hands each line of
+/// the child's standard error to `log`; of git's progress lines, which end
+/// in a carriage return, it keeps only the finished ones. Returns how the
+/// child ended.
 fn wait_limited(
     mut child: std::process::Child,
     limit: std::time::Duration,
+    watch: Option<(&Path, u64)>,
     log: &(dyn Fn(&str) + Sync),
-) -> bool {
+) -> Ended {
     use std::io::{BufRead, BufReader};
     let err = child.stderr.take();
     let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
@@ -691,18 +753,49 @@ fn wait_limited(
         } else {
             let _ = done_tx.send(());
         }
+        let too_big = |dir: &Path, cap: u64| {
+            let over = folder_size(dir, cap) > cap;
+            if over {
+                log(&format!(
+                    "acu: the clone grew past {}, so acu stopped it",
+                    bytes_text(cap)
+                ));
+            }
+            over
+        };
         let start = std::time::Instant::now();
-        let ok = loop {
+        let mut measured = start;
+        let stop = |child: &mut std::process::Child, why: Ended| {
+            kill_group(child);
+            let _ = child.wait();
+            why
+        };
+        let ended = loop {
             match child.try_wait() {
-                Ok(Some(st)) => break st.success(),
-                Ok(None) if start.elapsed() < limit => {
+                Ok(Some(st)) if !st.success() => break Ended::Failed,
+                // git may write the last part between two measures.
+                Ok(Some(_)) => match watch {
+                    Some((dir, cap)) if too_big(dir, cap) => break Ended::TooBig,
+                    _ => break Ended::Done,
+                },
+                Ok(None) if start.elapsed() >= limit => {
+                    log("acu: git took too long, so acu stopped it");
+                    break stop(&mut child, Ended::TooLong);
+                }
+                Ok(None) => {
+                    if let Some((dir, cap)) = watch.filter(|_| measured.elapsed() >= SIZE_EVERY) {
+                        measured = std::time::Instant::now();
+                        if too_big(dir, cap) {
+                            break stop(&mut child, Ended::TooBig);
+                        }
+                    }
                     std::thread::sleep(std::time::Duration::from_millis(100))
                 }
-                _ => {
-                    log("acu: git took too long, so acu stopped it");
-                    kill_group(&mut child);
-                    let _ = child.wait();
-                    break false;
+                Err(e) => {
+                    log(&format!(
+                        "acu: acu lost track of git ({e}), so acu stopped it"
+                    ));
+                    break stop(&mut child, Ended::Failed);
                 }
             }
         };
@@ -713,7 +806,7 @@ fn wait_limited(
         {
             kill_group(&mut child);
         }
-        ok
+        ended
     })
 }
 
@@ -800,6 +893,24 @@ fn staging_for(dest: &Path) -> PathBuf {
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     dest.with_file_name(format!(".{name}.acu-partial"))
+}
+
+/// Says why a clone that ended this way failed, and what to do next.
+fn clone_failure(ended: Ended, url: &str, dest: &Path) -> String {
+    match ended {
+        Ended::TooBig => format!(
+            "acu: the clone of {url} grew past {}, so acu stopped it and removed it; clone a smaller repository, or clone this one by hand into a folder under --root and pick that folder",
+            bytes_text(CLONE_MAX_BYTES)
+        ),
+        Ended::TooLong => format!(
+            "acu: the clone of {url} took longer than {} minutes, so acu stopped it and removed it; check your network, then try again",
+            CLONE_LIMIT.as_secs() / 60
+        ),
+        Ended::Done | Ended::Failed => format!(
+            "acu: git could not clone {url} into {}; check the address and your network, then try again",
+            dest.display()
+        ),
+    }
 }
 
 /// Ends a clone: on success, gives the staging folder its final name; on
@@ -933,15 +1044,20 @@ pub fn clone(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
         };
         // Ctrl-C reaches acu but not git's own group; acu stops it then.
         st.set_child(Some(child.id()));
-        let ok = wait_limited(child, CLONE_LIMIT, log);
-        st.set_child(None);
-        let why = format!(
-            "acu: git could not clone {} into {}; {}",
-            target.url,
-            dest.display(),
-            "check the address and your network, then try again"
+        let ended = wait_limited(
+            child,
+            CLONE_LIMIT,
+            Some((&staging, CLONE_MAX_BYTES)),
+            log,
         );
-        finish_clone(ok, &staging, &dest, &ws, why)?;
+        st.set_child(None);
+        finish_clone(
+            ended == Ended::Done,
+            &staging,
+            &dest,
+            &ws,
+            clone_failure(ended, &target.url, &dest),
+        )?;
         log("acu: the clone finished");
         Ok(Some(dest.display().to_string()))
     })
@@ -1086,14 +1202,92 @@ mod tests {
             .unwrap();
         let seen = std::sync::Mutex::new(Vec::<String>::new());
         let t = std::time::Instant::now();
-        let ok = wait_limited(child, std::time::Duration::from_millis(300), &|l: &str| {
-            seen.lock().unwrap().push(l.to_string())
-        });
-        assert!(!ok);
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_millis(300),
+            None,
+            &|l: &str| seen.lock().unwrap().push(l.to_string()),
+        );
+        assert_eq!(ended, Ended::TooLong);
         assert!(t.elapsed() < std::time::Duration::from_secs(10));
         let seen = seen.into_inner().unwrap();
         assert_eq!(seen[0], "started");
         assert!(seen.iter().any(|l| l.contains("too long")), "{seen:?}");
+        let why = clone_failure(ended, "https://example.com/a/b.git", Path::new("/ws/x"));
+        assert!(
+            why.starts_with("acu: ") && why.contains("10 minutes"),
+            "{why}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_stops_when_its_folder_passes_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("deep/big");
+        std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        let child = own_group(&mut cmd)
+            .args(["-c", "head -c 300000 /dev/zero > \"$0\"; sleep 30"])
+            .arg(&out)
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let seen = std::sync::Mutex::new(Vec::<String>::new());
+        let t = std::time::Instant::now();
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_secs(20),
+            Some((dir.path(), 100_000)),
+            &|l: &str| seen.lock().unwrap().push(l.to_string()),
+        );
+        assert_eq!(ended, Ended::TooBig);
+        assert!(t.elapsed() < std::time::Duration::from_secs(10));
+        let seen = seen.into_inner().unwrap();
+        assert!(
+            seen.iter()
+                .any(|l| l == "acu: the clone grew past 1 MiB, so acu stopped it"),
+            "{seen:?}"
+        );
+        let why = clone_failure(ended, "https://example.com/a/b.git", Path::new("/ws/x"));
+        assert!(why.starts_with("acu: ") && why.contains("1 GiB"), "{why}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_that_ends_past_the_cap_still_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        let child = own_group(&mut cmd)
+            .args(["-c", "head -c 300000 /dev/zero > \"$0\""])
+            .arg(dir.path().join("big"))
+            .spawn()
+            .unwrap();
+        let ended = wait_limited(
+            child,
+            std::time::Duration::from_secs(20),
+            Some((dir.path(), 100_000)),
+            &|_: &str| {},
+        );
+        assert_eq!(ended, Ended::TooBig);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_size_counts_files_but_never_follows_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        write(&dir.path().join("a/b/one"), &"x".repeat(1000));
+        write(&dir.path().join("two"), &"y".repeat(500));
+        let outside = tempfile::tempdir().unwrap();
+        write(&outside.path().join("huge"), &"z".repeat(100_000));
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        // The link counts as its own small size: the length of its target.
+        let link = outside.path().as_os_str().len() as u64;
+        assert_eq!(folder_size(dir.path(), u64::MAX), 1500 + link);
+        // The count stops once it passes the cap.
+        assert!(folder_size(dir.path(), 600) > 600);
+        assert_eq!(bytes_text(1 << 30), "1 GiB");
+        assert_eq!(bytes_text(100_000), "1 MiB");
     }
 
     #[cfg(unix)]
