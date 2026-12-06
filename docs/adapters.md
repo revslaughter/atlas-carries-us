@@ -596,7 +596,9 @@ The TypeScript table holds, with these additions:
    but resolve to nothing. A call that the checker resolves counts as
    `exact` when declarations fix its callee: a declared function or an
    import, `new`, `this` or `super`, or a method on a receiver whose type a
-   class, a `const`, a JSDoc type, an import or a declared result fixes.
+   class, a `const`, a JSDoc type, an import or a declared result (of a
+   function or a method) fixes. In a chain such as `x.y.m()`, declarations
+   must fix both `x` and `y`.
    Otherwise it counts as `heuristic`. JavaScript lets a variable take a
    value of another type later, so a callee that the checker finds through
    an inferred type may not be the one that runs: in

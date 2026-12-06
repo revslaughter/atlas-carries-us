@@ -6,7 +6,9 @@
 // read the diff.
 
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -594,4 +596,36 @@ test("a JavaScript call through an inferred receiver counts as heuristic", () =>
     doc.edges.every(e => e.kind !== "calls" || e.confidence === "exact"),
     "the TypeScript mode keeps every call exact",
   );
+});
+
+test("a JavaScript call through a property chain or a declared method result stays exact only when declarations prove it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "acu-js-"));
+  try {
+    writeFileSync(
+      join(dir, "a.js"),
+      [
+        "class K2 { run() {} }",
+        "class Holder {",
+        "  /** @type {K2} */",
+        "  y = new K2();",
+        "  /** @returns {K2} */",
+        "  get() { return new K2(); }",
+        "  viaResult() { this.get().run(); }",
+        "  viaChain() { this.y.run(); }",
+        "}",
+        "export function declared() { /** @type {Holder} */ const x = new Holder(); x.y.run(); }",
+        "export function inferred() { let x = new Holder(); x.y.run(); }",
+        "",
+      ].join("\n"),
+    );
+    const doc = run({ protocol: 1, root: dir, entryPoints: [], options: {} });
+    const conf = (from: string) =>
+      doc.edges.find(e => e.kind === "calls" && e.from.endsWith(from) && e.to.endsWith("K2.run"))?.confidence;
+    assert.equal(conf("Holder.viaResult"), "exact", "a method's declared result fixes the receiver");
+    assert.equal(conf("Holder.viaChain"), "exact", "this.y.m() with a declared y stays exact");
+    assert.equal(conf("#declared"), "exact", "x.y.m() with a declared x and y stays exact");
+    assert.equal(conf("#inferred"), "heuristic", "x.y.m() with an inferred x counts as heuristic");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
