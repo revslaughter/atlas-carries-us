@@ -1519,19 +1519,20 @@ export class Extractor {
     if (!ts.isCallExpression(n)) return true;
     const e = unwrap(n.expression);
     if (ts.isIdentifier(e)) return this.declaredValue(e);
-    if (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e))
-      return this.declaredReceiver(e.expression, 0);
+    if (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e)) return this.declaredReceiver(e.expression);
     return e.kind === ts.SyntaxKind.SuperKeyword;
   }
 
-  /** Reports whether the type of a receiver comes from a declaration rather than from inference. */
-  private declaredReceiver(r: ts.Expression, depth: number): boolean {
+  /**
+   * Reports whether the type of a receiver comes from a declaration rather than from inference.
+   * A property chain such as `x.y` needs a declared `y` and a declared `x`.
+   */
+  private declaredReceiver(r: ts.Expression): boolean {
     r = unwrap(r);
-    if (depth > 6) return false;
     if (r.kind === ts.SyntaxKind.ThisKeyword || r.kind === ts.SyntaxKind.SuperKeyword || ts.isNewExpression(r))
       return true;
     if (ts.isIdentifier(r)) return this.declaredValue(r);
-    if (ts.isPropertyAccessExpression(r)) return this.declaredValue(r.name);
+    if (ts.isPropertyAccessExpression(r)) return this.declaredValue(r.name) && this.declaredReceiver(r.expression);
     if (ts.isCallExpression(r)) {
       const d = this.checker.getResolvedSignature(r)?.declaration;
       return (
