@@ -334,21 +334,35 @@ pub fn extract(s: &Arc<Studio>) -> Reply {
         );
     };
     s.start_job("extract", move |st, log| {
-        open_config(st, &path, log)?;
+        // A project opened in restricted mode stays restricted: the
+        // person never said that they trust its build tools.
+        open_config(st, &path, st.restricted(), log)?;
         Ok(None)
     })
 }
 
 /// Reads a config, runs its adapters, and puts the checked map on show.
-/// Every line of progress goes to `log`.
+/// With `restricted`, it runs only the adapters that run none of the
+/// project's own build tools, and the map's notes name each language that
+/// it skipped (see [`setup::restrict`]). Every line of progress goes to
+/// `log`.
+///
+/// [`setup::restrict`]: super::setup::restrict
 pub fn open_config(
     st: &Studio,
     path: &std::path::Path,
+    restricted: bool,
     log: &(dyn Fn(&str) + Sync),
 ) -> Result<(), String> {
     let err = |e: anyhow::Error| format!("acu: {e:#}");
-    let loaded = crate::config::load(path).map_err(err)?;
-    let run = crate::run_adapters_with(&loaded, log).map_err(err)?;
+    let mut loaded = crate::config::load(path).map_err(err)?;
+    let notes = if restricted {
+        super::setup::restrict(&mut loaded.config, log)?
+    } else {
+        Vec::new()
+    };
+    let mut run = crate::run_adapters_with(&loaded, log).map_err(err)?;
+    super::setup::mark(&mut run.merged, &notes);
     log("acu: checking the map");
     // The revision before the new map reads the file: a later change makes
     // the install apply the file again.
@@ -372,6 +386,9 @@ pub fn open_config(
     }
     drop(snap);
     let atlas = Arc::new(atlas);
+    // The mode changes with the map on show, never before: a run that
+    // fails leaves both as they were.
+    st.set_restricted(restricted);
     let stale = || {
         atlas
             .config_text()

@@ -17,6 +17,7 @@ pub mod setup;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -112,6 +113,10 @@ pub struct Studio {
     /// The forwarded `Host` values, each `name:port`, that `acu serve`
     /// admits for pages and data on a loopback address.
     allow_hosts: Vec<String>,
+    /// True while the map on show came from a project opened in restricted
+    /// mode; each later extraction of it stays restricted
+    /// ([`setup::restrict`]).
+    restricted: AtomicBool,
 }
 
 /// An answer of the API: a status and a JSON body.
@@ -147,7 +152,20 @@ impl Studio {
             secret,
             codes: Codes::default(),
             allow_hosts: Vec::new(),
+            restricted: AtomicBool::new(false),
         }
+    }
+
+    /// Reports whether the map on show came from a project opened in
+    /// restricted mode, so that an extraction must stay restricted.
+    pub fn restricted(&self) -> bool {
+        self.restricted.load(Ordering::SeqCst)
+    }
+
+    /// Records the mode of the project whose map goes on show. Only
+    /// [`edit::open_config`] calls it, just before it puts the map on show.
+    pub fn set_restricted(&self, on: bool) {
+        self.restricted.store(on, Ordering::SeqCst);
     }
 
     /// Sets the forwarded names that pages and data admit; each holds the
@@ -464,7 +482,8 @@ impl Studio {
     }
 
     /// Describes the server for the editor: the mode, whether writes work,
-    /// the open project, the last job, and what the setup screen offers.
+    /// the open project, whether it runs restricted, the last job, and what
+    /// the setup screen offers.
     pub fn state(&self) -> Value {
         let atlas = self.live.get().ok();
         let project = atlas.as_ref().and_then(|a| {
@@ -490,6 +509,7 @@ impl Studio {
             "writable": writable,
             "why": why,
             "project": project,
+            "restricted": self.restricted(),
             "job": self.job().map(|j| j.to_json()),
             "setup": self.mode == Mode::Studio,
             "browseRoot": self.browse_root.as_ref().map(|p| p.display().to_string()),

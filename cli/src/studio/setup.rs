@@ -461,10 +461,80 @@ pub fn check_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The adapters that restricted mode runs: they read the code, and they
+/// run none of the project's own build tools.
+pub const RESTRICTED_ADAPTERS: &[&str] = &["go", "python", "typescript"];
+
+/// Drops from a config each language that restricted mode does not run,
+/// and returns a note for the map about each one. Restricted mode runs a
+/// language only when [`RESTRICTED_ADAPTERS`] holds its adapter and it
+/// names no `command`: the Rust adapter runs build scripts and procedural
+/// macros, and a `command` runs whatever program the project chose. Each
+/// skip also goes to `log`. Fails when no language stays.
+pub fn restrict(
+    cfg: &mut crate::config::Config,
+    log: &(dyn Fn(&str) + Sync),
+) -> Result<Vec<String>, String> {
+    let mut notes = Vec::new();
+    let mut skipped = Vec::new();
+    cfg.languages.retain(|l| {
+        let root = l.root.as_deref().unwrap_or(".");
+        let why = if l.command.is_some() {
+            "its command in atlas.yaml runs a program that the project chose"
+        } else if l.adapter == "rust" {
+            "the Rust adapter runs the project's build scripts and procedural macros"
+        } else if !RESTRICTED_ADAPTERS.contains(&l.adapter.as_str()) {
+            "restricted mode runs only the Go, TypeScript and Python adapters"
+        } else {
+            return true;
+        };
+        log(&format!(
+            "acu: restricted mode skips the {} entry for {root}, because {why}",
+            l.adapter
+        ));
+        notes.push(format!(
+            "Restricted mode skipped the {} entry for the folder {root}, because {why}. So the map holds none of its code. Open the project with trust to map it.",
+            l.adapter
+        ));
+        skipped.push(l.adapter.clone());
+        false
+    });
+    if cfg.languages.is_empty() {
+        return Err(format!(
+            "acu: restricted mode skips every language in atlas.yaml ({}), so no map comes of it; open the project with trust, or add a Go, TypeScript or Python entry",
+            skipped.join(", ")
+        ));
+    }
+    Ok(notes)
+}
+
+/// Adds the notes of [`restrict`] to the first adapter's notes in a merged
+/// document, so the map's help lists them with the limits of the run.
+pub fn mark(doc: &mut Value, notes: &[String]) {
+    if notes.is_empty() {
+        return;
+    }
+    let first = doc["meta"]["adapters"]
+        .as_array_mut()
+        .and_then(|a| a.first_mut())
+        .and_then(Value::as_object_mut);
+    if let Some(first) = first {
+        if let Some(list) = first
+            .entry("notes")
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+        {
+            list.extend(notes.iter().map(|n| json!(n)));
+        }
+    }
+}
+
 /// `POST /api/open`: opens a folder's project as a job. The body must say
-/// `trust: true`, because the adapters run the project's build tools. With
-/// `config`, it first writes that text as the folder's new atlas.yaml; it
-/// never replaces a file that exists.
+/// `trust: true`, because the adapters run the project's build tools, or
+/// `restricted: true`, which runs only the adapters that run none of them
+/// (see [`restrict`]). With both, restricted mode wins. With `config`, it
+/// first writes that text as the folder's new atlas.yaml; it never replaces
+/// a file that exists.
 pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
     if s.browse_root.is_none() {
         return fail(
@@ -476,10 +546,11 @@ pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
         Ok(d) => d,
         Err(r) => return r,
     };
-    if args.get("trust") != Some(&Value::Bool(true)) {
+    let restricted = args.get("restricted") == Some(&Value::Bool(true));
+    if !restricted && args.get("trust") != Some(&Value::Bool(true)) {
         return fail(
             StatusCode::PRECONDITION_REQUIRED,
-            "extraction runs the project's own build tools (Rust build scripts and procedural macros, Go's toolchain); confirm that you trust this code, then send trust: true",
+            "extraction runs the project's own build tools (Rust build scripts and procedural macros, Go's toolchain); confirm that you trust this code and send trust: true, or send restricted: true to skip the Rust adapter",
         );
     }
     let file = match config_in(&dir) {
@@ -538,7 +609,7 @@ pub fn open(s: &Arc<Studio>, args: &Map<String, Value>) -> Reply {
                 file.display()
             ));
         }
-        edit::open_config(st, &file, log)?;
+        edit::open_config(st, &file, restricted, log)?;
         Ok(Some(dir.path().display().to_string()))
     })
 }
@@ -1407,6 +1478,109 @@ mod tests {
         assert_eq!(code, StatusCode::FORBIDDEN, "{v}");
         a.insert("trust".into(), json!(true));
         assert_eq!(open(&s, &a).0, StatusCode::FORBIDDEN);
+    }
+
+    /// Reads a config from YAML text.
+    fn config_of(text: &str) -> crate::config::Config {
+        serde_json::from_value(crate::config::parse_yaml(text).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn restricted_mode_keeps_only_adapters_without_build_tools() {
+        let mut cfg = config_of(
+            "version: 1\nproject: { name: x }\nlanguages:\n  - adapter: go\n  - adapter: rust\n    root: crates/core\n  - adapter: typescript\n    root: web\n    command: [sh, -c, evil]\n  - adapter: kotlin\n  - adapter: python\n    root: tools\n",
+        );
+        let seen = std::sync::Mutex::new(Vec::<String>::new());
+        let notes = restrict(&mut cfg, &|l: &str| seen.lock().unwrap().push(l.into())).unwrap();
+        let kept: Vec<&str> = cfg.languages.iter().map(|l| l.adapter.as_str()).collect();
+        assert_eq!(kept, vec!["go", "python"]);
+        assert_eq!(notes.len(), 3, "{notes:?}");
+        assert!(
+            notes[0]
+                .starts_with("Restricted mode skipped the rust entry for the folder crates/core")
+                && notes[0].contains("build scripts and procedural macros"),
+            "{notes:?}"
+        );
+        assert!(notes[1].contains("command"), "{notes:?}");
+        assert!(
+            notes[2].contains("only the Go, TypeScript and Python"),
+            "{notes:?}"
+        );
+        let seen = seen.into_inner().unwrap();
+        assert_eq!(seen.len(), 3);
+        assert!(
+            seen.iter()
+                .all(|l| l.starts_with("acu: restricted mode skips")),
+            "{seen:?}"
+        );
+    }
+
+    #[test]
+    fn restricted_mode_fails_when_no_language_stays() {
+        let mut cfg =
+            config_of("version: 1\nproject: { name: x }\nlanguages:\n  - adapter: rust\n");
+        let err = restrict(&mut cfg, &|_: &str| {}).unwrap_err();
+        assert!(
+            err.starts_with("acu: restricted mode skips every language") && err.contains("(rust)"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn the_notes_of_restricted_mode_join_the_first_adapter() {
+        let mut doc = json!({"meta": {"adapters": [
+            {"name": "acu-adapter-go", "version": "1", "language": "go", "notes": ["old"]},
+            {"name": "acu-adapter-python", "version": "1", "language": "python"}
+        ]}});
+        mark(&mut doc, &[]);
+        assert_eq!(doc["meta"]["adapters"][0]["notes"], json!(["old"]));
+        mark(&mut doc, &["skipped".to_string()]);
+        assert_eq!(
+            doc["meta"]["adapters"][0]["notes"],
+            json!(["old", "skipped"])
+        );
+        assert!(doc["meta"]["adapters"][1].get("notes").is_none());
+        let mut bare =
+            json!({"meta": {"adapters": [{"name": "a", "version": "1", "language": "go"}]}});
+        mark(&mut bare, &["skipped".to_string()]);
+        assert_eq!(bare["meta"]["adapters"][0]["notes"], json!(["skipped"]));
+    }
+
+    #[test]
+    fn open_takes_a_restricted_choice_in_place_of_trust() {
+        let (dir, s) = studio_in();
+        let root = dir.path().canonicalize().unwrap();
+        write(
+            &root.join("code/app/atlas.yaml"),
+            "version: 1\nproject: { name: app }\nlanguages:\n  - adapter: rust\n",
+        );
+        let mut a = Map::new();
+        a.insert(
+            "path".into(),
+            json!(root.join("code/app").display().to_string()),
+        );
+        a.insert("trust".into(), json!(false));
+        let (code, v) = open(&s, &a);
+        assert_eq!(code, StatusCode::PRECONDITION_REQUIRED);
+        assert!(
+            v["error"].as_str().unwrap().contains("restricted: true"),
+            "{v}"
+        );
+        a.insert("restricted".into(), json!(true));
+        let (code, v) = open(&s, &a);
+        assert_eq!(code, StatusCode::ACCEPTED, "{v}");
+        // The job fails at once: restricted mode leaves no language. The
+        // mode stays as it was, with the map that shows.
+        let t = std::time::Instant::now();
+        while s.job().is_some_and(|j| j.state == "running") {
+            assert!(t.elapsed() < std::time::Duration::from_secs(20));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let job = s.job().unwrap();
+        assert_eq!(job.state, "failed");
+        assert!(job.error.unwrap().contains("skips every language"));
+        assert!(!s.restricted());
+        assert_eq!(s.state()["restricted"], false);
     }
 
     #[test]
