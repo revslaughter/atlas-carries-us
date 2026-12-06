@@ -127,8 +127,9 @@ enum Cmd {
     Studio {
         /// A project folder, or its atlas.yaml, to open at the start.
         project: Option<PathBuf>,
-        /// Address to listen on; a loopback address only.
-        #[arg(long, default_value = "127.0.0.1:4321")]
+        /// Address to listen on; a loopback address only. Default: a free
+        /// port on 127.0.0.1, which the start line names.
+        #[arg(long, default_value = "127.0.0.1:0")]
         addr: SocketAddr,
         /// The folder that the folder picker shows. Default: your home folder.
         #[arg(long)]
@@ -806,5 +807,23 @@ mod tests {
         assert_eq!(allow_host, ["a.example:80", "b.example:81"]);
         assert!(Cli::try_parse_from(["acu", "serve", "--allow-host", "no pe:80"]).is_err());
         assert!(Cli::try_parse_from(["acu", "studio", "--allow-host", "a.example:80"]).is_err());
+    }
+
+    #[test]
+    fn the_studio_takes_a_free_port_and_acu_serve_keeps_4321() {
+        let Ok(Cli {
+            cmd: Cmd::Studio { addr, .. },
+        }) = Cli::try_parse_from(["acu", "studio"])
+        else {
+            panic!("acu studio parses");
+        };
+        assert_eq!(addr, "127.0.0.1:0".parse::<SocketAddr>().unwrap());
+        let Ok(Cli {
+            cmd: Cmd::Serve { addr, .. },
+        }) = Cli::try_parse_from(["acu", "serve"])
+        else {
+            panic!("acu serve parses");
+        };
+        assert_eq!(addr, "127.0.0.1:4321".parse::<SocketAddr>().unwrap());
     }
 }

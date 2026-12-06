@@ -58,12 +58,8 @@ pub fn build(out: &Path, data: &[u8]) -> Result<usize> {
 /// MCP write tool, or a fresh `acu extract` of a served atlas.json shows on
 /// reload.
 pub async fn serve(studio: Arc<Studio>) -> Result<()> {
+    let listener = bind(&studio).await?;
     let addr = studio.addr();
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .with_context(|| format!("listen on {addr}"))?;
-    let addr = listener.local_addr().unwrap_or(addr);
-    studio.set_addr(addr);
     let writes = match studio.live.get() {
         Ok(a) if a.writable() => "writes on",
         Ok(_) => "writes off",
@@ -86,6 +82,18 @@ pub async fn serve(studio: Arc<Studio>) -> Result<()> {
         })
         .await?;
     Ok(())
+}
+
+/// Listens on the server's address and records the address that the bind
+/// gave. Port 0, the default of `acu studio`, takes a free port; the `Host`
+/// check and the start lines then name that real port.
+async fn bind(studio: &Studio) -> Result<tokio::net::TcpListener> {
+    let addr = studio.addr();
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .with_context(|| format!("listen on {addr}"))?;
+    studio.set_addr(listener.local_addr().unwrap_or(addr));
+    Ok(listener)
 }
 
 /// Makes the server's routes: the MCP server at `/mcp` behind the guards,
@@ -112,6 +120,12 @@ fn app(studio: Arc<Studio>) -> (Router, impl FnOnce() + Send + 'static) {
                     Err(r) => mcp_refusal(r, h),
                 }
             }
+        }))
+        // Outermost, so the answers of the MCP library and the refusals
+        // above both carry the headers of the pages.
+        .layer(middleware::map_response(|mut res: Response| async move {
+            add_security_headers(res.headers_mut());
+            res
         }));
     let app = Router::new()
         .nest("/mcp", mcp)
@@ -356,18 +370,41 @@ fn add_mark(page: &[u8], mark: &str) -> Vec<u8> {
         .into_bytes()
 }
 
+/// The headers that every answer of `acu serve` and `acu studio` carries:
+/// pages, data, API and MCP alike. The policy lets a page load scripts,
+/// styles, fonts, images and data from this server only, with no inline
+/// script and no style attribute, and lets no other site frame it.
+/// `nosniff` keeps a browser from reading a body as another type, and
+/// `no-referrer` keeps the address, with its token, out of the `Referer`
+/// of a link.
+const SECURITY_HEADERS: [(header::HeaderName, &str); 3] = [
+    (
+        header::CONTENT_SECURITY_POLICY,
+        "default-src 'self'; frame-ancestors 'none'",
+    ),
+    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    (header::REFERRER_POLICY, "no-referrer"),
+];
+
+/// Sets the [`SECURITY_HEADERS`] on an answer, in place of any that it
+/// holds.
+fn add_security_headers(headers: &mut header::HeaderMap) {
+    for (name, value) in SECURITY_HEADERS {
+        headers.insert(name, header::HeaderValue::from_static(value));
+    }
+}
+
 /// Makes a response that no browser caches, so a reload shows fresh data.
-/// No other site may frame it or read its type differently.
+/// It carries the [`SECURITY_HEADERS`].
 fn reply(status: StatusCode, mime: &str, body: Vec<u8>) -> Response {
-    Response::builder()
+    let mut res = Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, mime)
         .header(header::CACHE_CONTROL, "no-store")
-        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-        .header(header::REFERRER_POLICY, "no-referrer")
-        .header(header::CONTENT_SECURITY_POLICY, "frame-ancestors 'none'")
         .body(Body::from(body))
-        .unwrap()
+        .unwrap();
+    add_security_headers(res.headers_mut());
+    res
 }
 
 #[cfg(test)]
@@ -626,9 +663,8 @@ mod tests {
     #[tokio::test]
     async fn mcp_needs_the_token() {
         let s = server(studio::Mode::Serve, "127.0.0.1:0");
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        s.set_addr(addr);
+        let listener = bind(&s).await.unwrap();
+        let addr = s.addr();
         let (app, stop) = app(s);
         let task = tokio::spawn(async move { axum::serve(listener, app).await });
         let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}"#;
@@ -654,10 +690,19 @@ mod tests {
         let ask_as = |host: String, auth: Option<String>| send("POST", host, auth);
         let ask = |auth: Option<String>| ask_as(addr.to_string(), auth);
         let status = |r: &str| r[9..12].to_string();
+        // Every answer of /mcp, a refusal included, carries the headers of
+        // the pages. The server writes header names in lower case.
+        let secure = |r: &str| {
+            let head = r.split("\r\n\r\n").next().unwrap_or("");
+            SECURITY_HEADERS
+                .iter()
+                .all(|(name, value)| head.contains(&format!("\r\n{name}: {value}\r\n")))
+        };
         // A foreign Host or Origin meets 403 before acu says a word about
         // the token.
         let r = ask_as("evil.example:4321".into(), None).await;
         assert_eq!(status(&r), "403", "{r}");
+        assert!(secure(&r), "{r}");
         assert!(!r.to_ascii_lowercase().contains("www-authenticate"), "{r}");
         let r = ask(Some("Basic x\r\nOrigin: http://evil.example".into())).await;
         assert_eq!(status(&r), "403", "{r}");
@@ -682,6 +727,7 @@ mod tests {
         }
         let r = ask(None).await;
         assert_eq!(status(&r), "401");
+        assert!(secure(&r), "{r}");
         assert!(
             r.contains("www-authenticate: Bearer realm=\"acu\"\r\n"),
             "{r}"
@@ -694,8 +740,83 @@ mod tests {
         assert_eq!(status(&r), "401");
         let r = ask(Some(format!("Bearer {TEST}"))).await;
         assert_eq!(status(&r), "200", "{r}");
+        assert!(secure(&r), "{r}");
         stop();
         task.abort();
+    }
+
+    /// Checks that an answer carries each of the [`SECURITY_HEADERS`].
+    fn assert_secure(r: &Response, what: &str) {
+        for (name, value) in SECURITY_HEADERS {
+            assert_eq!(
+                r.headers().get(&name).map(|v| v.as_bytes()),
+                Some(value.as_bytes()),
+                "{what}: {name}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn pages_data_and_the_api_carry_the_content_security_policy() {
+        assert_eq!(
+            SECURITY_HEADERS[0].1,
+            "default-src 'self'; frame-ancestors 'none'"
+        );
+        let (_dir, atlas) = crate::mcp::atlas::tests::fixture();
+        let s = Arc::new(Studio::new(
+            Arc::new(Live::of(Arc::new(atlas))),
+            studio::Mode::Serve,
+            "127.0.0.1:4321".parse().unwrap(),
+            None,
+            None,
+            studio::tests::secret(),
+        ));
+        let host = "127.0.0.1:4321";
+        let r = get(s.clone(), host, "/", false).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_secure(&r, "page");
+        let r = get(s.clone(), host, "/styles.css", false).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_secure(&r, "style sheet");
+        let r = get(s.clone(), host, "/data/atlas.json", false).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_secure(&r, "data");
+        let r = get(s.clone(), host, "/api/state", true).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_secure(&r, "API");
+        // Refusals carry them too.
+        let r = get(s.clone(), host, "/api/state", false).await;
+        assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+        assert_secure(&r, "API refusal");
+        let r = get(s, "evil.example", "/", false).await;
+        assert_eq!(r.status(), StatusCode::FORBIDDEN);
+        assert_secure(&r, "page refusal");
+    }
+
+    #[tokio::test]
+    async fn the_studio_on_port_0_checks_the_host_with_the_real_port() {
+        let s = server(studio::Mode::Studio, "127.0.0.1:0");
+        let listener = bind(&s).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert_ne!(port, 0);
+        assert_eq!(s.addr().port(), port);
+        let real = format!("127.0.0.1:{port}");
+        let r = get(s.clone(), &real, "/index.html", false).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert!(page_text(r).await.contains(API_MARK));
+        let r = get(s.clone(), &format!("localhost:{port}"), "/api/state", true).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        // Port 0 itself names no server.
+        let r = get(s.clone(), "127.0.0.1:0", "/index.html", false).await;
+        assert_eq!(r.status(), StatusCode::FORBIDDEN);
+        let r = get(s.clone(), "127.0.0.1:0", "/api/state", true).await;
+        assert_eq!(r.status(), StatusCode::FORBIDDEN);
+        let lines = start_lines(&s, s.addr(), "the studio", "no project open yet");
+        assert!(
+            lines[0].contains(&format!("http://{real}/?token=")),
+            "{}",
+            lines[0]
+        );
     }
 
     #[test]

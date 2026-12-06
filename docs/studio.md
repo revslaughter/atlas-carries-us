@@ -30,13 +30,14 @@ history of `atlas.yaml`, as for any other file.
 ```sh
 acu studio                         # pick a project in the browser
 acu studio path/to/project         # open that project's atlas.yaml at the start
-acu studio --addr 127.0.0.1:5000   # another port
+acu studio --addr 127.0.0.1:5000   # a fixed port
 acu studio --root ~/code           # show only ~/code in the folder picker
 acu studio --workspace ~/clones    # clone repositories into ~/clones
 ```
 
-1. Run the command. It prints the address with a session token, by
-   default `http://127.0.0.1:4321/?token=<token>`.
+1. Run the command. It prints the address with a session token, such as
+   `http://127.0.0.1:53817/?token=<token>`. By default the system picks a
+   free port on `127.0.0.1` at each start, and the address names it.
 2. Open that whole address in a browser. acu exchanges the token for a
    session value that the page keeps. Then it drops the token from the
    address bar (see [The session token](#the-session-token)).
@@ -44,12 +45,17 @@ acu studio --workspace ~/clones    # clone repositories into ~/clones
 | Option | Default | Effect |
 | --- | --- | --- |
 | `project` | none | A project folder, or its `atlas.yaml`, to open at the start. |
-| `--addr` | `127.0.0.1:4321` | The address. acu accepts a loopback address only. |
+| `--addr` | `127.0.0.1:0` | The address. acu accepts a loopback address only. Port 0 takes a free port; the start line names it. |
 | `--root` | your home folder | The folder that the folder picker shows, with every folder below it. |
 | `--workspace` | `$XDG_CACHE_HOME/acu/repos`, else `~/.cache/acu/repos` | The folder that receives clones. |
 
 `acu studio` refuses an address that other computers can reach. To share a
 finished map, use `acu build` or `acu serve -d`.
+
+A free port at each start keeps a web page from finding the studio at a
+known address. A page that guesses the port still meets the guards in
+[Security](#security). `acu serve` keeps `127.0.0.1:4321`,
+so an MCP client's config can name it.
 
 A project that you name on the command line opens and extracts at the start.
 The studio asks no trust question for it: the name on the command line counts
@@ -79,7 +85,7 @@ server, for example to open a folder with `trust: true`.
    [Forwarded names](#forwarded-names-in-acu-serve)):
 
    ```text
-   acu: serving the studio at http://127.0.0.1:4321/?token=<token> and MCP at http://127.0.0.1:4321/mcp, no project open yet  (Ctrl-C stops)
+   acu: serving the studio at http://127.0.0.1:53817/?token=<token> and MCP at http://127.0.0.1:53817/mcp, no project open yet  (Ctrl-C stops)
    acu: open the address above, with its token; an MCP client sends the header "Authorization: Bearer <token>"; for an MCP client's config, ACU_TOKEN fixes the token across restarts
    ```
 
@@ -567,7 +573,8 @@ from another site gets 403 too.
 
 1. **Host.** The API answers only a `Host` of `127.0.0.1:<port>`,
    `localhost:<port>`, `[::1]:<port>`, or the address that acu listens on,
-   with the port that the system gave (so `--addr 127.0.0.1:0` works).
+   with the port that the system gave. So the default `127.0.0.1:0` of
+   `acu studio` works: the rule names the real port, never port 0.
    Another `Host` gets 403. This blocks DNS rebinding. acu checks the
    guards before it reads a request's body.
    - In `acu studio`, the rule covers the viewer's pages, the map's data
@@ -599,10 +606,20 @@ from another site gets 403 too.
    A page on another site cannot set the custom header without a preflight.
    acu refuses every cross-site preflight (`OPTIONS`) with 403, and never
    sends an `Access-Control-Allow-*` header.
-5. **Responses.** The viewer's pages and the API send
-   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
-   `Content-Security-Policy: frame-ancestors 'none'`, so no other site can
-   frame the studio.
+5. **Responses.** The viewer's pages, the map's data, the API and `/mcp`
+   send these three headers, refusals included:
+   - `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'`.
+     A page loads scripts, styles, fonts, images and data from this server
+     only. The browser runs no inline script and applies no `style="..."`
+     attribute, so a doc comment that slips past the viewer's escaping
+     cannot run code. No other site can frame the studio.
+   - `X-Content-Type-Options: nosniff`.
+   - `Referrer-Policy: no-referrer`.
+
+   The viewer sets a region's colour through the DOM after it inserts the
+   element. `viewer/test/csp.test.ts` fails on a `style="` attribute in the
+   viewer's source. A static site from `acu build` carries no such header;
+   its host decides.
 6. **MCP.** `/mcp` answers through the MCP library.
    - Before the library reads the request, acu checks the `Host` and the
      `Origin` (403 each, without `WWW-Authenticate`), then the bearer token
@@ -611,8 +628,8 @@ from another site gets 403 too.
      as guard 1. Each name in it holds the port: `localhost:<port>`,
      `127.0.0.1:<port>`, `[::1]:<port>` and the listening address. So
      `/mcp` refuses a loopback name with another port.
-   - The library's answers carry none of the headers in guard 5. acu's own
-     403 and 401 answers carry them.
+   - acu adds the headers of guard 5 to every answer of `/mcp`: the
+     library's answers and acu's own 403 and 401 answers.
    - The custom-header and Fetch-Metadata rules of guard 4 do not apply to
      `/mcp`.
 7. **Folder picker.** acu resolves each path (`..` and symbolic links

@@ -14,6 +14,7 @@ import { M, current, go, stateName } from "./app";
 import { call, waitJob, type Job, type ServerState } from "./api";
 import * as em from "./editmodel";
 import type { OpenCfg, RegionCfg, StepCfg, UnitInfo } from "./editmodel";
+import { paintRegionColors } from "./panel";
 import { showSetup } from "./setup";
 import { esc, inlineHTML } from "./text";
 import { regionColor } from "./theme";
@@ -307,7 +308,7 @@ function regionHTML(r: RegionItem, i: number, n: number): string {
   const c = r.cfg;
   const openForm = S.open === r.key;
   const count = r.matched ? `${r.matched.length} unit${r.matched.length === 1 ? "" : "s"}` : "…";
-  const swatch = `<span class="ed-swatch" style="background:${regionColor(c.color ?? i)}" aria-hidden="true"></span>`;
+  const swatch = `<span class="ed-swatch" data-rc="${esc(regionColor(c.color ?? i))}" aria-hidden="true"></span>`;
   const head = `<div class="ed-head" role="group" draggable="true" data-list="regions" data-at="${i}" tabindex="0" data-key="${r.key}"
     aria-label="Region ${i + 1} of ${n}: ${esc(c.name || "unnamed")}" aria-describedby="edMoveHint">
     <span class="ed-grip" aria-hidden="true">⠿</span>${swatch}
@@ -483,6 +484,7 @@ function render(focus?: string) {
       </div>
     </div>
     <p class="sr" id="edMoveHint">Alt and the up or down arrow key move it. Enter opens its form.</p>`;
+  paintRegionColors(root);
   if (focus) (root.querySelector(focus) as HTMLElement | null)?.focus();
 }
 
