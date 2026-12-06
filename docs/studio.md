@@ -57,6 +57,11 @@ known address. A page that guesses the port still meets the guards in
 [Security](#security). `acu serve` keeps `127.0.0.1:4321`,
 so an MCP client's config can name it.
 
+The port changes at each start. After a restart, an open tab of the old
+address cannot reach the studio. To keep a tab, a bookmark or an MCP client
+config working across restarts, give `--addr` a fixed port, and `ACU_TOKEN`
+a fixed token for the client.
+
 A project that you name on the command line opens and extracts at the start.
 The studio asks no trust question for it: the name on the command line counts
 as your trust. acu refuses an `atlas.yaml` that forms a symbolic link, as the
@@ -168,6 +173,12 @@ server, for example to open a folder with `trust: true`.
     tab, then come back here and try again." The editor keeps the text that
     you have not saved. The new tab stores the new value, and the old tab
     reads it at its next call. The revision check of a save still applies.
+    This recovery works only when the new acu listens on the same port.
+    `acu studio` takes a new free port at each start, and so a new origin:
+    the old tab calls the old port, where nothing listens, and shows "acu:
+    the server does not answer". To keep an open editor across a restart,
+    start acu again with `--addr` and the address that the old tab shows,
+    such as `acu studio --addr 127.0.0.1:53817`.
 18. On a forwarded name (see `--allow-host` below), the map and its data
     show, but the editor does not. For the editor, forward the same port to
     the same name, such as `ssh -L 4321:127.0.0.1:4321 host`, and open the

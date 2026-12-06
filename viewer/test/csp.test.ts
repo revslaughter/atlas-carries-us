@@ -10,12 +10,15 @@ import { readFileSync, readdirSync } from "node:fs";
 test("the viewer source holds no style attribute", () => {
   const dir = new URL("../src/", import.meta.url);
   const hits: string[] = [];
-  for (const f of readdirSync(dir)) {
+  // A style attribute in HTML text (quoted, escaped or from a template
+  // expression), or one that setAttribute writes.
+  const attr = /\bstyle\s*=\s*["'\\$]|setAttribute\(\s*["'`]style/i;
+  for (const f of readdirSync(dir, { recursive: true }) as string[]) {
     if (!/\.(ts|html)$/.test(f)) continue;
     readFileSync(new URL(f, dir), "utf8")
       .split("\n")
       .forEach((line, i) => {
-        if (/\bstyle\s*=\s*["'\\]/i.test(line)) hits.push(`${f}:${i + 1}`);
+        if (attr.test(line)) hits.push(`${f}:${i + 1}`);
       });
   }
   assert.deepEqual(hits, []);
