@@ -6,6 +6,8 @@
 #
 #   scripts/check.sh           everything
 #   scripts/check.sh --quick   everything except the end-to-end run
+#   scripts/check.sh --all-adapters   also run the check.sh of an adapter
+#                              that has its own Dockerfile
 #
 # Run it inside the toolchain container (the devcontainer, or
 # `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh`),
@@ -30,7 +32,14 @@ export GIT_CONFIG_COUNT=11 \
   GIT_CONFIG_KEY_8=safe.directory GIT_CONFIG_VALUE_8="$root/corpus/rust/axum" \
   GIT_CONFIG_KEY_9=safe.directory GIT_CONFIG_VALUE_9="$root/corpus/javascript/commander" \
   GIT_CONFIG_KEY_10=safe.directory GIT_CONFIG_VALUE_10="$root/corpus/python/flask"
-[[ "${1:-}" == "--quick" ]] && quick=true
+all_adapters=false
+for arg in "$@"; do
+  case "$arg" in
+    --quick) quick=true ;;
+    --all-adapters) all_adapters=true ;;
+    *) echo "check.sh: unknown option $arg; use --quick or --all-adapters"; exit 2 ;;
+  esac
+done
 
 step() { printf '\n== %s\n' "$*"; }
 
@@ -48,11 +57,15 @@ npm run format:check
 
 # Each adapter keeps its own checks in adapters/<name>/check.sh, so a new
 # adapter adds its checks without a change here. The order is the folders'
-# sorted order.
+# sorted order. An adapter with its own Dockerfile needs tools that this
+# image lacks, and .github/workflows/adapter-reusable.yml checks it in its
+# own image; --all-adapters runs it here, on a machine that has its tools.
 for dir in adapters/*/; do
   dir=${dir%/}
   name=$(basename "$dir")
-  if [[ -f "$dir/check.sh" ]]; then
+  if [[ -f "$dir/Dockerfile" ]] && ! $all_adapters; then
+    step "Adapter $name: its own workflow runs check.sh in its own image, skipped"
+  elif [[ -f "$dir/check.sh" ]]; then
     step "Adapter $name: adapters/$name/check.sh"
     bash "$dir/check.sh"
   else

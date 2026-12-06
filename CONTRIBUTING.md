@@ -138,7 +138,7 @@ cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries
 | --- | --- |
 | Versions | `scripts/check-pins.sh`: every pinned tool version agrees across its files. |
 | Node workspace | `npm ci`, and Prettier on the viewer, the TypeScript adapter and the end-to-end tests. |
-| Adapters | Each `adapters/<name>/check.sh`, in the folders' sorted order; the script skips a folder without one. Go: `gofmt`, `go vet`, and the tests. Python: every file compiles, and the tests. Rust: `cargo fmt`, `cargo clippy` with warnings as errors, and the tests. TypeScript: the type check, the tests (with doc and glob units), and the build. Each adapter's tests cover its golden file, schema validation and named facts. |
+| Adapters | Each `adapters/<name>/check.sh`, in the folders' sorted order; the script skips a folder without one, and a folder with its own `Dockerfile`, which its own workflow checks (`--all-adapters` runs those too). Go: `gofmt`, `go vet`, and the tests. Python: every file compiles, and the tests. Rust: `cargo fmt`, `cargo clippy` with warnings as errors, and the tests. TypeScript: the type check, the tests (with doc and glob units), and the build. Each adapter's tests cover its golden file, schema validation and named facts. |
 | Viewer | The TypeScript type check, unit tests (including the language-word test), and the build. |
 | `acu` | `cargo fmt`, `cargo clippy` with warnings as errors, the tests, and a release build of the workspace, which puts the Rust adapter beside `acu`. |
 | End to end | For each example: `acu extract`, the count snapshot, `acu build`, and the smoke test in both themes. |

@@ -127,7 +127,10 @@ whole manifest.
 its tests, the golden file and the schema validation included. It starts
 in any folder: it moves to its own folder first. `scripts/check.sh` runs
 each `adapters/*/check.sh` in the folders' sorted order, and skips a folder
-without one. The script also maps the adapter's corpus project and compares
+without one. It also skips a folder that has its own `Dockerfile`: the
+shared toolchain image lacks that adapter's tools, and the adapter's own
+workflow runs its `check.sh` in its own image. `scripts/check.sh
+--all-adapters` runs those scripts too, on a machine that has the tools. The script also maps the adapter's corpus project and compares
 the count snapshot, because `scripts/check.sh` maps only the examples of the
 first four adapters. It fetches the submodule itself
 (`git submodule update --init --depth 1 corpus/<language>/<project>`).
@@ -192,6 +195,11 @@ Like `ci.yml`, the reusable workflow skips a draft pull request. Give each
 These files make the adapter work inside this repository and in CI. A later
 change puts it into the release ("Put an adapter into the release"), and
 may move its checks into the shared toolchain image.
+
+Some code still names the four first adapters: the toolchain stamp in
+`cli/src/cache.rs`, and the language detection in `cli/src/studio/setup.rs`
+and `cli/src/mcp/start.rs`. A new adapter works without them, but gets no
+toolchain stamp and no detection until a later change adds them.
 
 ## Put an adapter into the release
 

@@ -56,14 +56,17 @@ fn embed_viewer(manifest_dir: &Path, out: &Path) {
 /// array of `Manifest` values. A folder without a manifest adds nothing.
 /// The error names the manifest at fault, as `adapters/<folder>/acu-adapter.json`.
 pub(crate) fn manifest_table(adapters: &Path) -> Result<String, String> {
-    let mut folders: Vec<String> = match fs::read_dir(adapters) {
-        Ok(entries) => entries
-            .filter_map(Result::ok)
-            .filter(|e| e.path().join(MANIFEST).is_file())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect(),
-        Err(_) => Vec::new(),
-    };
+    let entries = fs::read_dir(adapters).map_err(|e| {
+        format!(
+            "cli/build.rs: cannot read the folder {} ({e}); build from a full checkout, then build again",
+            adapters.display()
+        )
+    })?;
+    let mut folders: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.path().join(MANIFEST).is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
     folders.sort();
     let mut owner: Vec<(String, String)> = Vec::new();
     let mut table = String::from("[\n");
@@ -237,7 +240,10 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     embed_viewer(&manifest_dir, &out_dir.join("viewer"));
-    // The folder, so that a new adapter's manifest takes effect too.
+    // The folder, so that a new adapter's manifest takes effect too. Cargo
+    // has no way to watch only new folders, so it scans the whole tree,
+    // and a change in an adapter's build output reruns this script. That
+    // costs a rebuild of acu, and misses no manifest.
     println!("cargo:rerun-if-changed=../adapters");
     match manifest_table(&manifest_dir.join("../adapters")) {
         Ok(table) => fs::write(out_dir.join("adapters.rs"), table).unwrap(),
