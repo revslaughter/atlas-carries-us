@@ -64,6 +64,38 @@ from the nightly that `NIGHTLY` in `adapters/rust/src/toolchain.rs` names.
 Install it with
 `rustup toolchain install nightly-2026-11-01 --profile minimal --component rust-src,rust-analyzer`.
 
+## Dogfood the map server
+
+`.mcp.json` registers this project's own map as the MCP server `atlas`:
+`./target/release/acu mcp --read-only`, run in the repository root. Use it
+to find your way in this code while you change it.
+
+1. Build `acu` once, as above:
+   `npm ci && npm run build -w viewer && npm run build -w adapters/typescript && cargo build --release --workspace`.
+   The map of `cli/` and `adapters/rust/` needs the pinned nightly.
+2. Start a new Claude Code session in the repository root. Claude Code reads
+   `.mcp.json` at start only, and asks you to approve the `atlas` server.
+   Approve it.
+3. Call `overview` first. The first start builds the map in the background:
+   about 60 s with a cold Rust build, about 20 s after. Until then,
+   `overview` and `read_source` answer, and the other tools say
+   `acu: the map is still building`. Later starts take the map from the
+   cache in under a second.
+4. Call `search` to find a symbol by name or by its first doc sentence,
+   `neighbours` for its uses (each with `file:line`), `symbol` for its
+   signature, docs and tests, and `read_source` for its lines. The map
+   holds no string values: search text such as `acu-api` with `grep`.
+5. After a change to `acu` itself, run `cargo build --release` again and
+   reconnect the server (`/mcp` in Claude Code). Other changes to the code
+   need no rebuild: the next start shows the old map with a note that names
+   the changed files, and builds a new map in the background.
+6. `--read-only` keeps the `draft_*` tools off, so no draft lands in this
+   project's `atlas.yaml` by accident. To test them, add a local entry that
+   takes precedence over the project one:
+   `claude mcp add --scope local atlas -- ./target/release/acu mcp`.
+7. Another client takes the same command. `acu agent-snippet` prints an
+   entry with absolute paths for it.
+
 ## Rules
 
 1. Run `scripts/check.sh` before you call a change done. Report failures

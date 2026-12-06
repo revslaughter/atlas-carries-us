@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "atlas": {
+      "command": "./target/release/acu",
+      "args": ["mcp", "--read-only"]
+    }
+  }
+}
