@@ -101,7 +101,7 @@ both files when two manifests claim one plugin. The fields:
 | `$comment` | One sentence that says what the file holds. |
 | `name` | The adapter's name, as `adapter:` in `atlas.yaml` gives it. It must equal the folder's name. |
 | `title` | The adapter's name for people, such as `TypeScript`. |
-| `plugins` | The built-in entry-point plugins, sorted. An entry in `atlas.yaml` with one of them needs no `adapter:`. |
+| `plugins` | The built-in entry-point plugins, sorted. An entry in `atlas.yaml` with one of them needs no `adapter:`. No two manifests name the same plugin; a test in `cli/src/adapter.rs` checks it. |
 | `program` | The program's name in a release, such as `acu-adapter-go`. |
 | `env` | Optional. Variables that `acu` sets on every run of the adapter, whatever program runs it. |
 | `dev` | Optional. How `acu` runs the adapter from its source in this repository (next table). |
@@ -130,15 +130,18 @@ each `adapters/*/check.sh` in the folders' sorted order, and skips a folder
 without one. It also skips a folder that has its own `Dockerfile`: the
 shared toolchain image lacks that adapter's tools, and the adapter's own
 workflow runs its `check.sh` in its own image. `scripts/check.sh
---all-adapters` runs those scripts too, on a machine that has the tools. The script also maps the adapter's corpus project and compares
-the count snapshot, because `scripts/check.sh` maps only the examples of the
-first four adapters. It fetches the submodule itself
+--all-adapters` runs those scripts too, on a machine that has the tools.
+The script also maps the adapter's corpus project and compares the count
+snapshot, because `scripts/check.sh` maps only the examples of the first
+four adapters. It fetches the submodule itself
 (`git submodule update --init --depth 1 corpus/<language>/<project>`).
 
 ### The toolchain image
 
 `adapters/<name>/Dockerfile` builds an image that holds the tools that
 `check.sh` needs. CI builds it with the repository's root as its context.
+`check.sh` maps the corpus project with `acu`, so the image also builds
+`acu` from the repository, with stable Rust.
 Name each base image in an `ARG <NAME>_IMAGE=` line, pinned by tag and
 digest; `scripts/check-pins.sh` fails on an image there without a digest.
 
@@ -197,9 +200,11 @@ change puts it into the release ("Put an adapter into the release"), and
 may move its checks into the shared toolchain image.
 
 Some code still names the four first adapters: the toolchain stamp in
-`cli/src/cache.rs`, and the language detection in `cli/src/studio/setup.rs`
-and `cli/src/mcp/start.rs`. A new adapter works without them, but gets no
-toolchain stamp and no detection until a later change adds them.
+`cli/src/cache.rs`, the language detection in `cli/src/studio/setup.rs`
+and `cli/src/mcp/start.rs`, and `RESTRICTED_ADAPTERS` in
+`cli/src/studio/setup.rs`. A new adapter works without them, but gets no
+toolchain stamp and no detection, and stays off in restricted mode, until a
+later change adds it there.
 
 ## Put an adapter into the release
 

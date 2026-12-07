@@ -61,7 +61,12 @@ jobs:
           load: true
           cache-from: type=gha,scope=adapter-${{ inputs.adapter }}
           cache-to: type=gha,scope=adapter-${{ inputs.adapter }},mode=max
+      # The container's user does not own the mounted checkout, so git would
+      # refuse it and its submodules as "dubious ownership". Trust them in
+      # this container only, as scripts/check.sh does for its own git calls.
       - name: Run the adapter's check.sh
         run: >-
           docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory
+          -e GIT_CONFIG_VALUE_0='*'
           "acu-adapter-$ADAPTER:ci" bash "adapters/$ADAPTER/check.sh"

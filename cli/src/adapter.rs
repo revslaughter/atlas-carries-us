@@ -533,12 +533,23 @@ mod tests {
         for (plugin, adapter) in before {
             assert_eq!(plugin_adapter(plugin), Some(adapter), "{plugin}");
         }
-        let all: usize = MANIFESTS.iter().map(|m| m.plugins.len()).sum();
-        assert_eq!(
-            all,
-            before.len(),
-            "a manifest lists a plugin that this test does not know"
-        );
+    }
+
+    #[test]
+    fn no_plugin_sits_in_two_manifests() {
+        // A plugin in two manifests would go to whichever adapter comes first.
+        // A new adapter adds its own plugins and needs no change here.
+        let mut seen = std::collections::HashMap::new();
+        for m in MANIFESTS {
+            for plugin in m.plugins {
+                if let Some(other) = seen.insert(*plugin, m.name) {
+                    panic!(
+                        "plugin {plugin} sits in the manifests of {other} and {}",
+                        m.name
+                    );
+                }
+            }
+        }
     }
 
     #[test]
