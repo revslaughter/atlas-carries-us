@@ -1,0 +1,13 @@
+{
+  "$comment": "The Python adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "python",
+  "title": "Python",
+  "plugins": ["click", "django", "fastapi", "flask", "python-main", "typer"],
+  "program": "acu-adapter-python",
+  "dev": {
+    "marker": "acu_adapter_python",
+    "command": ["python3", "-m", "acu_adapter_python"],
+    "env": { "PYTHONPATH": "{dir}" }
+  },
+  "hint": "acu-adapter-python, or acu-adapter-python.pyz on Windows, from a release archive beside acu; or a launcher that runs python3 -m acu_adapter_python with adapters/python on PYTHONPATH"
+}

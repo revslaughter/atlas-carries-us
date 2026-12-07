@@ -1,0 +1,22 @@
+{
+  "$comment": "The Rust adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "rust",
+  "title": "Rust",
+  "plugins": ["axum", "clap"],
+  "program": "acu-adapter-rust",
+  "dev": {
+    "marker": "Cargo.toml",
+    "command": [
+      "cargo",
+      "run",
+      "--quiet",
+      "--release",
+      "-p",
+      "acu-adapter-rust",
+      "--manifest-path",
+      "{dir}/Cargo.toml",
+      "--"
+    ]
+  },
+  "hint": "cargo install --path adapters/rust from a checkout"
+}

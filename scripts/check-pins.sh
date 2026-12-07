@@ -18,10 +18,23 @@
 #               action.yml, examples/github-pages/*.yml and docs/github-action.md
 #   This action `uses: revslaughter/atlas-carries-us@v<version>` = v + [workspace.package]
 #               version in Cargo.toml, so the docs name the release that comes next
+#   Adapters    each group in an adapters/<name>/pins file (format below)
 #
-# It also checks that each base image carries a digest, that each zig
-# archive carries a SHA-256 sum, and that TypeScript stays on major version
-# 6, whose API the adapters and the Svelte tools use.
+# It also checks that each base image carries a digest, in the Dockerfile and
+# in each adapters/<name>/Dockerfile, that each zig archive carries a SHA-256
+# sum, and that TypeScript stays on major version 6, whose API the adapters
+# and the Svelte tools use.
+#
+# An adapters/<name>/pins file holds one group per line:
+#
+#   <group> <file> <pattern> <file> <pattern> [<file> <pattern> ...]
+#
+# <group> names the tool. Each <file> sits relative to the repository root.
+# Each <pattern> is an extended regular expression (sed -E) that matches a
+# whole line of its file, from ^ to $, and captures the version in its first
+# group; the first line that matches gives the value. No part holds a space:
+# write [[:space:]] in a pattern. A line that starts with # holds a comment.
+# docs/adapters.md ("Ship an adapter") shows an example.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -80,7 +93,7 @@ agree TypeScript \
 
 ts_version=$(npm_pin typescript adapters/typescript/package.json)
 if [[ "$ts_version" != 6.* ]]; then
-  echo "pins: TypeScript $ts_version leaves major version 6; the adapters need the TypeScript 6 API (see docs/adapters.md)."
+  echo "pins: TypeScript $ts_version leaves major version 6; the adapters need the TypeScript 6 API (see docs/adapters/typescript.md)."
   fail=1
 fi
 
@@ -144,6 +157,48 @@ if [[ -n "$own" ]]; then
     "uses: revslaughter/atlas-carries-us@ (action.yml, examples, docs)" "$own" \
     "Cargo.toml [workspace.package] version" "v$(sed -nE '/^\[workspace\.package\]$/,/^\[/s/^version = "([^"]+)"$/\1/p' Cargo.toml)"
 fi
+
+# Each adapter's own groups, from adapters/<name>/pins (format at the top).
+# The \x01 byte separates sed's parts, so a pattern may hold a slash.
+sep=$'\x01'
+pin_value() { # file, pattern: the first group of the first line that matches
+  sed -nE "s${sep}$2${sep}\\1${sep}p" "$1" | head -1
+}
+for pins in adapters/*/pins; do
+  [[ -f "$pins" ]] || continue
+  n=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    n=$((n + 1))
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    read -ra part <<<"$line"
+    if ((${#part[@]} < 5 || ${#part[@]} % 2 == 0)); then
+      echo "pins: $pins line $n needs a group name and two or more pairs of file and pattern"
+      fail=1
+      continue
+    fi
+    sources=()
+    for ((i = 1; i < ${#part[@]}; i += 2)); do
+      file=${part[i]} pattern=${part[i + 1]} value=""
+      if [[ ! -f "$file" ]]; then
+        file="$file (no such file)"
+      elif ! value=$(pin_value "$file" "$pattern" 2>&1); then
+        echo "pins: $pins line $n: sed refuses the pattern $pattern: $value"
+        value=""
+      fi
+      sources+=("$file" "$value")
+    done
+    agree "${part[0]} ($pins)" "${sources[@]}"
+  done <"$pins"
+done
+
+# Each adapter's own toolchain image names its base images in ARG lines
+# that end in _IMAGE, as the Dockerfile does; each needs a digest.
+for dockerfile in adapters/*/Dockerfile; do
+  [[ -f "$dockerfile" ]] || continue
+  while read -r img; do
+    if [[ "$img" != *@sha256:* ]]; then echo "pins: $dockerfile names the base image $img without a digest"; fail=1; fi
+  done < <(sed -nE 's/^ARG [A-Z0-9_]+_IMAGE=(.+)$/\1/p' "$dockerfile")
+done
 
 if ((fail)); then
   echo "pins: change every file in a group together (see CONTRIBUTING.md, \"Versions\")."

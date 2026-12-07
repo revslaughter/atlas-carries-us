@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Runs every check that CI runs: pinned versions, formatting, lints, unit
-# tests, the golden files of both adapters, the end-to-end smoke test on each
-# example, the MCP server's tools, and this project's own map, whose docs
-# must stay complete.
+# tests, each adapter's own checks (adapters/*/check.sh, with its golden
+# file), the end-to-end smoke test on each example, the MCP server's tools,
+# and this project's own map, whose docs must stay complete.
 #
 #   scripts/check.sh           everything
 #   scripts/check.sh --quick   everything except the end-to-end run
+#   scripts/check.sh --all-adapters   also run the check.sh of an adapter
+#                              that has its own Dockerfile
 #
 # Run it inside the toolchain container (the devcontainer, or
 # `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh`),
@@ -30,7 +32,14 @@ export GIT_CONFIG_COUNT=11 \
   GIT_CONFIG_KEY_8=safe.directory GIT_CONFIG_VALUE_8="$root/corpus/rust/axum" \
   GIT_CONFIG_KEY_9=safe.directory GIT_CONFIG_VALUE_9="$root/corpus/javascript/commander" \
   GIT_CONFIG_KEY_10=safe.directory GIT_CONFIG_VALUE_10="$root/corpus/python/flask"
-[[ "${1:-}" == "--quick" ]] && quick=true
+all_adapters=false
+for arg in "$@"; do
+  case "$arg" in
+    --quick) quick=true ;;
+    --all-adapters) all_adapters=true ;;
+    *) echo "check.sh: unknown option $arg; use --quick or --all-adapters"; exit 2 ;;
+  esac
+done
 
 step() { printf '\n== %s\n' "$*"; }
 
@@ -40,41 +49,39 @@ go version
 node --version
 cargo --version
 python3 --version
-nightly=$(sed -nE 's/^pub const NIGHTLY: &str = "([^"]+)";$/\1/p' adapters/rust/src/toolchain.rs)
-rustup run "$nightly" rustdoc --version
-rustup run "$nightly" rust-analyzer --version
 
-step "Go adapter: format, vet, tests"
-(
-  cd adapters/go
-  unformatted=$(gofmt -l .)
-  if [[ -n "$unformatted" ]]; then echo "gofmt would change: $unformatted"; exit 1; fi
-  go vet ./...
-  go test ./...
-)
-
-step "Python adapter: compile, tests (golden file, schema, facts)"
-python3 -m compileall -q adapters/python/acu_adapter_python adapters/python/tests
-python3 -W error -m unittest discover -s adapters/python/tests
-
+# The TypeScript adapter's checks need the workspace installed.
 step "Node workspace: install, format"
 npm ci --no-audit --no-fund
 npm run format:check
 
-step "TypeScript adapter: type check, tests (golden file, schema, facts), build"
-npm run check -w adapters/typescript
-npm test -w adapters/typescript
-npm run build -w adapters/typescript
+# Each adapter keeps its own checks in adapters/<name>/check.sh, so a new
+# adapter adds its checks without a change here. The order is the folders'
+# sorted order. An adapter with its own Dockerfile needs tools that this
+# image lacks, and .github/workflows/adapter-reusable.yml checks it in its
+# own image; --all-adapters runs it here, on a machine that has its tools.
+for dir in adapters/*/; do
+  dir=${dir%/}
+  name=$(basename "$dir")
+  if [[ -f "$dir/Dockerfile" ]] && ! $all_adapters; then
+    step "Adapter $name: its own workflow runs check.sh in its own image, skipped"
+  elif [[ -f "$dir/check.sh" ]]; then
+    step "Adapter $name: adapters/$name/check.sh"
+    bash "$dir/check.sh"
+  else
+    step "Adapter $name: no check.sh, skipped"
+  fi
+done
 
 step "Viewer: type check, tests, build"
 npm run check -w viewer
 npm test -w viewer
 npm run build -w viewer
 
-step "acu and the Rust adapter: format, lints, tests (golden file, schema, facts), release build"
+step "acu: format, lints, tests; release build of acu and the Rust adapter"
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-CI=${CI:-1} cargo test --workspace
+cargo clippy -p atlas-carries-us --all-targets -- -D warnings
+CI=${CI:-1} cargo test -p atlas-carries-us
 cargo build --release --workspace
 
 if $quick; then

@@ -33,6 +33,7 @@ Read `docs/schema.md` before a change that touches data. Read
 | Every check (what CI runs) | `scripts/check.sh` |
 | Every check except end to end | `scripts/check.sh --quick` |
 | Pinned versions agree | `scripts/check-pins.sh` |
+| One adapter's checks | `adapters/<name>/check.sh` (the TypeScript adapter's needs `npm ci` first) |
 | Go adapter tests | `cd adapters/go && go test ./...` |
 | Rewrite the Go golden file | `cd adapters/go && go test ./... -update`, then read the diff |
 | TypeScript adapter type check, tests, build | `npm run check -w adapters/typescript && npm test -w adapters/typescript && npm run build -w adapters/typescript` |

@@ -40,3 +40,8 @@ rustix = { version = "1.1", features = ["fs"] }
 
 [dev-dependencies]
 tempfile = "3"
+
+# build.rs reads the adapter manifests (adapters/*/acu-adapter.json) with the
+# same JSON crate that acu uses, so the lock file gains no crate.
+[build-dependencies]
+serde_json = "1.0"
