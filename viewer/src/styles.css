@@ -737,6 +737,17 @@ header h1 {
   text-align: left;
   font-family: inherit;
 }
+/* A region's name in the overview's list. */
+.linkbtn.strong {
+  font-weight: 600;
+}
+/* Space above a row of actions in an item's panel. */
+.chips.gap8 {
+  margin-top: 8px;
+}
+.chips.gap10 {
+  margin-top: 10px;
+}
 .rel {
   margin-bottom: 12px;
 }
@@ -764,6 +775,10 @@ header h1 {
   padding: 1px 6px;
   border-radius: var(--radius-plate);
   border: 1px solid currentColor;
+}
+/* A region's colour: the viewer sets --rc from theme.ts after it inserts the element (no style attribute, for the CSP). */
+.kindpill[data-rc] {
+  color: var(--rc);
 }
 .tlink {
   color: var(--link);
@@ -971,6 +986,7 @@ header h1 {
   border-radius: 2px;
   border: 1px solid var(--edge);
   flex: none;
+  background: var(--rc);
 }
 .ed-title {
   flex: 1;

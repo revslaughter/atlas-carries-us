@@ -462,7 +462,7 @@ viewer. Show `drafted.by` and offer "mark checked".
 ## Status in acu today
 
 This list gives the state of each requirement in sections 6.2 to 6.5, as of
-Nov 2026. [`docs/studio.md`](../../studio.md) describes the guards.
+Dec 2026. [`docs/studio.md`](../../studio.md) describes the guards.
 
 ### 6.2 `acu studio`
 
@@ -480,13 +480,17 @@ Nov 2026. [`docs/studio.md`](../../studio.md) describes the guards.
    `/mcp`.
 7. No `Access-Control-Allow-Origin`, 403 on a cross-site preflight: done.
 8. No state change on GET: done.
-9. Security headers: `nosniff`, `no-referrer` and `frame-ancestors` done on
-   the viewer's pages and the API. Open: `default-src 'self'`, and all
-   three headers on `/mcp`.
+9. Security headers: done (issue #56). The viewer's pages, the data, the
+   API and `/mcp` send `Content-Security-Policy: default-src 'self';
+   frame-ancestors 'none'`, `nosniff` and `no-referrer`, refusals
+   included. The viewer sets no `style` attribute in its HTML.
 10. Guards on `/mcp`: partly done. acu checks `Host`, `Origin` and the
     bearer token before the MCP library, which checks `Host` and `Origin`
     again. Open: Fetch Metadata and the custom header.
-11. Random default port: open. The port stays 4321.
+11. Random default port: done (issue #56). `acu studio` listens on
+    `127.0.0.1:0` by default, so the system picks a free port. The start
+    line and the `Host` check name the real port. `acu serve` keeps
+    `127.0.0.1:4321`.
 
 ### 6.3 Folder browser
 

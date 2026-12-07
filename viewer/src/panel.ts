@@ -54,7 +54,19 @@ function unitChip(id: string): string {
 /** A small label in a region's colour, with the region's name: colour never works alone. */
 function rpill(id: string | undefined): string {
   const r = id ? M.regions.find(x => x.id === id) : undefined;
-  return r ? `<span class="kindpill" style="color:${regionColor(r.color)}">${esc(r.name)}</span>` : "";
+  return r ? `<span class="kindpill" data-rc="${esc(regionColor(r.color))}">${esc(r.name)}</span>` : "";
+}
+/**
+ * Gives each element under `root` with a `data-rc` attribute its region colour, as the CSS variable `--rc`.
+ * The colour goes through the DOM, not a style attribute in the HTML, so the Content-Security-Policy of acu allows it.
+ */
+export function paintRegionColors(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>("[data-rc]").forEach(el => el.style.setProperty("--rc", el.dataset.rc ?? ""));
+}
+/** Replaces the panel's content with `html`, then paints its region colours. */
+function setPanel(html: string): void {
+  panel.innerHTML = html;
+  paintRegionColors(panel);
 }
 /** The "Put it in the centre" button, for a panel that describes something that the canvas does not centre. */
 function topBar(focusBtn: boolean | undefined, st: State): string {
@@ -120,16 +132,16 @@ export function renderFor(st: State) {
 export function overview() {
   const p = M.doc.project;
   const steps = M.doc.tour?.length ?? 0;
-  panel.innerHTML = `<div class="eyebrow">Overview</div><h2 class="sans">${esc(p?.name ?? "This code")}</h2>
+  setPanel(`<div class="eyebrow">Overview</div><h2 class="sans">${esc(p?.name ?? "This code")}</h2>
   ${p?.description ? `<div class="doc">${paragraphsHTML(p.description)}</div>${draftedNote(p.descriptionDrafted)}` : `<p class="lead">This map groups the code into regions by job. Pick a region, or take the tour.</p>`}
   <h3>Ways in</h3>
   <div class="chips">${steps ? `<button class="chip action" data-tour="1">Take the tour (${steps} steps)</button>` : ""}${M.routes.length ? `<button class="chip action" data-routes="1">Trace an entry point (${M.routes.length})</button>` : ""}<button class="chip action" data-help="1">How to read this map</button></div>
   <h3>Regions</h3><ul class="plain rlist">${M.regions
     .map(
       r =>
-        `<li><button class="linkbtn" data-region="${esc(r.id)}" style="font-weight:600">${esc(r.name)}</button><div class="s">${esc(inlinePlain(r.description).split(/(?<=[.!?])\s/)[0] ?? "")}</div></li>`,
+        `<li><button class="linkbtn strong" data-region="${esc(r.id)}">${esc(r.name)}</button><div class="s">${esc(inlinePlain(r.description).split(/(?<=[.!?])\s/)[0] ?? "")}</div></li>`,
     )
-    .join("")}</ul>`;
+    .join("")}</ul>`);
 }
 
 /** Writes a region's panel: its description and reading tip, its units, and what it uses and what uses it in other regions. */
@@ -148,7 +160,7 @@ export function region(id: string) {
     }
     if (b.id === id) inc.add(a.id);
   }
-  panel.innerHTML = `<div class="eyebrow">Region</div><h2 class="sans">${esc(r.name)}</h2>
+  setPanel(`<div class="eyebrow">Region</div><h2 class="sans">${esc(r.name)}</h2>
   ${r.description ? `<div class="doc">${paragraphsHTML(r.description)}</div>` : ""}
   ${r.readingTip ? `<div class="about"><h4>Reading tip</h4><p>${inlineHTML(r.readingTip)}</p></div>` : ""}${draftedNote(r.drafted)}
   <h3>${esc(cap(M.allUnits(r.units)))}</h3><ul class="plain rlist">${r.units.map(u => `<li>${unitChip(u)}<div class="s">${esc(summary(M.units.get(u)!.c.doc) || `No doc comment on this ${M.wordOf(u)}.`)}</div></li>`).join("")}</ul>
@@ -165,7 +177,7 @@ export function region(id: string) {
           .join("")
       : `<p class="nodoc">It uses no other region.</p>`
   }
-  <h3>Regions that use it</h3><div class="chips">${[...inc].map(rpill).join(" ") || `<span class="nodoc">No other region uses it.</span>`}</div>`;
+  <h3>Regions that use it</h3><div class="chips">${[...inc].map(rpill).join(" ") || `<span class="nodoc">No other region uses it.</span>`}</div>`);
 }
 
 /**
@@ -179,7 +191,7 @@ export function unit(id: string, opt: { focusBtn?: boolean } = {}) {
     kt = M.keyItems(id, 6);
   const routes = M.routes.filter(x => M.items.get(x.item)?.unit === id);
   const folder = u.path ? folderURL(u.path) : null;
-  panel.innerHTML = `${topBar(opt.focusBtn, { v: "unit", id })}<div class="eyebrow">${esc(u.c.languageKind)} ${rpill(r?.id)}</div><h2>${esc(u.name)}</h2>
+  setPanel(`${topBar(opt.focusBtn, { v: "unit", id })}<div class="eyebrow">${esc(u.c.languageKind)} ${rpill(r?.id)}</div><h2>${esc(u.name)}</h2>
   <div class="where">${folder ? `<a href="${esc(folder)}" target="_blank" rel="noopener">Open the folder</a>` : esc(u.path)}</div>
   <h3>What it does</h3>${docHTML(u.c.doc, `No doc comment on this ${u.c.languageKind}.`)}
   ${kt.length ? `<h3>Start reading here</h3><p class="note">The exported items that other code uses most.</p><div class="chips">${kt.map(s => chip(s.id)).join("")}</div>` : ""}
@@ -187,7 +199,7 @@ export function unit(id: string, opt: { focusBtn?: boolean } = {}) {
   <h3>Imports from this code</h3><div class="chips">${u.imports.map(unitChip).join("") || `<span class="nodoc">None. It depends on nothing else here.</span>`}</div>
   <h3>Imported by</h3><div class="chips">${u.importedBy.map(unitChip).join("") || `<span class="nodoc">Nothing here imports it.</span>`}</div>
   ${u.c.externalImports?.length ? `<h3>Outside libraries</h3><div class="chips">${u.c.externalImports.map(x => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
-  ${u.files.length ? `<h3>Files</h3><ul class="plain files">${u.files.map(f => `<li>${sourceLink(f.name, f.path ?? f.name)}${f.doc ? `<div class="s">${esc(summary(f.doc))}</div>` : ""}</li>`).join("")}</ul>` : ""}`;
+  ${u.files.length ? `<h3>Files</h3><ul class="plain files">${u.files.map(f => `<li>${sourceLink(f.name, f.path ?? f.name)}${f.doc ? `<div class="s">${esc(summary(f.doc))}</div>` : ""}</li>`).join("")}</ul>` : ""}`);
 }
 
 /** One member of an item: its signature or type, its modifiers, its first doc sentence, and links to trace it and to its source. */
@@ -237,7 +249,7 @@ export function symbol(id: string, opt: { focusBtn?: boolean; member?: string } 
     const m = M.member(id, opt.member);
     if (m) {
       h += `<h3>${esc(m.languageKind)} ${esc(m.name)}</h3>${m.signature?.text ? `<pre class="sig">${esc(m.signature.text)}</pre>` : ""}${docHTML(m.doc)}
-      <div class="chips" style="margin-top:8px">${m.signature ? `<button class="chip action" data-trace="${esc(id)}" data-member="${esc(m.name)}">Trace the calls from ${esc(m.name)}</button>` : ""}${sourceLink("Open it in the source", m.location.path, m.location.line, m.location.endLine)}</div>${testsOfMember(m.id)}`;
+      <div class="chips gap8">${m.signature ? `<button class="chip action" data-trace="${esc(id)}" data-member="${esc(m.name)}">Trace the calls from ${esc(m.name)}</button>` : ""}${sourceLink("Open it in the source", m.location.path, m.location.line, m.location.endLine)}</div>${testsOfMember(m.id)}`;
     }
   }
   h += `<h3>What it is</h3>${docHTML(it.doc)}`;
@@ -250,7 +262,7 @@ export function symbol(id: string, opt: { focusBtn?: boolean; member?: string } 
     if (s.signature.text) h += `<h3>Signature</h3><pre class="sig">${esc(s.signature.text)}</pre>`;
     h += `<h3>Parameters</h3>${s.signature.params.length ? s.signature.params.map(p => `<div class="mem"><div class="sig"><span class="nm">${esc(p.name || "_")}</span> <span class="ty">${typeHTML(p.type, p.refs)}</span></div>${it.doc?.params?.[p.name ?? ""] ? `<div class="d">${inlineHTML(it.doc.params[p.name!])}</div>` : ""}</div>`).join("") : `<p class="nodoc">None.</p>`}`;
     h += `<h3>Results</h3>${s.signature.results.length ? s.signature.results.map(p => `<div class="mem"><div class="sig">${p.name ? `<span class="nm">${esc(p.name)}</span> ` : ""}<span class="ty">${typeHTML(p.type, p.refs)}</span></div></div>`).join("") : `<p class="nodoc">None.</p>`}`;
-    h += `<div class="chips" style="margin-top:10px"><button class="chip action" data-trace="${esc(id)}" data-member="">Trace the calls from ${esc(it.name)}</button></div>`;
+    h += `<div class="chips gap10"><button class="chip action" data-trace="${esc(id)}" data-member="">Trace the calls from ${esc(it.name)}</button></div>`;
   }
   if ((it.kind === "type" || it.kind === "type_alias") && s?.type)
     h += `<h3>Definition</h3><pre class="sig">${it.kind === "type_alias" ? "alias of " : ""}${typeHTML(s.type.text, s.type.refs)}</pre>`;
@@ -261,7 +273,7 @@ export function symbol(id: string, opt: { focusBtn?: boolean; member?: string } 
   const { L, R } = symbolRelations(M, id);
   h += lanesHTML(L, LANES_LEFT, "What uses it") + lanesHTML(R, LANES_RIGHT, "What it uses");
   h += testsHTML(id);
-  panel.innerHTML = h;
+  setPanel(h);
 }
 
 /** A line that names the tests of one member, up to six. */
@@ -286,7 +298,7 @@ export function trace(st: Extract<State, { v: "trace" }>) {
   if (root.route) h += routeFacts(root.route);
   const m = root.member ? M.member(root.item, root.member) : undefined;
   h += `<h3>${esc(label)}</h3>${docHTML(m ? m.doc : it.doc)}`;
-  panel.innerHTML = h;
+  setPanel(h);
 }
 
 /** Where an entry point registers, which note from atlas.yaml applies, and whether its handler sits inline or outside the code. */
@@ -301,8 +313,8 @@ function routeFacts(r: Route): string {
 export function route(id: string) {
   const r = M.routeById.get(id);
   if (!r) return;
-  panel.innerHTML = `<div class="eyebrow">${esc(ENTRY_KIND[r.kind] ?? r.kind)}</div><h2>${esc(r.name)}</h2>${routeFacts(r)}
-  ${!r.inline && r.member !== undefined ? `<h3>Handler</h3><div class="chips">${chip(r.item, r.member)}</div>` : ""}`;
+  setPanel(`<div class="eyebrow">${esc(ENTRY_KIND[r.kind] ?? r.kind)}</div><h2>${esc(r.name)}</h2>${routeFacts(r)}
+  ${!r.inline && r.member !== undefined ? `<h3>Handler</h3><div class="chips">${chip(r.item, r.member)}</div>` : ""}`);
 }
 
 /** Writes the index of entry points, grouped by the first part of each path. */
@@ -314,7 +326,7 @@ export function routesIndex() {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g)!.push(r);
   }
-  panel.innerHTML = `<div class="eyebrow">Index</div><h2 class="sans">Entry points</h2>
+  setPanel(`<div class="eyebrow">Index</div><h2 class="sans">Entry points</h2>
   <p class="lead">Every way into the code that the adapters found, grouped by the first part of its path. Click one to trace it from the handler down.</p>
   ${
     M.routes.length
@@ -323,7 +335,7 @@ export function routesIndex() {
           .map(([g, list]) => `<h3>${esc(g)}</h3>${routeList(list)}`)
           .join("")
       : `<p class="nodoc">The adapters found no entry points. Switch on an entry-point plugin in atlas.yaml.</p>`
-  }`;
+  }`);
 }
 
 /** Writes the help: how to read each view, how to move around, what the colours and lines mean, and the limits that each adapter reported. */
@@ -333,7 +345,7 @@ export function howTo() {
     p = M.doc.project,
     meta = M.doc.meta;
   const notes = meta.adapters.flatMap(a => a.notes ?? []);
-  panel.innerHTML = `<div class="eyebrow">Help</div><h2 class="sans">How to read this map</h2>
+  setPanel(`<div class="eyebrow">Help</div><h2 class="sans">How to read this map</h2>
   <div class="doc">
   <p>The map comes straight from the source. ${esc(meta.adapters.map(a => a.name).join(", "))} adapter${meta.adapters.length > 1 ? "s" : ""} read the code${meta.commit ? ` at commit <code>${esc(meta.commit.slice(0, 10))}</code>` : ""}. Every box links to its code.</p>
   <p><b>Overview.</b> Regions group ${ws} by their job. Zoom in to see the ${ws}, with their docs and most-used items.</p>
@@ -344,7 +356,7 @@ export function howTo() {
   </div>
   <h3>Keys</h3><dl class="keys"><dt><kbd>/</kbd></dt><dd>search</dd><dt><kbd>Tab</kbd> to the map, then arrows</dt><dd>move between boxes and rows</dd><dt><kbd>Enter</kbd></dt><dd>open the selected box</dd><dt><kbd>Space</kbd></dt><dd>read its docs</dd><dt><kbd>Backspace</kbd></dt><dd>back</dd><dt><kbd>Esc</kbd></dt><dd>up one level</dd><dt><kbd>0</kbd></dt><dd>overview</dd><dt><kbd>T</kbd></dt><dd>tour</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>zoom</dd></dl>
   <h3>What the map leaves out</h3><div class="doc"><ul>${notes.map(n => `<li>${esc(n)}</li>`).join("")}<li>Test code appears only under “Tests that use it”.</li>${p?.excluded?.length ? `<li>These paths were left out: ${p.excluded.map(x => `<code>${esc(x)}</code>`).join(", ")}.</li>` : ""}</ul></div>
-  <h3>Rebuild the map</h3><div class="doc"><p>Run <code>acu extract</code> beside <code>atlas.yaml</code>, then <code>acu build</code>. The project README explains the config.</p></div>`;
+  <h3>Rebuild the map</h3><div class="doc"><p>Run <code>acu extract</code> beside <code>atlas.yaml</code>, then <code>acu build</code>. The project README explains the config.</p></div>`);
 }
 
 panel.addEventListener("click", e => {
