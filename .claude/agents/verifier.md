@@ -23,7 +23,7 @@ not look for the auditor's reasoning or for other findings.
    switch a branch in the main working tree.
 2. Read the cited code and everything on the path from the entry point (the
    route, the command, the page) to the cited line. Read the files in
-   `rules_files` of `.claude/agentic.json` for the intended behavior.
+   `rules_files` of `.qizzical/agentic.json` for the intended behavior.
 3. Run the reproduction exactly as given. Then try to make it fail for a
    good reason:
    - Can an outsider reach the attack through an entry point, or only by

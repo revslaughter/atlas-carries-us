@@ -17,9 +17,9 @@ implementer, or review findings to fix on an existing PR.
 
 ## Steps
 
-1. Read the files in `rules_files` of `.claude/agentic.json`. Read
-   `docs/agentic/process.md` sections 3, 4.2, 6, and 8, and
-   `docs/agentic/testgate.md`.
+1. Read the files in `rules_files` of `.qizzical/agentic.json`. Read
+   `.claude/skills/qizzical/docs/process.md` sections 3, 4.2, 6, and 8, and
+   `.claude/skills/qizzical/docs/testgate.md`.
 2. Read the WP issue and its comments. An `Orchestrator note` comment is
    part of the spec.
 3. Read the approved stories that the issue names, and the merged contracts
@@ -31,7 +31,7 @@ implementer, or review findings to fix on an existing PR.
    1. Each test traces to a story. Where a test does not follow one step of
       a story, add a comment above it: the story file and the scenario.
    2. Each test calls the gate first, with the ID of the WP that makes it
-      pass. Use the gate helper of the project (`docs/agentic/testgate.md`).
+      pass. Use the gate helper of the project (`.claude/skills/qizzical/docs/testgate.md`).
    3. Tests call only the contracts: the types, the interfaces, and the
       constructors that the contract WP added.
 6. Prove that each test can fail. Add its WP ID to the gate file locally,
@@ -40,9 +40,9 @@ implementer, or review findings to fix on an existing PR.
 7. Run each command of the `checks` setting. All pass, with every new test
    skipped by the gate.
 8. Commit with the message `[<WP-ID>] <summary>`. Push. Open a **draft** PR
-   to the epic branch, not to `main`. Follow `docs/agentic/pull-requests.md`.
+   to the epic branch, not to `main`. Follow `.claude/skills/qizzical/docs/pull-requests.md`.
    The first line of the body is `Closes #<issue>`. Run
-   `scripts/agentic/pr-guard.py --pr <n>`. Fix any failure, push, and run it
+   `.claude/skills/qizzical/scripts/pr-guard.py --pr <n>`. Fix any failure, push, and run it
    again.
 9. Return the PR number and, for each WP, the number of tests that it must
    make pass.
