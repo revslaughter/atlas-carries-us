@@ -1,0 +1,31 @@
+<!-- The C# adapter: a console program that reads C# with Roslyn and writes an Atlas Carries Us document. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>acu-adapter-csharp</AssemblyName>
+    <RootNamespace>Acu.Adapter.CSharp</RootNamespace>
+    <Version>0.1.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Deterministic>true</Deterministic>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- acu runs the build from adapters/csharp/bin (acu-adapter.json, "dev"). -->
+    <OutDir>$(MSBuildThisFileDirectory)../bin/</OutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Roslyn, the C# compiler as a library. The version stays exact: adapters/csharp/pins checks it against the lock file. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="[5.12.0]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="acu-adapter-csharp-tests" />
+  </ItemGroup>
+
+</Project>

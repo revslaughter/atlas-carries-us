@@ -1,0 +1,485 @@
+// The entry-point plugins: aspnetcore (controllers and minimal APIs) and
+// csharp-main (a program's Main method or its top-level statements).
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Acu.Adapter.CSharp;
+
+/// <summary>Names the plugins that the adapter knows and checks a request's list.</summary>
+public static class Plugins
+{
+    /// <summary>The plugins, sorted.</summary>
+    public static readonly string[] Known = ["aspnetcore", "csharp-main"];
+
+    /// <summary>Fails on a plugin that the adapter does not know, with a message that names the known ones.</summary>
+    /// <param name="req">The request.</param>
+    public static void Check(Request req)
+    {
+        foreach (var p in req.EntryPoints)
+        {
+            if (!Known.Contains(p.Plugin))
+            {
+                throw new UsageException($"the entry-point plugin {p.Plugin} is unknown; use {string.Join(" or ", Known)}");
+            }
+        }
+    }
+}
+
+/// <summary>Finds entry points.</summary>
+public sealed partial class Extraction
+{
+    /// <summary>The minimal API methods and the HTTP method that each registers; <c>MapMethods</c> takes its methods from its arguments.</summary>
+    private static readonly Dictionary<string, string> MapVerbs = new(StringComparer.Ordinal)
+    {
+        ["MapGet"] = "GET",
+        ["MapPost"] = "POST",
+        ["MapPut"] = "PUT",
+        ["MapDelete"] = "DELETE",
+        ["MapPatch"] = "PATCH",
+        ["Map"] = "ANY",
+        ["MapMethods"] = "",
+    };
+
+    /// <summary>The MVC attributes that name HTTP methods.</summary>
+    private static readonly Dictionary<string, string> HttpAttributes = new(StringComparer.Ordinal)
+    {
+        ["HttpGet"] = "GET",
+        ["HttpPost"] = "POST",
+        ["HttpPut"] = "PUT",
+        ["HttpDelete"] = "DELETE",
+        ["HttpPatch"] = "PATCH",
+        ["HttpHead"] = "HEAD",
+        ["HttpOptions"] = "OPTIONS",
+    };
+
+    /// <summary>The entry points found, before their IDs.</summary>
+    private readonly List<EntryPoint> entryPoints = [];
+
+    /// <summary>Runs the plugins that the request names.</summary>
+    private void RunPlugins()
+    {
+        var names = req.EntryPoints.Select(p => p.Plugin).ToHashSet(StringComparer.Ordinal);
+        if (names.Contains("aspnetcore"))
+        {
+            foreach (var f in mapped)
+            {
+                MinimalApis(f);
+            }
+            foreach (var e in entities.Where(e => e.Symbol is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsStatic: false }))
+            {
+                Controller(e);
+            }
+        }
+        if (names.Contains("csharp-main"))
+        {
+            Programs();
+        }
+    }
+
+    /// <summary>Returns the entry points with their IDs: <c>http:GET /path</c> or <c>cli:name</c>, with <c>@file:line</c> on a second one of one name; sorted by ID.</summary>
+    private List<EntryPoint> FinishEntryPoints()
+    {
+        var taken = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ep in entryPoints.OrderBy(x => x.RegisteredAt.Path, StringComparer.Ordinal).ThenBy(x => x.RegisteredAt.Line).ThenBy(x => x.Name, StringComparer.Ordinal))
+        {
+            var id = ep.Kind + ":" + ep.Name;
+            if (!taken.Add(id))
+            {
+                id += "@" + ep.RegisteredAt.Path + ":" + ep.RegisteredAt.Line;
+                taken.Add(id);
+            }
+            ep.Id = id;
+        }
+        return [.. entryPoints.OrderBy(x => x.Id, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Finds the minimal API routes of one file: <c>MapGet</c> and its kin on a route builder of ASP.NET Core, with the prefixes of the <c>MapGroup</c> calls that lead to it.</summary>
+    /// <param name="file">A mapped file.</param>
+    private void MinimalApis(string file)
+    {
+        var model = Model(file);
+        foreach (var inv in ws.Trees[file].GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (inv.Expression is not MemberAccessExpressionSyntax ma || !MapVerbs.TryGetValue(ma.Name.Identifier.ValueText, out var verb) || !Framework(inv, model))
+            {
+                continue;
+            }
+            var args = inv.ArgumentList.Arguments;
+            if (args.Count < 2)
+            {
+                continue;
+            }
+            if (Arg(args, 0, "pattern") is not { } patternArg || model.GetConstantValue(patternArg.Expression).Value is not string pattern)
+            {
+                continue;
+            }
+            var verbs = new List<string>();
+            if (verb.Length > 0)
+            {
+                verbs.Add(verb);
+            }
+            else if (Arg(args, 1, "httpMethods") is { } methodsArg)
+            {
+                verbs.AddRange(methodsArg.Expression.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>()
+                    .Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)).Select(l => l.Token.ValueText.ToUpperInvariant()));
+            }
+            var around = Around(inv);
+            var registrar = around is null ? null : Caller(inv, around);
+            if (registrar is null)
+            {
+                continue;
+            }
+            var handlerArg = Arg(args, args.Count - 1, "handler") ?? args[^1];
+            var handler = HandlerOf(handlerArg.Expression, model, registrar);
+            var at = new Location { Path = RepoPath(file), Line = Line(inv) };
+            foreach (var prefix in Prefixes(ma.Expression, model, 0, []).Order(StringComparer.Ordinal))
+            {
+                var path = JoinRoute(prefix, pattern);
+                foreach (var v in verbs.Distinct(StringComparer.Ordinal))
+                {
+                    entryPoints.Add(new EntryPoint
+                    {
+                        Kind = "http",
+                        Name = v + " " + path,
+                        Method = v,
+                        Path = path,
+                        Handler = handler.Id,
+                        Inline = handler.Inline ? true : null,
+                        ExternalHandler = handler.External,
+                        Registrar = handler.Inline ? null : registrar.Id,
+                        RegisteredAt = at,
+                        Plugin = "aspnetcore",
+                    });
+                }
+            }
+        }
+    }
+
+    /// <summary>Returns an argument by its name, else by its position.</summary>
+    /// <param name="args">The arguments.</param>
+    /// <param name="index">The position.</param>
+    /// <param name="name">The parameter's name.</param>
+    private static ArgumentSyntax? Arg(SeparatedSyntaxList<ArgumentSyntax> args, int index, string name)
+    {
+        var named = args.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == name);
+        if (named is not null)
+        {
+            return named;
+        }
+        return index < args.Count && args[index].NameColon is null ? args[index] : null;
+    }
+
+    /// <summary>Reports whether a call goes to ASP.NET Core's routing: Roslyn binds it there, or it binds nowhere and the map holds no method of its name.</summary>
+    /// <param name="inv">The call.</param>
+    /// <param name="model">The file's semantic model.</param>
+    private bool Framework(InvocationExpressionSyntax inv, SemanticModel model)
+    {
+        var info = model.GetSymbolInfo(inv);
+        var m = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
+        if (m is null)
+        {
+            return true;
+        }
+        if (Lookup(m) is not null)
+        {
+            return false;
+        }
+        var ns = (m.ReducedFrom ?? m).ContainingNamespace?.ToDisplayString() ?? "";
+        return ns.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal);
+    }
+
+    /// <summary>Describes the handler of a route.</summary>
+    /// <param name="Id">The ID of the method that serves the route, or of the registering method for an inline handler.</param>
+    /// <param name="Inline">True when a lambda in the registering code serves the route.</param>
+    /// <param name="External">The handler's name when it lives outside the map.</param>
+    private sealed record Handler(string Id, bool Inline, string? External);
+
+    /// <summary>Finds the handler of a route: a method of the map that a method group names, else the registering method.</summary>
+    /// <param name="expr">The handler argument.</param>
+    /// <param name="model">The file's semantic model.</param>
+    /// <param name="registrar">The method that registers the route.</param>
+    private Handler HandlerOf(ExpressionSyntax expr, SemanticModel model, Entity registrar)
+    {
+        if (expr is LambdaExpressionSyntax or AnonymousMethodExpressionSyntax)
+        {
+            return new Handler(registrar.Id, true, null);
+        }
+        var (sym, _) = Bind(expr, model);
+        if (sym is IMethodSymbol m)
+        {
+            if (Lookup(m) is { } e)
+            {
+                return new Handler(e.Id, false, null);
+            }
+            return new Handler(registrar.Id, false, m.ContainingType is null ? m.Name : m.ContainingType.Name + "." + m.Name);
+        }
+        return new Handler(registrar.Id, true, null);
+    }
+
+    /// <summary>Returns the route prefixes that a route builder carries: the patterns of the <c>MapGroup</c> calls that made it, followed through locals, fluent calls and the callers of a method that takes the builder as a parameter.</summary>
+    /// <param name="expr">The builder expression.</param>
+    /// <param name="model">Its file's semantic model.</param>
+    /// <param name="depth">The depth so far, to stop a long or circular chain.</param>
+    /// <param name="seen">The methods followed so far.</param>
+    private HashSet<string> Prefixes(ExpressionSyntax expr, SemanticModel model, int depth, HashSet<Entity> seen)
+    {
+        var none = new HashSet<string>(StringComparer.Ordinal) { "" };
+        if (depth > 12)
+        {
+            return none;
+        }
+        while (expr is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+        {
+            expr = expr is ParenthesizedExpressionSyntax par ? par.Expression : ((PostfixUnaryExpressionSyntax)expr).Operand;
+        }
+        switch (expr)
+        {
+            case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv:
+                var inner = Prefixes(ma.Expression, model, depth + 1, seen);
+                if (ma.Name.Identifier.ValueText == "MapGroup" && Framework(inv, model))
+                {
+                    var arg = Arg(inv.ArgumentList.Arguments, 0, "prefix");
+                    if (arg is null || model.GetConstantValue(arg.Expression).Value is not string prefix)
+                    {
+                        return inner;
+                    }
+                    return inner.Select(p => JoinRoute(p, prefix)).ToHashSet(StringComparer.Ordinal);
+                }
+                return inner;
+            case IdentifierNameSyntax id:
+                var sym = model.GetSymbolInfo(id).Symbol;
+                if (sym is ILocalSymbol local)
+                {
+                    var init = local.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<VariableDeclaratorSyntax>().FirstOrDefault()?.Initializer?.Value;
+                    return init is null ? none : Prefixes(init, Model(Workspace.RelPath(init.SyntaxTree, req.Root)), depth + 1, seen);
+                }
+                if (sym is IParameterSymbol param && param.ContainingSymbol is IMethodSymbol method && Lookup(method) is { } me && seen.Add(me))
+                {
+                    var found = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var (call, callModel) in callers.GetValueOrDefault(me) ?? [])
+                    {
+                        if (ArgumentFor(call, callModel, param) is { } argExpr)
+                        {
+                            found.UnionWith(Prefixes(argExpr, callModel, depth + 1, seen));
+                        }
+                    }
+                    seen.Remove(me);
+                    return found.Count > 0 ? found : none;
+                }
+                return none;
+        }
+        return none;
+    }
+
+    /// <summary>Returns the expression that a call passes for a parameter; for an extension method, the receiver passes the first.</summary>
+    /// <param name="call">The call.</param>
+    /// <param name="model">The call's semantic model.</param>
+    /// <param name="param">The parameter.</param>
+    private static ExpressionSyntax? ArgumentFor(InvocationExpressionSyntax call, SemanticModel model, IParameterSymbol param)
+    {
+        if (model.GetOperation(call) is Microsoft.CodeAnalysis.Operations.IInvocationOperation op)
+        {
+            var arg = op.Arguments.FirstOrDefault(a => a.Parameter?.Ordinal == param.Ordinal);
+            switch (arg?.Value.Syntax)
+            {
+                case ArgumentSyntax a2:
+                    return a2.Expression;
+                case ExpressionSyntax e:
+                    return e;
+            }
+        }
+        var method = (IMethodSymbol)param.ContainingSymbol;
+        var index = param.Ordinal;
+        if (method.IsExtensionMethod && call.Expression is MemberAccessExpressionSyntax ma)
+        {
+            if (index == 0)
+            {
+                return ma.Expression;
+            }
+            index--;
+        }
+        var args = call.ArgumentList.Arguments;
+        return args.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == param.Name)?.Expression
+            ?? (index < args.Count && args[index].NameColon is null ? args[index].Expression : null);
+    }
+
+    /// <summary>Joins a route prefix and a pattern as ASP.NET Core does: one slash between them, and a slash in front.</summary>
+    /// <param name="prefix">The prefix, perhaps empty.</param>
+    /// <param name="pattern">The pattern, as written.</param>
+    public static string JoinRoute(string prefix, string pattern)
+    {
+        if (prefix.Length == 0)
+        {
+            return pattern.StartsWith('/') ? pattern : "/" + pattern;
+        }
+        return prefix.TrimEnd('/') + "/" + pattern.TrimStart('/');
+    }
+
+    /// <summary>Finds the routes of a controller: each public action with an HTTP or route attribute, under the controller's own route.</summary>
+    /// <param name="e">A class's entity.</param>
+    private void Controller(Entity e)
+    {
+        var t = (INamedTypeSymbol)e.Symbol;
+        if (!IsController(t))
+        {
+            return;
+        }
+        var classRoutes = Templates(t.GetAttributes(), "Route");
+        var area = t.GetAttributes().Where(a => AttrName(a) == "Area").Select(a => a.ConstructorArguments.FirstOrDefault().Value as string).FirstOrDefault(x => x is not null);
+        var controller = t.Name.EndsWith("Controller", StringComparison.Ordinal) ? t.Name[..^"Controller".Length] : t.Name;
+        foreach (var me in entities.Where(x => x.Owner == e && x.Symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }))
+        {
+            var m = (IMethodSymbol)me.Symbol;
+            var attrs = m.GetAttributes();
+            if (attrs.Any(a => AttrName(a) == "NonAction"))
+            {
+                continue;
+            }
+            var routes = new List<(string Verb, string? Template, SyntaxNode? At)>();
+            var methodRoutes = Templates(attrs, "Route");
+            foreach (var a in attrs)
+            {
+                var name = AttrName(a);
+                if (HttpAttributes.TryGetValue(name, out var verb))
+                {
+                    var tmpl = a.ConstructorArguments.FirstOrDefault().Value as string;
+                    if (tmpl is not null)
+                    {
+                        routes.Add((verb, tmpl, a.ApplicationSyntaxReference?.GetSyntax()));
+                    }
+                    else if (methodRoutes.Count > 0)
+                    {
+                        routes.AddRange(methodRoutes.Select(r => (verb, (string?)r, a.ApplicationSyntaxReference?.GetSyntax())));
+                    }
+                    else
+                    {
+                        routes.Add((verb, null, a.ApplicationSyntaxReference?.GetSyntax()));
+                    }
+                }
+                else if (name == "AcceptVerbs")
+                {
+                    var verbs = a.ConstructorArguments.SelectMany(c => c.Kind == TypedConstantKind.Array ? c.Values : [c]).Select(v => v.Value as string).OfType<string>();
+                    var tmpl = a.NamedArguments.FirstOrDefault(n => n.Key == "Route").Value.Value as string;
+                    foreach (var v in verbs)
+                    {
+                        routes.Add((v.ToUpperInvariant(), tmpl, a.ApplicationSyntaxReference?.GetSyntax()));
+                    }
+                }
+            }
+            if (routes.Count == 0)
+            {
+                var routeAttr = attrs.FirstOrDefault(a => AttrName(a) == "Route")?.ApplicationSyntaxReference?.GetSyntax();
+                if (methodRoutes.Count > 0)
+                {
+                    routes.AddRange(methodRoutes.Select(r => ("ANY", (string?)r, routeAttr)));
+                }
+                else if (classRoutes.Count > 0)
+                {
+                    routes.Add(("ANY", null, null));
+                }
+            }
+            foreach (var (verb, tmpl, at) in routes)
+            {
+                var bases = tmpl is not null && (tmpl.StartsWith('/') || tmpl.StartsWith("~/", StringComparison.Ordinal)) || classRoutes.Count == 0 ? [""] : classRoutes;
+                foreach (var b in bases)
+                {
+                    var template = tmpl is null ? b : tmpl.StartsWith("~/", StringComparison.Ordinal) ? tmpl[1..] : JoinRoute(b, tmpl);
+                    var path = ReplaceTokens(JoinRoute("", template), controller, m.Name, area);
+                    var line = at is null ? Line(me.Decl) : Line(at);
+                    entryPoints.Add(new EntryPoint
+                    {
+                        Kind = "http",
+                        Name = verb + " " + path,
+                        Method = verb,
+                        Path = path,
+                        Handler = me.Id,
+                        RegisteredAt = new Location { Path = RepoPath(me.File), Line = line },
+                        Plugin = "aspnetcore",
+                    });
+                }
+            }
+        }
+    }
+
+    /// <summary>Reports whether a class is an MVC controller: it or a base carries <c>[ApiController]</c> or <c>[Controller]</c>, a base is named <c>Controller</c> or <c>ControllerBase</c>, or its own name ends with <c>Controller</c>; and no <c>[NonController]</c>.</summary>
+    /// <param name="t">The class.</param>
+    private static bool IsController(INamedTypeSymbol t)
+    {
+        if (t.GetAttributes().Any(a => AttrName(a) == "NonController") || t.DeclaredAccessibility != Accessibility.Public)
+        {
+            return false;
+        }
+        for (var c = t; c is not null; c = c.BaseType)
+        {
+            if (c.GetAttributes().Any(a => AttrName(a) is "ApiController" or "Controller"))
+            {
+                return true;
+            }
+            if (!SymbolEqualityComparer.Default.Equals(c, t) && c.Name is "Controller" or "ControllerBase")
+            {
+                return true;
+            }
+        }
+        return t.Name.EndsWith("Controller", StringComparison.Ordinal);
+    }
+
+    /// <summary>Returns the templates of the attributes of one name.</summary>
+    /// <param name="attrs">The attributes.</param>
+    /// <param name="name">The attribute's name, without <c>Attribute</c>.</param>
+    private static List<string> Templates(IEnumerable<AttributeData> attrs, string name) =>
+        attrs.Where(a => AttrName(a) == name).Select(a => a.ConstructorArguments.FirstOrDefault().Value as string).OfType<string>().ToList();
+
+    /// <summary>Returns an attribute's class name without <c>Attribute</c>; an unresolved attribute gives the name as written.</summary>
+    /// <param name="a">The attribute.</param>
+    private static string AttrName(AttributeData a)
+    {
+        var name = a.AttributeClass?.Name ?? "";
+        return name.EndsWith("Attribute", StringComparison.Ordinal) ? name[..^"Attribute".Length] : name;
+    }
+
+    /// <summary>Replaces the route tokens <c>[controller]</c>, <c>[action]</c> and <c>[area]</c>, as MVC does; an action loses the suffix <c>Async</c>.</summary>
+    /// <param name="path">The route.</param>
+    /// <param name="controller">The controller's name without <c>Controller</c>.</param>
+    /// <param name="action">The method's name.</param>
+    /// <param name="area">The area, if any.</param>
+    private static string ReplaceTokens(string path, string controller, string action, string? area)
+    {
+        if (action.EndsWith("Async", StringComparison.Ordinal) && action.Length > 5)
+        {
+            action = action[..^5];
+        }
+        path = path.Replace("[controller]", controller, StringComparison.OrdinalIgnoreCase)
+            .Replace("[action]", action, StringComparison.OrdinalIgnoreCase);
+        if (area is not null)
+        {
+            path = path.Replace("[area]", area, StringComparison.OrdinalIgnoreCase);
+        }
+        return path;
+    }
+
+    /// <summary>Finds each program: the top-level statements of a project, else a static <c>Main</c> method of a project that builds a program.</summary>
+    private void Programs()
+    {
+        foreach (var group in entities.GroupBy(e => e.Project))
+        {
+            var p = group.Key;
+            var tls = group.FirstOrDefault(e => e.LanguageKind == "top-level statements");
+            var mains = tls is not null
+                ? [tls]
+                : group.Where(e => p.IsExe && e.Symbol is IMethodSymbol { Name: "Main", IsStatic: true, MethodKind: MethodKind.Ordinary }).ToList();
+            foreach (var m in mains)
+            {
+                entryPoints.Add(new EntryPoint
+                {
+                    Kind = "cli",
+                    Name = p.Name,
+                    Handler = m.Id,
+                    RegisteredAt = new Location { Path = RepoPath(m.File), Line = Line(m.Decl) },
+                    Plugin = "csharp-main",
+                });
+            }
+        }
+    }
+}
