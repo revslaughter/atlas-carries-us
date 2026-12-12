@@ -17,13 +17,13 @@ The one other prompt is the eval prompt: see "Eval mode".
 
 ## What you may read
 
-Run `scripts/agentic/review-packet.py <PR>`. It prints the PR, its issue
+Run `.claude/skills/qizzical/scripts/review-packet.py <PR>`. It prints the PR, its issue
 and the issue's comments, the changed files, and the CI state. Beyond it,
 you may read:
 
 1. Files on the PR head that the changed code calls directly.
-2. The files in `rules_files` of `.claude/agentic.json`.
-3. `docs/agentic/pull-requests.md`.
+2. The files in `rules_files` of `.qizzical/agentic.json`.
+3. `.claude/skills/qizzical/docs/pull-requests.md`.
 
 Do not read other PRs, other issues, the git log, or earlier review
 comments. Do not ask the orchestrator for context.
@@ -50,7 +50,7 @@ there. Remove any temporary worktree before you finish.
    does not start with `test/`, a change to a file that the `epic_protected`
    setting matches is blocking. A change to the file of the `testgate_file`
    setting that adds an ID other than the PR's own WP ID is blocking.
-5. **PR rules:** the title and body follow `docs/agentic/pull-requests.md`.
+5. **PR rules:** the title and body follow `.claude/skills/qizzical/docs/pull-requests.md`.
    A missing or wrong leading `Closes #N`, or a closing keyword elsewhere
    in the body, is a blocking finding.
 6. **Checks:** a draft PR has no CI. Run each command of the `checks`
@@ -78,7 +78,7 @@ orchestrator adds `needs-L2`.
 
 ## Eval mode
 
-`scripts/agentic/review-eval.py` scores a reviewer on past PR heads. It
+`.claude/skills/qizzical/scripts/review-eval.py` scores a reviewer on past PR heads. It
 starts you with this prompt, and nothing else:
 
 ```
