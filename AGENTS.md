@@ -70,13 +70,13 @@ Install it with
 Docker is installed on each machine the developer uses, but it is not always
 running. Before you run the checks locally, check it:
 
-1. Run `docker info`. If it fails, tell the developer to start Docker and
-   stop. Do not run the checks outside Docker to get around it.
-2. Build the pinned toolchain image once per Dockerfile change:
+1. Run `docker info`. If it fails, start the docker daemon. If that fails,
+   tell the developer to start it. Do not run the checks outside Docker to get around it.
+3. Build the pinned toolchain image once per Dockerfile change:
    `docker build --target toolchain -t acu-toolchain .` (add
    `--build-arg REGISTRY=mirror.gcr.io` on a pull limit; see "Working in a
    restricted network", item 1).
-3. Run the quick checks in it, with the working tree mounted:
+4. Run the quick checks in it, with the working tree mounted:
    `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh --quick`.
 
 Use the image when the local tools differ from the pinned versions. For
