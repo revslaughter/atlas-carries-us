@@ -152,7 +152,7 @@ viewer can link `[]*Route` to `Route`.
 | Field | Required | Holds |
 | --- | --- | --- |
 | `raw` | yes | The comment as written, without comment markers. |
-| `format` | yes | `godoc`, `jsdoc`, `tsdoc`, `xmldoc`, `rustdoc`, `docstring-google`, `docstring-numpy`, `docstring-sphinx`, `markdown` or `plain`. |
+| `format` | yes | `godoc`, `jsdoc`, `tsdoc`, `javadoc`, `xmldoc`, `rustdoc`, `docstring-google`, `docstring-numpy`, `docstring-sphinx`, `markdown` or `plain`. `javadoc` is the comment style of Java's Javadoc; the Java adapter (#21) is its first user. |
 | `summary` | yes | The first sentence, in the inline subset. |
 | `description` | yes | A list of blocks (section 8.2). |
 | `params`, `typeParams` | no | Maps from a parameter's name to its text. |
