@@ -1,0 +1,14 @@
+{
+  "note": "The cases of scripts/agentic/review-eval.py. Each case is a PR head that a review saw. kind `defect`: a blocking review found a real defect there; `file` and one to three `keywords` say how to tell that a new review found the same defect. kind `clean`: a merged head with no known later defect. `sha` is the full ID of the head that the review saw (it must be fetchable: git fetch origin <sha>). Put cases in `cases`. The loader ignores `example`. See docs/agentic/review-eval.md.",
+  "cases": [],
+  "example": {
+    "id": "pr12-a",
+    "kind": "defect",
+    "pr": 12,
+    "sha": "0000000000000000000000000000000000000000",
+    "issue": 9,
+    "file": "src/orders/total.py",
+    "defect": "the total adds the discount to the price instead of subtracting it",
+    "keywords": ["discount", "subtract"]
+  }
+}

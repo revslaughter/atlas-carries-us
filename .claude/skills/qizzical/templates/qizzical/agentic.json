@@ -1,0 +1,10 @@
+{
+  "checks": [],
+  "contract": [],
+  "deps_files": [],
+  "limit": 6,
+  "run_limit": 6,
+  "default_model": "sonnet",
+  "rules_files": ["AGENTS.md"],
+  "code_index": "auto"
+}
