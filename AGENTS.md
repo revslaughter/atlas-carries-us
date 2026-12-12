@@ -65,6 +65,25 @@ from the nightly that `NIGHTLY` in `adapters/rust/src/toolchain.rs` names.
 Install it with
 `rustup toolchain install nightly-2026-11-01 --profile minimal --component rust-src,rust-analyzer`.
 
+## Run the checks in Docker
+
+Docker is installed on each machine the developer uses, but it is not always
+running. Before you run the checks locally, check it:
+
+1. Run `docker info`. If it fails, tell the developer to start Docker and
+   stop. Do not run the checks outside Docker to get around it.
+2. Build the pinned toolchain image once per Dockerfile change:
+   `docker build --target toolchain -t acu-toolchain .` (add
+   `--build-arg REGISTRY=mirror.gcr.io` on a pull limit; see "Working in a
+   restricted network", item 1).
+3. Run the quick checks in it, with the working tree mounted:
+   `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh --quick`.
+
+Use the image when the local tools differ from the pinned versions. For
+example, a local Go or Rust nightly that differs from the `Dockerfile` fails
+checks that pass in CI. Name the tool versions in your report when you use
+the image.
+
 ## Dogfood the map server
 
 `.mcp.json` registers this project's own map as the MCP server `atlas`:
