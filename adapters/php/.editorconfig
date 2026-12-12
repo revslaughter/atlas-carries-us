@@ -1,0 +1,7 @@
+# Editor rules for the PHP adapter: PSR-12 asks for four-space indents in
+# PHP code. The repository's root .editorconfig holds the other rules.
+[*.php]
+indent_size = 4
+
+[bin/acu-adapter-php]
+indent_size = 4

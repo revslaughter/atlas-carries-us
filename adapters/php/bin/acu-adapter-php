@@ -1,0 +1,16 @@
+#!/usr/bin/env php
+<?php
+
+// The PHP adapter's program: loads the adapter and nikic/php-parser from
+// vendor/, which `composer install` writes, and runs Main.
+
+declare(strict_types=1);
+
+$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "acu-adapter-php: the adapter has no vendor/ folder yet; run `composer install --working-dir=adapters/php`, then run it again.\n");
+    exit(1);
+}
+require $autoload;
+
+exit(\Acu\Php\Main::run($argv));
