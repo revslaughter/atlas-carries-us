@@ -1,0 +1,3 @@
+# Build outputs of the adapter, and of the fixture that its tests build.
+.build/
+testdata/fixture/.build/

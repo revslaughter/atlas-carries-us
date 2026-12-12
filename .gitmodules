@@ -48,3 +48,8 @@
 	url = https://github.com/pallets/flask
 	shallow = true
 	update = none
+[submodule "corpus/swift/swift-argument-parser"]
+	path = corpus/swift/swift-argument-parser
+	url = https://github.com/apple/swift-argument-parser
+	shallow = true
+	update = none
