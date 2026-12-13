@@ -164,9 +164,9 @@ on-demand imports.
 5. Implicit members (a default constructor, a record's accessors and
    canonical constructor, an enum's `values`), lambdas, anonymous classes
    and local classes make no symbols.
-6. `satisfies` lists a type's supertypes outside the map, such as
-   `java.lang.Comparable<Book>`, except `java.lang.Object`, `java.lang.Enum`
-   and `java.lang.Record`.
+6. `satisfies` lists a type's supertypes outside the map, as written, such
+   as `Comparable<Book>`, except `java.lang.Object`, `java.lang.Enum` and
+   `java.lang.Record`.
 
 ## Docs
 
@@ -277,9 +277,9 @@ The output's notes list the limits, and add, when they apply:
 1. **Fixture**, `adapters/java/testdata/fixture`: an invented lending
    library. A Maven parent with two projects (`lending-core`,
    `lending-cli`), a Gradle project (`lending-web`), and Spring stand-ins
-   under `stubs/` on the `sourcepath`, so that the Spring plugin runs with
-   resolved annotations. JAX-RS, JUnit and TestNG stay unresolved, so both
-   modes run. It holds Markdown and HTML docs, overloads, records, enums,
+   in `adapters/java/testdata/stubs` on the `sourcepath`, so that the Spring
+   plugin runs with resolved annotations. JAX-RS, JUnit and TestNG stay
+   unresolved, so both modes run. It holds Markdown and HTML docs, overloads, records, enums,
    sealed types, generics, nested tests, a split package, on-demand imports
    and an instance `main`. A golden file, a schema test and named facts
    cover it. `examples/lending-java/atlas.yaml` maps it, with a count

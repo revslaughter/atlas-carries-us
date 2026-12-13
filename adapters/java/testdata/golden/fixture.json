@@ -1,0 +1,4925 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-java",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "java"
+    ],
+    "adapters": [
+      {
+        "name": "java",
+        "version": "0.1.0",
+        "language": "java",
+        "root": ".",
+        "notes": [
+          "Without the project's dependencies on the class path (the options classpath or classpathFile), edges to framework and library types drop out; edges between the project's own types stay.",
+          "A call through an interface or a base class points at that type's method; the viewer follows implements, extends and overrides edges.",
+          "Calls in static initializers, and in field initializers of a class without an explicit constructor, make no edge.",
+          "Annotation processors do not run, so Lombok, MapStruct and kin add no members.",
+          "Reflection, dependency injection and proxies hide what code runs; the map shows only the calls that the code writes.",
+          "A method's ID holds its parameter types only when an overload shares its name, so adding an overload changes the ID of the method that had none.",
+          "Lambdas, anonymous classes and local classes make no symbols; their calls count for the member around them.",
+          "javac could not resolve 29 names; give the project's dependencies with the option classpath or classpathFile to see edges to them.",
+          "Annotation processors stay off, so the members that these annotations generate do not appear: lombok.Getter.",
+          "These packages span two or more projects; each sits under the project of its first file: org.example.lending.report (lending-cli, lending-core).",
+          "These files hold syntax errors, so parts of them may be missing: lending-core/src/main/java/org/example/lending/drafts/Draft.java.",
+          "The adapter compiles every file on the class path, so these module declarations stay out: lending-core/src/main/java/module-info.java."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "java:file:lending-cli/src/main/java/Quick.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Quick.java",
+      "path": "lending-cli/src/main/java/Quick.java",
+      "parent": "java:pkg:(default)",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendCtl.java",
+      "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+      "parent": "java:pkg:org.example.lending.cli",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "ConsoleReport.java",
+      "path": "lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+      "parent": "java:pkg:org.example.lending.report",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Book.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Book.java",
+      "path": "lending-core/src/main/java/org/example/lending/Book.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/BookId.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookId.java",
+      "path": "lending-core/src/main/java/org/example/lending/BookId.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Labelled.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Labelled.java",
+      "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Ledger.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Ledger.java",
+      "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/LendingException.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendingException.java",
+      "path": "lending-core/src/main/java/org/example/lending/LendingException.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Library.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.java",
+      "path": "lending-core/src/main/java/org/example/lending/Library.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Loan.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Loan.java",
+      "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/Status.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Status.java",
+      "path": "lending-core/src/main/java/org/example/lending/Status.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Audited.java",
+      "path": "lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+      "parent": "java:pkg:org.example.lending.annotations",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/drafts/Draft.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Draft.java",
+      "path": "lending-core/src/main/java/org/example/lending/drafts/Draft.java",
+      "parent": "java:pkg:org.example.lending.drafts",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/package-info.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "package-info.java",
+      "path": "lending-core/src/main/java/org/example/lending/package-info.java",
+      "parent": "java:pkg:org.example.lending",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/report/Report.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Report.java",
+      "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
+      "parent": "java:pkg:org.example.lending.report",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "AbstractStore.java",
+      "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+      "parent": "java:pkg:org.example.lending.store",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MemoryStore.java",
+      "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+      "parent": "java:pkg:org.example.lending.store",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-core/src/main/java/org/example/lending/store/Store.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Store.java",
+      "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
+      "parent": "java:pkg:org.example.lending.store",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-web/src/main/java/org/example/lending/web/BookController.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookController.java",
+      "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+      "parent": "java:pkg:org.example.lending.web",
+      "language": "java"
+    },
+    {
+      "id": "java:file:lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LoanResource.java",
+      "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+      "parent": "java:pkg:org.example.lending.web",
+      "language": "java"
+    },
+    {
+      "id": "java:file:shared/routes/org/example/lending/web/Routes.java",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Routes.java",
+      "path": "shared/routes/org/example/lending/web/Routes.java",
+      "parent": "java:pkg:org.example.lending.web",
+      "language": "java"
+    },
+    {
+      "id": "java:mod:lending-cli",
+      "kind": "module",
+      "languageKind": "Maven project",
+      "name": "lending-cli",
+      "path": "lending-cli",
+      "language": "java"
+    },
+    {
+      "id": "java:mod:lending-core",
+      "kind": "module",
+      "languageKind": "Maven project",
+      "name": "lending-core",
+      "path": "lending-core",
+      "language": "java"
+    },
+    {
+      "id": "java:mod:lending-web",
+      "kind": "module",
+      "languageKind": "Gradle project",
+      "name": "lending-web",
+      "path": "lending-web",
+      "language": "java"
+    },
+    {
+      "id": "java:pkg:(default)",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "(default)",
+      "path": "lending-cli/src/main/java",
+      "parent": "java:mod:lending-cli",
+      "language": "java",
+      "unit": true
+    },
+    {
+      "id": "java:pkg:org.example.lending",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending",
+      "path": "lending-core/src/main/java/org/example/lending",
+      "parent": "java:mod:lending-core",
+      "language": "java",
+      "unit": true,
+      "doc": {
+        "raw": "Lends books to members and keeps track of loans.\n\n<p>The package holds the rules. Its main parts:\n<ul>\n  <li>{@link Library}, which applies the rules;</li>\n  <li>{@link org.example.lending.store.Store}, which keeps the books.</li>\n</ul>\n\n@since 1.0",
+        "format": "javadoc",
+        "summary": "Lends books to members and keeps track of loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to members and keeps track of loans."
+          },
+          {
+            "type": "paragraph",
+            "text": "The package holds the rules. Its main parts:"
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[Library](sym:java:org.example.lending#Library), which applies the rules;",
+              "[org.example.lending.store.Store](sym:java:org.example.lending.store#Store), which keeps the books."
+            ]
+          }
+        ],
+        "since": "1.0"
+      }
+    },
+    {
+      "id": "java:pkg:org.example.lending.annotations",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.annotations",
+      "path": "lending-core/src/main/java/org/example/lending/annotations",
+      "parent": "java:mod:lending-core",
+      "language": "java",
+      "unit": true
+    },
+    {
+      "id": "java:pkg:org.example.lending.cli",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.cli",
+      "path": "lending-cli/src/main/java/org/example/lending/cli",
+      "parent": "java:mod:lending-cli",
+      "language": "java",
+      "unit": true
+    },
+    {
+      "id": "java:pkg:org.example.lending.drafts",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.drafts",
+      "path": "lending-core/src/main/java/org/example/lending/drafts",
+      "parent": "java:mod:lending-core",
+      "language": "java",
+      "unit": true
+    },
+    {
+      "id": "java:pkg:org.example.lending.report",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.report",
+      "path": "lending-cli/src/main/java/org/example/lending/report",
+      "parent": "java:mod:lending-cli",
+      "language": "java",
+      "unit": true,
+      "externalImports": [
+        "lombok"
+      ]
+    },
+    {
+      "id": "java:pkg:org.example.lending.store",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.store",
+      "path": "lending-core/src/main/java/org/example/lending/store",
+      "parent": "java:mod:lending-core",
+      "language": "java",
+      "unit": true
+    },
+    {
+      "id": "java:pkg:org.example.lending.web",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.web",
+      "path": "lending-web/src/main/java/org/example/lending/web",
+      "parent": "java:mod:lending-web",
+      "language": "java",
+      "unit": true,
+      "externalImports": [
+        "jakarta.ws.rs",
+        "org.springframework.web.bind.annotation"
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "id": "java:(default)#Quick",
+      "kind": "class",
+      "languageKind": "implicit class",
+      "name": "Quick",
+      "parent": "java:file:lending-cli/src/main/java/Quick.java",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/Quick.java",
+        "line": 4,
+        "endLine": 4
+      }
+    },
+    {
+      "id": "java:(default)#Quick.count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "count",
+      "parent": "java:(default)#Quick",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/Quick.java",
+        "line": 9,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Counts the books of a new library.",
+        "format": "javadoc",
+        "summary": "Counts the books of a new library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books of a new library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int count()"
+      }
+    },
+    {
+      "id": "java:(default)#Quick.main",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "main",
+      "parent": "java:(default)#Quick",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/Quick.java",
+        "line": 4,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "Prints how many books a new library holds.",
+        "format": "javadoc",
+        "summary": "Prints how many books a new library holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints how many books a new library holds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void main()"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Book",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "Book",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Book.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 15,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "One book: its [BookId], its title and its [Status].\n\nA book sorts by title. To lend one, see [Library#borrow(BookId)].\n\n```java\nBook b = new Book(new BookId(\"b-1\"), \"Dune\", Status.ON_SHELF);\n```\n\n@param id the book's ID\n@param title the title, as printed\n@param status where the book sits",
+        "format": "javadoc",
+        "summary": "One book: its [BookId](sym:java:org.example.lending#BookId), its title and its [Status](sym:java:org.example.lending#Status).",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One book: its [BookId](sym:java:org.example.lending#BookId), its title and its [Status](sym:java:org.example.lending#Status)."
+          },
+          {
+            "type": "paragraph",
+            "text": "A book sorts by title. To lend one, see [Library.borrow(BookId)](sym:java:org.example.lending#Library.borrow)."
+          },
+          {
+            "type": "code",
+            "code": "Book b = new Book(new BookId(\"b-1\"), \"Dune\", Status.ON_SHELF);",
+            "language": "java"
+          }
+        ],
+        "params": {
+          "id": "the book's ID",
+          "title": "the title, as printed",
+          "status": "where the book sits"
+        }
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Comparable<Book>"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.<init>",
+      "kind": "constructor",
+      "languageKind": "compact constructor",
+      "name": "Book",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 19,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Checks that the title holds text.\n\n@throws IllegalArgumentException when the title is blank",
+        "format": "javadoc",
+        "summary": "Checks that the title holds text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Checks that the title holds text."
+          }
+        ],
+        "throws": [
+          {
+            "type": "IllegalArgumentException",
+            "text": "when the title is blank"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "java:org.example.lending#BookId"
+            ]
+          },
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "status",
+            "type": "Status",
+            "refs": [
+              "java:org.example.lending#Status"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public Book"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.compareTo",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "compareTo",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 33,
+        "endLine": 36
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "other",
+            "type": "Book",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public int compareTo(Book other)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.id",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "id",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 15,
+        "endLine": 15
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "java:org.example.lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.status",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "status",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 15,
+        "endLine": 15
+      },
+      "type": {
+        "text": "Status",
+        "refs": [
+          "java:org.example.lending#Status"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.title",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "title",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 15,
+        "endLine": 15
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Book.with",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "with",
+      "parent": "java:org.example.lending#Book",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Book.java",
+        "line": 29,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Returns a copy of this book with another status.\n\n@param next the new status\n@return the copy",
+        "format": "javadoc",
+        "summary": "Returns a copy of this book with another status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns a copy of this book with another status."
+          }
+        ],
+        "params": {
+          "next": "the new status"
+        },
+        "returns": "the copy"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "next",
+            "type": "Status",
+            "refs": [
+              "java:org.example.lending#Status"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public Book with(Status next)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#BookId",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "BookId",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/BookId.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/BookId.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Names one book in the library.\n\n@param value the ID's text, such as {@code \"b-1\"}",
+        "format": "javadoc",
+        "summary": "Names one book in the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names one book in the library."
+          }
+        ],
+        "params": {
+          "value": "the ID's text, such as `\"b-1\"`"
+        }
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#BookId.value",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "value",
+      "parent": "java:org.example.lending#BookId",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/BookId.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Labelled",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Labelled",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Labelled.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
+        "line": 5,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Gives a thing a label that a person reads.",
+        "format": "javadoc",
+        "summary": "Gives a thing a label that a person reads.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Gives a thing a label that a person reads."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Labelled.UNKNOWN",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "UNKNOWN",
+      "parent": "java:org.example.lending#Labelled",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The label of a thing without one.",
+        "format": "javadoc",
+        "summary": "The label of a thing without one.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The label of a thing without one."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"?\""
+    },
+    {
+      "id": "java:org.example.lending#Labelled.label",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "label",
+      "parent": "java:org.example.lending#Labelled",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Returns the label.\n\n@return the label, never empty",
+        "format": "javadoc",
+        "summary": "Returns the label.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label."
+          }
+        ],
+        "returns": "the label, never empty"
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "String label()"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Labelled.shout",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "shout",
+      "parent": "java:org.example.lending#Labelled",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
+        "line": 17,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "{@return the label in capitals}",
+        "format": "javadoc",
+        "summary": "Returns the label in capitals",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label in capitals"
+          }
+        ],
+        "returns": "the label in capitals"
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "default String shout()"
+      },
+      "modifiers": [
+        "default"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Ledger",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Ledger",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Ledger.java",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+        "line": 8,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Writes down each loan, in order.",
+        "format": "javadoc",
+        "summary": "Writes down each loan, in order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes down each loan, in order."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Ledger.loans",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "loans",
+      "parent": "java:org.example.lending#Ledger",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "The loans, oldest first.",
+        "format": "javadoc",
+        "summary": "The loans, oldest first.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans, oldest first."
+          }
+        ]
+      },
+      "type": {
+        "text": "List<Loan>",
+        "refs": [
+          "java:org.example.lending#Loan"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Ledger.open",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "open",
+      "parent": "java:org.example.lending#Ledger",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+        "line": 18,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Opens the ledger for writing.",
+        "format": "javadoc",
+        "summary": "Opens the ledger for writing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens the ledger for writing."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void open()"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Ledger.record",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "record",
+      "parent": "java:org.example.lending#Ledger",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+        "line": 23,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Writes one loan down.",
+        "format": "javadoc",
+        "summary": "Writes one loan down.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one loan down."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "java:org.example.lending#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "void record(Loan loan)"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Ledger.version",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "version",
+      "parent": "java:org.example.lending#Ledger",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
+        "line": 13,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Returns the ledger's format version.",
+        "format": "javadoc",
+        "summary": "Returns the ledger's format version.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the ledger's format version."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "static int version()"
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#LendingException",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LendingException",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/LendingException.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/LendingException.java",
+        "line": 5,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Tells that the library refused a loan, and why.",
+        "format": "javadoc",
+        "summary": "Tells that the library refused a loan, and why.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells that the library refused a loan, and why."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#LendingException.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "LendingException",
+      "parent": "java:org.example.lending#LendingException",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/LendingException.java",
+        "line": 10,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Builds the error with its reason.",
+        "format": "javadoc",
+        "summary": "Builds the error with its reason.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds the error with its reason."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "reason",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "public LendingException(String reason)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#LendingException.serialVersionUID",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "serialVersionUID",
+      "parent": "java:org.example.lending#LendingException",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/LendingException.java",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "Keeps the serial form stable.",
+        "format": "javadoc",
+        "summary": "Keeps the serial form stable.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps the serial form stable."
+          }
+        ]
+      },
+      "type": {
+        "text": "long"
+      },
+      "value": "1L",
+      "modifiers": [
+        "private",
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Library.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 35,
+        "endLine": 146
+      },
+      "doc": {
+        "raw": "Applies the lending rules to the books of a {@link Store}.\n\n<h2>Rules</h2>\n<ol>\n  <li>A member may borrow a book that sits on the shelf.</li>\n  <li>A lent book goes back on the shelf on return.</li>\n</ol>\n\n<p>For example:\n<pre>{@code\nLibrary lib = new Library();\nlib.borrow(new BookId(\"b-1\"));\n}</pre>\n\n<blockquote>A library lends; it never sells.</blockquote>\n\n<p>See <a href=\"https://example.org/rules\">the rules</a> and <b>never</b>\nlend more than {@value #LIMIT} books, as <code>LIMIT</code> says.\n\n@author The lending team\n@see Loan\n@since 1.0",
+        "format": "javadoc",
+        "summary": "Applies the lending rules to the books of a [Store](sym:java:org.example.lending.store#Store).",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to the books of a [Store](sym:java:org.example.lending.store#Store)."
+          },
+          {
+            "type": "heading",
+            "level": 2,
+            "text": "Rules"
+          },
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "A member may borrow a book that sits on the shelf.",
+              "A lent book goes back on the shelf on return."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": "For example:"
+          },
+          {
+            "type": "code",
+            "code": "Library lib = new Library();\nlib.borrow(new BookId(\"b-1\"));",
+            "language": "java"
+          },
+          {
+            "type": "quote",
+            "text": "A library lends; it never sells."
+          },
+          {
+            "type": "paragraph",
+            "text": "See [the rules](https://example.org/rules) and **never** lend more than `5` books, as `LIMIT` says."
+          }
+        ],
+        "seeAlso": [
+          "[Loan](sym:java:org.example.lending#Loan)"
+        ],
+        "since": "1.0",
+        "tags": [
+          {
+            "name": "author",
+            "text": "The lending team"
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.<init>()",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Library",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 66,
+        "endLine": 68
+      },
+      "doc": {
+        "raw": "Builds a library over an empty store in memory.",
+        "format": "javadoc",
+        "summary": "Builds a library over an empty store in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds a library over an empty store in memory."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "public Library()"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.<init>(Store)",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Library",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 61,
+        "endLine": 63
+      },
+      "doc": {
+        "raw": "Builds a library over a store.\n\n@param store the books",
+        "format": "javadoc",
+        "summary": "Builds a library over a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds a library over a store."
+          }
+        ],
+        "params": {
+          "store": "the books"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store<BookId, Book>",
+            "refs": [
+              "java:org.example.lending#Book",
+              "java:org.example.lending#BookId",
+              "java:org.example.lending.store#Store"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public Library(Store<BookId, Book> store)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.LIMIT",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "LIMIT",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 37,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "The most books that one member may hold.",
+        "format": "javadoc",
+        "summary": "The most books that one member may hold.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The most books that one member may hold."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "value": "5",
+      "modifiers": [
+        "public",
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.NAME",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "NAME",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 40,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "The library's name in messages.",
+        "format": "javadoc",
+        "summary": "The library's name in messages.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's name in messages."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"lending\"",
+      "modifiers": [
+        "protected",
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "borrow",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 103,
+        "endLine": 113
+      },
+      "doc": {
+        "raw": "Lends a book.\n\n@param id the book's ID\n@return the open loan\n@throws LendingException when the book does not exist or is lent\n@see #giveBack(BookId)",
+        "format": "javadoc",
+        "summary": "Lends a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book."
+          }
+        ],
+        "params": {
+          "id": "the book's ID"
+        },
+        "returns": "the open loan",
+        "throws": [
+          {
+            "type": "LendingException",
+            "text": "when the book does not exist or is lent"
+          }
+        ],
+        "seeAlso": [
+          "[giveBack(BookId)](sym:java:org.example.lending#Library.giveBack)"
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "java:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan.Open",
+            "refs": [
+              "java:org.example.lending#Loan.Open"
+            ]
+          }
+        ],
+        "text": "public Loan.Open borrow(BookId id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Audited(value = \"borrow\", level = 2)"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.countOnShelf",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "countOnShelf",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 136,
+        "endLine": 139
+      },
+      "doc": {
+        "raw": "Counts the books on the shelf.\n\n@deprecated Use {@link #find(String, int)} and count the result.",
+        "format": "javadoc",
+        "summary": "Counts the books on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books on the shelf."
+          }
+        ],
+        "deprecated": "Use [find(String, int)](sym:java:org.example.lending#Library.find(String,int)) and count the result."
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public int countOnShelf()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Deprecated"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.find(BookId)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 76,
+        "endLine": 78
+      },
+      "doc": {
+        "raw": "Finds a book by its ID.\n\n@param id the ID\n@return the book, if the store holds it",
+        "format": "javadoc",
+        "summary": "Finds a book by its ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its ID."
+          }
+        ],
+        "params": {
+          "id": "the ID"
+        },
+        "returns": "the book, if the store holds it"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "java:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Optional<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public Optional<Book> find(BookId id)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.find(String,int)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 87,
+        "endLine": 93
+      },
+      "doc": {
+        "raw": "Finds the books whose title starts with a text.\n\n@param prefix the text\n@param limit the most books to return\n@return the books, sorted by title",
+        "format": "javadoc",
+        "summary": "Finds the books whose title starts with a text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds the books whose title starts with a text."
+          }
+        ],
+        "params": {
+          "prefix": "the text",
+          "limit": "the most books to return"
+        },
+        "returns": "the books, sorted by title"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "prefix",
+            "type": "String"
+          },
+          {
+            "name": "limit",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public List<Book> find(String prefix, int limit)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.giveBack",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "giveBack",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 120,
+        "endLine": 129
+      },
+      "doc": {
+        "raw": "Takes a book back.\n\n@param id the book's ID",
+        "format": "javadoc",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ],
+        "params": {
+          "id": "the book's ID"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "java:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public void giveBack(BookId id)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.labels",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "labels",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 142,
+        "endLine": 145
+      },
+      "doc": {
+        "raw": "Lists the labels of every status.",
+        "format": "javadoc",
+        "summary": "Lists the labels of every status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the labels of every status."
+          }
+        ],
+        "deprecated": ""
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List<String>"
+          }
+        ],
+        "text": "static List<String> labels()"
+      },
+      "modifiers": [
+        "static"
+      ],
+      "annotations": [
+        "@Deprecated(since = \"1.1\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.ledger",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "ledger",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 50,
+        "endLine": 50
+      },
+      "doc": {
+        "raw": "The record of loans; each constructor that runs the initializers opens it.",
+        "format": "javadoc",
+        "summary": "The record of loans; each constructor that runs the initializers opens it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The record of loans; each constructor that runs the initializers opens it."
+          }
+        ]
+      },
+      "type": {
+        "text": "Ledger",
+        "refs": [
+          "java:org.example.lending#Ledger"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Library.store",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "store",
+      "parent": "java:org.example.lending#Library",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Library.java",
+        "line": 47,
+        "endLine": 47
+      },
+      "doc": {
+        "raw": "The books.",
+        "format": "javadoc",
+        "summary": "The books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books."
+          }
+        ]
+      },
+      "type": {
+        "text": "Store<BookId, Book>",
+        "refs": [
+          "java:org.example.lending#Book",
+          "java:org.example.lending#BookId",
+          "java:org.example.lending.store#Store"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Loan",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Loan.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 7,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "Records that a member took a book, open or closed.",
+        "format": "javadoc",
+        "summary": "Records that a member took a book, open or closed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records that a member took a book, open or closed."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Closed",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "Closed",
+      "parent": "java:org.example.lending#Loan",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "A loan whose book came back.\n\n@param book the book\n@param since the day the member took it\n@param until the day it came back",
+        "format": "javadoc",
+        "summary": "A loan whose book came back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A loan whose book came back."
+          }
+        ],
+        "params": {
+          "book": "the book",
+          "since": "the day the member took it",
+          "until": "the day it came back"
+        }
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Closed.book",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "book",
+      "parent": "java:org.example.lending#Loan.Closed",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 31,
+        "endLine": 31
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "java:org.example.lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Closed.since",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "since",
+      "parent": "java:org.example.lending#Loan.Closed",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 31,
+        "endLine": 31
+      },
+      "type": {
+        "text": "LocalDate"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Closed.until",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "until",
+      "parent": "java:org.example.lending#Loan.Closed",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 31,
+        "endLine": 31
+      },
+      "type": {
+        "text": "LocalDate"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Open",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "Open",
+      "parent": "java:org.example.lending#Loan",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 17,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "A loan whose book the member still holds.\n\n@param book the book\n@param since the day the member took it",
+        "format": "javadoc",
+        "summary": "A loan whose book the member still holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A loan whose book the member still holds."
+          }
+        ],
+        "params": {
+          "book": "the book",
+          "since": "the day the member took it"
+        }
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Open.book",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "book",
+      "parent": "java:org.example.lending#Loan.Open",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 17,
+        "endLine": 17
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "java:org.example.lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Open.close",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "close",
+      "parent": "java:org.example.lending#Loan.Open",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 19,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Closes the loan on a day.",
+        "format": "javadoc",
+        "summary": "Closes the loan on a day.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Closes the loan on a day."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "on",
+            "type": "LocalDate"
+          }
+        ],
+        "results": [
+          {
+            "type": "Closed",
+            "refs": [
+              "java:org.example.lending#Loan.Closed"
+            ]
+          }
+        ],
+        "text": "public Closed close(LocalDate on)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.Open.since",
+      "kind": "field",
+      "languageKind": "record component",
+      "name": "since",
+      "parent": "java:org.example.lending#Loan.Open",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 17,
+        "endLine": 17
+      },
+      "type": {
+        "text": "LocalDate"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Loan.book",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "book",
+      "parent": "java:org.example.lending#Loan",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Loan.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Returns the book of the loan.",
+        "format": "javadoc",
+        "summary": "Returns the book of the loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the book of the loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "BookId",
+            "refs": [
+              "java:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "text": "BookId book()"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Status",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "Status",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/Status.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 5,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Tells whether a book sits on the shelf or with a member.",
+        "format": "javadoc",
+        "summary": "Tells whether a book sits on the shelf or with a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells whether a book sits on the shelf or with a member."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Status.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Status",
+      "parent": "java:org.example.lending#Status",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 15,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Builds a status with its label.",
+        "format": "javadoc",
+        "summary": "Builds a status with its label.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds a status with its label."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "Status(String text)"
+      }
+    },
+    {
+      "id": "java:org.example.lending#Status.LENT",
+      "kind": "constant",
+      "languageKind": "enum constant",
+      "name": "LENT",
+      "parent": "java:org.example.lending#Status",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "A member holds the book.",
+        "format": "javadoc",
+        "summary": "A member holds the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A member holds the book."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Status.ON_SHELF",
+      "kind": "constant",
+      "languageKind": "enum constant",
+      "name": "ON_SHELF",
+      "parent": "java:org.example.lending#Status",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The book sits on the shelf.",
+        "format": "javadoc",
+        "summary": "The book sits on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book sits on the shelf."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Status.label",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "label",
+      "parent": "java:org.example.lending#Status",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 19,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Returns the label.\n\n@return the label, never empty",
+        "format": "javadoc",
+        "summary": "Returns the label.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label."
+          }
+        ],
+        "returns": "the label, never empty"
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "public String label()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending#Status.text",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "text",
+      "parent": "java:org.example.lending#Status",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/Status.java",
+        "line": 12,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "The label for people.",
+        "format": "javadoc",
+        "summary": "The label for people.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The label for people."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.annotations#Audited",
+      "kind": "interface",
+      "languageKind": "annotation type",
+      "name": "Audited",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+        "line": 7,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Marks an operation that the audit log records.",
+        "format": "javadoc",
+        "summary": "Marks an operation that the audit log records.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks an operation that the audit log records."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Documented"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.annotations#Audited.level",
+      "kind": "method",
+      "languageKind": "annotation element",
+      "name": "level",
+      "parent": "java:org.example.lending.annotations#Audited",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Tells how much the log keeps, from 1 to 3.",
+        "format": "javadoc",
+        "summary": "Tells how much the log keeps, from 1 to 3.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells how much the log keeps, from 1 to 3."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int level() default 1"
+      }
+    },
+    {
+      "id": "java:org.example.lending.annotations#Audited.value",
+      "kind": "method",
+      "languageKind": "annotation element",
+      "name": "value",
+      "parent": "java:org.example.lending.annotations#Audited",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/annotations/Audited.java",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "Names the operation in the log.",
+        "format": "javadoc",
+        "summary": "Names the operation in the log.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the operation in the log."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "String value() default \"\""
+      }
+    },
+    {
+      "id": "java:org.example.lending.cli#LendCtl",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LendCtl",
+      "parent": "java:file:lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 9,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Lends books from a shell: {@code lendctl borrow <id>}.",
+        "format": "javadoc",
+        "summary": "Lends books from a shell: `lendctl borrow <id>`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books from a shell: `lendctl borrow <id>`."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.cli#LendCtl.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "LendCtl",
+      "parent": "java:org.example.lending.cli#LendCtl",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Holds the entry point only.",
+        "format": "javadoc",
+        "summary": "Holds the entry point only.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the entry point only."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "private LendCtl()"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.cli#LendCtl.Admin",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Admin",
+      "parent": "java:org.example.lending.cli#LendCtl",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 27,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "The administrator's tool, which the JDK 25 launcher runs through an instance main.",
+        "format": "javadoc",
+        "summary": "The administrator's tool, which the JDK 25 launcher runs through an instance main.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The administrator's tool, which the JDK 25 launcher runs through an instance main."
+          }
+        ]
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "main",
+      "parent": "java:org.example.lending.cli#LendCtl.Admin",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 29,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Prints the stock.",
+        "format": "javadoc",
+        "summary": "Prints the stock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the stock."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void main()"
+      }
+    },
+    {
+      "id": "java:org.example.lending.cli#LendCtl.main",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "main",
+      "parent": "java:org.example.lending.cli#LendCtl",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 18,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "Runs one command.\n\n@param args the command and its arguments",
+        "format": "javadoc",
+        "summary": "Runs one command.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Runs one command."
+          }
+        ],
+        "params": {
+          "args": "the command and its arguments"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "args",
+            "type": "String[]"
+          }
+        ],
+        "results": [],
+        "text": "public static void main(String[] args)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.drafts#Draft",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Draft",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/drafts/Draft.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/drafts/Draft.java",
+        "line": 5,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "Holds a rule that someone started to write.",
+        "format": "javadoc",
+        "summary": "Holds a rule that someone started to write.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds a rule that someone started to write."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.drafts#Draft.start",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "start",
+      "parent": "java:org.example.lending.drafts#Draft",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/drafts/Draft.java",
+        "line": 7,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Starts the rule.",
+        "format": "javadoc",
+        "summary": "Starts the rule.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Starts the rule."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "public void start()"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#ConsoleReport",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "ConsoleReport",
+      "parent": "java:file:lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+        "line": 8,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "Writes a report with a frame around it, for a terminal.",
+        "format": "javadoc",
+        "summary": "Writes a report with a frame around it, for a terminal.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a report with a frame around it, for a terminal."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#ConsoleReport.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "ConsoleReport",
+      "parent": "java:org.example.lending.report#ConsoleReport",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+        "line": 10,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Builds a report over some books.",
+        "format": "javadoc",
+        "summary": "Builds a report over some books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds a report over some books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "books",
+            "type": "List<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public ConsoleReport(List<Book> books)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#ConsoleReport.render",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "render",
+      "parent": "java:org.example.lending.report#ConsoleReport",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
+        "line": 14,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Writes the report as text.",
+        "format": "javadoc",
+        "summary": "Writes the report as text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes the report as text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "public String render()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#Report",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Report",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/report/Report.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
+        "line": 9,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Sums up the books of the library.",
+        "format": "javadoc",
+        "summary": "Sums up the books of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Sums up the books of the library."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#Report.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Report",
+      "parent": "java:org.example.lending.report#Report",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
+        "line": 15,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Builds a report over some books.",
+        "format": "javadoc",
+        "summary": "Builds a report over some books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds a report over some books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "books",
+            "type": "List<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public Report(List<Book> books)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#Report.books",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "books",
+      "parent": "java:org.example.lending.report#Report",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
+        "line": 11,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "The books that the report covers.",
+        "format": "javadoc",
+        "summary": "The books that the report covers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books that the report covers."
+          }
+        ]
+      },
+      "type": {
+        "text": "List<Book>",
+        "refs": [
+          "java:org.example.lending#Book"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ],
+      "annotations": [
+        "@Getter"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.report#Report.render",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "render",
+      "parent": "java:org.example.lending.report#Report",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
+        "line": 20,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Writes the report as text.",
+        "format": "javadoc",
+        "summary": "Writes the report as text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes the report as text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "public String render()"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#AbstractStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "AbstractStore",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+        "line": 7,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Implements the lookups that every store shares.",
+        "format": "javadoc",
+        "summary": "Implements the lookups that every store shares.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Implements the lookups that every store shares."
+          }
+        ]
+      },
+      "typeParams": "<K, V extends Comparable<V>>",
+      "modifiers": [
+        "public",
+        "abstract"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#AbstractStore.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "java:org.example.lending.store#AbstractStore",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+        "line": 12,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "Finds the value of a key, and counts the lookup.",
+        "format": "javadoc",
+        "summary": "Finds the value of a key, and counts the lookup.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds the value of a key, and counts the lookup."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          }
+        ],
+        "results": [
+          {
+            "type": "Optional<V>"
+          }
+        ],
+        "text": "public Optional<V> find(K key)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#AbstractStore.get",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "get",
+      "parent": "java:org.example.lending.store#AbstractStore",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Returns the value of a key, or {@code null}.",
+        "format": "javadoc",
+        "summary": "Returns the value of a key, or `null`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the value of a key, or `null`."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          }
+        ],
+        "results": [
+          {
+            "type": "V"
+          }
+        ],
+        "text": "protected abstract V get(K key)"
+      },
+      "modifiers": [
+        "protected",
+        "abstract"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#AbstractStore.lookups",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "lookups",
+      "parent": "java:org.example.lending.store#AbstractStore",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Counts the lookups, for tests.",
+        "format": "javadoc",
+        "summary": "Counts the lookups, for tests.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the lookups, for tests."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+        "line": 7,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Keeps values in a map in memory; it forgets them when the program ends.",
+        "format": "javadoc",
+        "summary": "Keeps values in a map in memory; it forgets them when the program ends.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps values in a map in memory; it forgets them when the program ends."
+          }
+        ]
+      },
+      "typeParams": "<K, V extends Comparable<V>>",
+      "modifiers": [
+        "public",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#MemoryStore.all",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "all",
+      "parent": "java:org.example.lending.store#MemoryStore",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+        "line": 21,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "Lists every value, in no order.\n\n@return the values",
+        "format": "javadoc",
+        "summary": "Lists every value, in no order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every value, in no order."
+          }
+        ],
+        "returns": "the values"
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List<V>"
+          }
+        ],
+        "text": "public List<V> all()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#MemoryStore.get",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "get",
+      "parent": "java:org.example.lending.store#MemoryStore",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+        "line": 11,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Returns the value of a key, or {@code null}.",
+        "format": "javadoc",
+        "summary": "Returns the value of a key, or `null`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the value of a key, or `null`."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          }
+        ],
+        "results": [
+          {
+            "type": "V"
+          }
+        ],
+        "text": "protected V get(K key)"
+      },
+      "modifiers": [
+        "protected"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#MemoryStore.save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save",
+      "parent": "java:org.example.lending.store#MemoryStore",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+        "line": 16,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Saves a value under a key.\n\n@param key the key\n@param value the value",
+        "format": "javadoc",
+        "summary": "Saves a value under a key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a value under a key."
+          }
+        ],
+        "params": {
+          "key": "the key",
+          "value": "the value"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          },
+          {
+            "name": "value",
+            "type": "V"
+          }
+        ],
+        "results": [],
+        "text": "public void save(K key, V value)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Override"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#MemoryStore.values",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "values",
+      "parent": "java:org.example.lending.store#MemoryStore",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "The values by key.",
+        "format": "javadoc",
+        "summary": "The values by key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The values by key."
+          }
+        ]
+      },
+      "type": {
+        "text": "Map<K, V>"
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#Store",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Store",
+      "parent": "java:file:lending-core/src/main/java/org/example/lending/store/Store.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
+        "line": 20,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "Keeps values by key.\n\nA store:\n\n1. finds one value by its key;\n2. saves a value, replacing an older one;\n3. lists every value.\n\nThe [org.example.lending.Library] reads books through it. See\n[the guide](https://example.org/store) for *more*.\n\n@param <K> the key's type\n@param <V> the value's type",
+        "format": "javadoc",
+        "summary": "Keeps values by key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps values by key."
+          },
+          {
+            "type": "paragraph",
+            "text": "A store:"
+          },
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "finds one value by its key;",
+              "saves a value, replacing an older one;",
+              "lists every value."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": "The [org.example.lending.Library](sym:java:org.example.lending#Library) reads books through it. See [the guide](https://example.org/store) for *more*."
+          }
+        ],
+        "typeParams": {
+          "K": "the key's type",
+          "V": "the value's type"
+        }
+      },
+      "typeParams": "<K, V extends Comparable<V>>",
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.store#Store.all",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "all",
+      "parent": "java:org.example.lending.store#Store",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
+        "line": 36,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Lists every value, in no order.\n\n@return the values",
+        "format": "javadoc",
+        "summary": "Lists every value, in no order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every value, in no order."
+          }
+        ],
+        "returns": "the values"
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List<V>"
+          }
+        ],
+        "text": "List<V> all()"
+      }
+    },
+    {
+      "id": "java:org.example.lending.store#Store.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "java:org.example.lending.store#Store",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Finds the value of a key.\n\n@param key the key\n@return the value, or nothing",
+        "format": "javadoc",
+        "summary": "Finds the value of a key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds the value of a key."
+          }
+        ],
+        "params": {
+          "key": "the key"
+        },
+        "returns": "the value, or nothing"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          }
+        ],
+        "results": [
+          {
+            "type": "Optional<V>"
+          }
+        ],
+        "text": "Optional<V> find(K key)"
+      }
+    },
+    {
+      "id": "java:org.example.lending.store#Store.save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save",
+      "parent": "java:org.example.lending.store#Store",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Saves a value under a key.\n\n@param key the key\n@param value the value",
+        "format": "javadoc",
+        "summary": "Saves a value under a key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a value under a key."
+          }
+        ],
+        "params": {
+          "key": "the key",
+          "value": "the value"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "K"
+          },
+          {
+            "name": "value",
+            "type": "V"
+          }
+        ],
+        "results": [],
+        "text": "void save(K key, V value)"
+      }
+    },
+    {
+      "id": "java:org.example.lending.web#BookController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "BookController",
+      "parent": "java:file:lending-web/src/main/java/org/example/lending/web/BookController.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 11,
+        "endLine": 46
+      },
+      "doc": {
+        "raw": "Serves the books of the library as JSON.",
+        "format": "javadoc",
+        "summary": "Serves the books of the library as JSON.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the books of the library as JSON."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@RestController",
+        "@RequestMapping(Routes.BOOKS)"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "borrow",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 30,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Lends a book.",
+        "format": "javadoc",
+        "summary": "Lends a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "public void borrow(@PathVariable(\"id\") String id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@PostMapping(path = Routes.ITEM + \"/loan\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.giveBack",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "giveBack",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 36,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Takes a book back, with PUT or DELETE.",
+        "format": "javadoc",
+        "summary": "Takes a book back, with PUT or DELETE.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back, with PUT or DELETE."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "public void giveBack(@PathVariable(\"id\") String id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@RequestMapping(path = Routes.ITEM + \"/loan\", method = {RequestMethod.PUT, RequestMethod.DELETE})"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.library",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "library",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "The library.",
+        "format": "javadoc",
+        "summary": "The library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library."
+          }
+        ]
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "java:org.example.lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.list",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "list",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 18,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Lists the books whose title starts with a text.",
+        "format": "javadoc",
+        "summary": "Lists the books whose title starts with a text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the books whose title starts with a text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "prefix",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public List<Book> list(String prefix)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@GetMapping"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.one",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "one",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 24,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Returns one book.",
+        "format": "javadoc",
+        "summary": "Returns one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public Book one(@PathVariable(\"id\") String id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@GetMapping(Routes.ITEM)"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#BookController.search",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "search",
+      "parent": "java:org.example.lending.web#BookController",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 42,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "Answers any method on the search path.",
+        "format": "javadoc",
+        "summary": "Answers any method on the search path.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers any method on the search path."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "q",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "java:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "public List<Book> search(String q)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@RequestMapping(\"/search\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#LoanResource",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LoanResource",
+      "parent": "java:file:lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 10,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Serves the loans of the library.",
+        "format": "javadoc",
+        "summary": "Serves the loans of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the loans of the library."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Path(\"/loans\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#LoanResource.close",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "close",
+      "parent": "java:org.example.lending.web#LoanResource",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 23,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Closes a loan.",
+        "format": "javadoc",
+        "summary": "Closes a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Closes a loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "public void close(@PathParam(\"id\") String id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@javax.ws.rs.DELETE",
+        "@Path(\"{id}\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#LoanResource.history",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "history",
+      "parent": "java:org.example.lending.web#LoanResource",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 30,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Hands the history to a sub-resource; it serves no request itself.",
+        "format": "javadoc",
+        "summary": "Hands the history to a sub-resource; it serves no request itself.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Hands the history to a sub-resource; it serves no request itself."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "LoanResource",
+            "refs": [
+              "java:org.example.lending.web#LoanResource"
+            ]
+          }
+        ],
+        "text": "public LoanResource history()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@Path(\"history\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#LoanResource.library",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "library",
+      "parent": "java:org.example.lending.web#LoanResource",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "The library.",
+        "format": "javadoc",
+        "summary": "The library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library."
+          }
+        ]
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "java:org.example.lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#LoanResource.open",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "open",
+      "parent": "java:org.example.lending.web#LoanResource",
+      "language": "java",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 16,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Opens a loan.",
+        "format": "javadoc",
+        "summary": "Opens a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan.Open",
+            "refs": [
+              "java:org.example.lending#Loan.Open"
+            ]
+          }
+        ],
+        "text": "public Loan.Open open(@PathParam(\"id\") String id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@POST",
+        "@Path(\"{id}\")"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#Routes",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Routes",
+      "parent": "java:file:shared/routes/org/example/lending/web/Routes.java",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "shared/routes/org/example/lending/web/Routes.java",
+        "line": 5,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Holds the paths of the web layer, so that each sits in one place.",
+        "format": "javadoc",
+        "summary": "Holds the paths of the web layer, so that each sits in one place.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the paths of the web layer, so that each sits in one place."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#Routes.<init>",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Routes",
+      "parent": "java:org.example.lending.web#Routes",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "shared/routes/org/example/lending/web/Routes.java",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Holds constants only.",
+        "format": "javadoc",
+        "summary": "Holds constants only.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds constants only."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "private Routes()"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#Routes.BOOKS",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "BOOKS",
+      "parent": "java:org.example.lending.web#Routes",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "shared/routes/org/example/lending/web/Routes.java",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The books.",
+        "format": "javadoc",
+        "summary": "The books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"/books\"",
+      "modifiers": [
+        "static",
+        "final"
+      ]
+    },
+    {
+      "id": "java:org.example.lending.web#Routes.ITEM",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "ITEM",
+      "parent": "java:org.example.lending.web#Routes",
+      "language": "java",
+      "exported": false,
+      "location": {
+        "path": "shared/routes/org/example/lending/web/Routes.java",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "One item under a collection.",
+        "format": "javadoc",
+        "summary": "One item under a collection.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One item under a collection."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"/{id}\"",
+      "modifiers": [
+        "static",
+        "final"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "java:(default)#Quick.count",
+      "to": "java:org.example.lending#Library.<init>()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "java:(default)#Quick.count",
+      "to": "java:org.example.lending#Library.find(String,int)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "java:(default)#Quick.main",
+      "to": "java:(default)#Quick.count",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 5
+    },
+    {
+      "from": "java:org.example.lending#Book.<init>",
+      "to": "java:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.<init>",
+      "to": "java:org.example.lending#Status",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.compareTo",
+      "to": "java:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.id",
+      "to": "java:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.status",
+      "to": "java:org.example.lending#Status",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.with",
+      "to": "java:org.example.lending#Book.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "java:org.example.lending#Book.with",
+      "to": "java:org.example.lending#Status",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Book.with",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Labelled.shout",
+      "to": "java:org.example.lending#Labelled.label",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "java:org.example.lending#Ledger.loans",
+      "to": "java:org.example.lending#Loan",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Ledger.record",
+      "to": "java:org.example.lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.<init>()",
+      "to": "java:org.example.lending#Library.<init>(Store)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 67
+    },
+    {
+      "from": "java:org.example.lending#Library.<init>(Store)",
+      "to": "java:org.example.lending#Ledger.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 53
+    },
+    {
+      "from": "java:org.example.lending#Library.<init>(Store)",
+      "to": "java:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.<init>(Store)",
+      "to": "java:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.<init>(Store)",
+      "to": "java:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#LendingException.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 105,
+      "count": 2
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 105
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#Book.with",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 109
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending.store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 109
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#Ledger.record",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 111
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.borrow",
+      "to": "java:org.example.lending#Loan.Open",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.countOnShelf",
+      "to": "java:org.example.lending.store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 138
+    },
+    {
+      "from": "java:org.example.lending#Library.find(BookId)",
+      "to": "java:org.example.lending.store#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 77
+    },
+    {
+      "from": "java:org.example.lending#Library.find(BookId)",
+      "to": "java:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.find(BookId)",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.find(String,int)",
+      "to": "java:org.example.lending.store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 88
+    },
+    {
+      "from": "java:org.example.lending#Library.find(String,int)",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.giveBack",
+      "to": "java:org.example.lending#Book.with",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 121
+    },
+    {
+      "from": "java:org.example.lending#Library.giveBack",
+      "to": "java:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 121
+    },
+    {
+      "from": "java:org.example.lending#Library.giveBack",
+      "to": "java:org.example.lending.store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 121
+    },
+    {
+      "from": "java:org.example.lending#Library.giveBack",
+      "to": "java:org.example.lending#Ledger.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 125
+    },
+    {
+      "from": "java:org.example.lending#Library.giveBack",
+      "to": "java:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.labels",
+      "to": "java:org.example.lending#Labelled.label",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 144
+    },
+    {
+      "from": "java:org.example.lending#Library.ledger",
+      "to": "java:org.example.lending#Ledger",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.store",
+      "to": "java:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.store",
+      "to": "java:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Library.store",
+      "to": "java:org.example.lending.store#Store",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.Closed",
+      "to": "java:org.example.lending#Loan",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.Closed.book",
+      "to": "java:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.Open",
+      "to": "java:org.example.lending#Loan",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.Open.book",
+      "to": "java:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.Open.close",
+      "to": "java:org.example.lending#Loan.Closed",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Loan.book",
+      "to": "java:org.example.lending#BookId",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Status",
+      "to": "java:org.example.lending#Labelled",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending#Status.label",
+      "to": "java:org.example.lending#Labelled.label",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "to": "java:org.example.lending#Library.<init>()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "to": "java:org.example.lending#Library.find(String,int)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "to": "java:org.example.lending.report#ConsoleReport.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "to": "java:org.example.lending.report#ConsoleReport.render",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.main",
+      "to": "java:org.example.lending#Library.<init>()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.main",
+      "to": "java:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.main",
+      "to": "java:org.example.lending#Library.find(String,int)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.main",
+      "to": "java:org.example.lending.report#ConsoleReport.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "java:org.example.lending.cli#LendCtl.main",
+      "to": "java:org.example.lending.report#ConsoleReport.render",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "java:org.example.lending.report#ConsoleReport",
+      "to": "java:org.example.lending.report#Report",
+      "kind": "extends",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.report#ConsoleReport.<init>",
+      "to": "java:org.example.lending.report#Report.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "java:org.example.lending.report#ConsoleReport.<init>",
+      "to": "java:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.report#ConsoleReport.render",
+      "to": "java:org.example.lending.report#Report.render",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "java:org.example.lending.report#ConsoleReport.render",
+      "to": "java:org.example.lending.report#Report.render",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.report#Report.<init>",
+      "to": "java:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.report#Report.books",
+      "to": "java:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#AbstractStore",
+      "to": "java:org.example.lending.store#Store",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#AbstractStore.find",
+      "to": "java:org.example.lending.store#AbstractStore.get",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "java:org.example.lending.store#AbstractStore.find",
+      "to": "java:org.example.lending.store#Store.find",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#MemoryStore",
+      "to": "java:org.example.lending.store#AbstractStore",
+      "kind": "extends",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#MemoryStore.all",
+      "to": "java:org.example.lending.store#Store.all",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#MemoryStore.get",
+      "to": "java:org.example.lending.store#AbstractStore.get",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.store#MemoryStore.save",
+      "to": "java:org.example.lending.store#Store.save",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.borrow",
+      "to": "java:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 32
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.giveBack",
+      "to": "java:org.example.lending#Library.giveBack",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.library",
+      "to": "java:org.example.lending#Library",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.list",
+      "to": "java:org.example.lending#Library.find(String,int)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.list",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.one",
+      "to": "java:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.one",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.search",
+      "to": "java:org.example.lending.web#BookController.list",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "java:org.example.lending.web#BookController.search",
+      "to": "java:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#LoanResource.close",
+      "to": "java:org.example.lending#Library.giveBack",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "java:org.example.lending.web#LoanResource.history",
+      "to": "java:org.example.lending.web#LoanResource",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#LoanResource.library",
+      "to": "java:org.example.lending#Library",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:org.example.lending.web#LoanResource.open",
+      "to": "java:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "java:org.example.lending.web#LoanResource.open",
+      "to": "java:org.example.lending#Loan.Open",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:pkg:(default)",
+      "to": "java:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "java:pkg:org.example.lending",
+      "to": "java:pkg:org.example.lending.annotations",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "java:pkg:org.example.lending",
+      "to": "java:pkg:org.example.lending.store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "java:pkg:org.example.lending.cli",
+      "to": "java:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 7
+    },
+    {
+      "from": "java:pkg:org.example.lending.cli",
+      "to": "java:pkg:org.example.lending.report",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 3
+    },
+    {
+      "from": "java:pkg:org.example.lending.report",
+      "to": "java:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "java:pkg:org.example.lending.web",
+      "to": "java:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 21
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:Admin",
+      "kind": "cli",
+      "name": "Admin",
+      "handler": "java:org.example.lending.cli#LendCtl.Admin.main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 29
+      },
+      "plugin": "java-main"
+    },
+    {
+      "id": "cli:LendCtl",
+      "kind": "cli",
+      "name": "LendCtl",
+      "handler": "java:org.example.lending.cli#LendCtl.main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
+        "line": 18
+      },
+      "plugin": "java-main"
+    },
+    {
+      "id": "cli:Quick",
+      "kind": "cli",
+      "name": "Quick",
+      "handler": "java:(default)#Quick.main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/java/Quick.java",
+        "line": 4
+      },
+      "plugin": "java-main"
+    },
+    {
+      "id": "http:ANY /books/search",
+      "kind": "http",
+      "name": "ANY /books/search",
+      "method": "ANY",
+      "path": "/books/search",
+      "handler": "java:org.example.lending.web#BookController.search",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 42
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:DELETE /books/{id}/loan",
+      "kind": "http",
+      "name": "DELETE /books/{id}/loan",
+      "method": "DELETE",
+      "path": "/books/{id}/loan",
+      "handler": "java:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 36
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:DELETE /loans/{id}",
+      "kind": "http",
+      "name": "DELETE /loans/{id}",
+      "method": "DELETE",
+      "path": "/loans/{id}",
+      "handler": "java:org.example.lending.web#LoanResource.close",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 23
+      },
+      "plugin": "jaxrs"
+    },
+    {
+      "id": "http:GET /books",
+      "kind": "http",
+      "name": "GET /books",
+      "method": "GET",
+      "path": "/books",
+      "handler": "java:org.example.lending.web#BookController.list",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 18
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:GET /books/{id}",
+      "kind": "http",
+      "name": "GET /books/{id}",
+      "method": "GET",
+      "path": "/books/{id}",
+      "handler": "java:org.example.lending.web#BookController.one",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 24
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:POST /books/{id}/loan",
+      "kind": "http",
+      "name": "POST /books/{id}/loan",
+      "method": "POST",
+      "path": "/books/{id}/loan",
+      "handler": "java:org.example.lending.web#BookController.borrow",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 30
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:POST /loans/{id}",
+      "kind": "http",
+      "name": "POST /loans/{id}",
+      "method": "POST",
+      "path": "/loans/{id}",
+      "handler": "java:org.example.lending.web#LoanResource.open",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
+        "line": 16
+      },
+      "plugin": "jaxrs"
+    },
+    {
+      "id": "http:PUT /books/{id}/loan",
+      "kind": "http",
+      "name": "PUT /books/{id}/loan",
+      "method": "PUT",
+      "path": "/books/{id}/loan",
+      "handler": "java:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
+        "line": 36
+      },
+      "plugin": "spring-mvc"
+    }
+  ],
+  "tests": {
+    "java:org.example.lending#Book": [
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#Book.<init>": [
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#BookId": [
+      {
+        "name": "LibraryTest.findsNothingInAnEmptyStore",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      },
+      {
+        "name": "LibraryTest.Borrowing.refusesALentBook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 26,
+          "endLine": 30
+        }
+      },
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#LendingException": [
+      {
+        "name": "LibraryTest.Borrowing.refusesALentBook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 26,
+          "endLine": 30
+        }
+      }
+    ],
+    "java:org.example.lending#Library": [
+      {
+        "name": "LibraryTest.findsNothingInAnEmptyStore",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      },
+      {
+        "name": "LibraryTest.countsTheShelf",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 17,
+          "endLine": 20
+        }
+      },
+      {
+        "name": "LibraryTest.Borrowing.refusesALentBook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 26,
+          "endLine": 30
+        }
+      }
+    ],
+    "java:org.example.lending#Library.<init>()": [
+      {
+        "name": "LibraryTest.findsNothingInAnEmptyStore",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      },
+      {
+        "name": "LibraryTest.countsTheShelf",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 17,
+          "endLine": 20
+        }
+      },
+      {
+        "name": "LibraryTest.Borrowing.refusesALentBook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 26,
+          "endLine": 30
+        }
+      }
+    ],
+    "java:org.example.lending#Library.borrow": [
+      {
+        "name": "LibraryTest.Borrowing.refusesALentBook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 26,
+          "endLine": 30
+        }
+      }
+    ],
+    "java:org.example.lending#Library.countOnShelf": [
+      {
+        "name": "LibraryTest.countsTheShelf",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "java:org.example.lending#Library.find(BookId)": [
+      {
+        "name": "LibraryTest.findsNothingInAnEmptyStore",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#Status": [
+      {
+        "name": "LibraryTest.Borrowing.labelsEachStatus",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 33,
+          "endLine": 36
+        }
+      },
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#Status.ON_SHELF": [
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending#Status.label": [
+      {
+        "name": "LibraryTest.Borrowing.labelsEachStatus",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/LibraryTest.java",
+          "line": 33,
+          "endLine": 36
+        }
+      }
+    ],
+    "java:org.example.lending.cli#LendCtl": [
+      {
+        "name": "LendCtlChecks.borrows",
+        "location": {
+          "path": "lending-cli/src/checks/java/org/example/lending/cli/LendCtlChecks.java",
+          "line": 10,
+          "endLine": 12
+        }
+      }
+    ],
+    "java:org.example.lending.cli#LendCtl.main": [
+      {
+        "name": "LendCtlChecks.borrows",
+        "location": {
+          "path": "lending-cli/src/checks/java/org/example/lending/cli/LendCtlChecks.java",
+          "line": 10,
+          "endLine": 12
+        }
+      }
+    ],
+    "java:org.example.lending.store#MemoryStore": [
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending.store#MemoryStore.save": [
+      {
+        "name": "StoreTest.keepsABook",
+        "location": {
+          "path": "lending-core/src/test/java/org/example/lending/StoreTest.java",
+          "line": 10,
+          "endLine": 14
+        }
+      }
+    ],
+    "java:org.example.lending.web#BookController": [
+      {
+        "name": "BookRoutesCheck.OneBook.lends",
+        "location": {
+          "path": "lending-web/src/integration/java/org/example/lending/web/BookRoutesCheck.java",
+          "line": 13,
+          "endLine": 16
+        }
+      }
+    ],
+    "java:org.example.lending.web#BookController.borrow": [
+      {
+        "name": "BookRoutesCheck.OneBook.lends",
+        "location": {
+          "path": "lending-web/src/integration/java/org/example/lending/web/BookRoutesCheck.java",
+          "line": 13,
+          "endLine": 16
+        }
+      }
+    ]
+  }
+}
