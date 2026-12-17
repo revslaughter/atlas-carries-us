@@ -1,0 +1,78 @@
+# Config for the PHP adapter's test fixture: an invented lending library.
+# adapters/php/check.sh maps it with acu and compares the count snapshot,
+# so every plugin of the PHP adapter runs in every check of the adapter.
+version: 1
+project:
+  name: Lending library in PHP (fixture)
+  repo: revslaughter/atlas-carries-us
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    An invented lending library that exercises every feature of the PHP
+    adapter. Laravel and Symfony serve it over HTTP and on the command
+    line, and a WordPress plugin shows its shelf. The Lending namespace
+    holds the rules, and Lending\Store holds the storage contract.
+
+    The fixture never runs, so it installs none of these frameworks.
+languages:
+  - adapter: php
+    root: ../../adapters/php/testdata/fixture
+entryPoints:
+  - plugin: laravel
+  - plugin: symfony
+  - plugin: wordpress
+regions:
+  - id: entry
+    name: Web, shell and WordPress
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "routes"
+      - "wordpress"
+      - "src/Http/Controllers"
+      - "src/Console"
+      - "src/Symfony"
+      - "src/WordPress"
+    description: Laravel and Symfony controllers and commands, and WordPress hooks, each a way into the rules.
+    readingTip: Open the entry points to see each route, command and hook.
+  - id: rules
+    name: Lending rules
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["src", "src/Domain", "support"]
+    description: The Library applies the rules; the Domain namespace holds books, members and loans.
+  - id: storage
+    name: Storage
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["src/Store"]
+    description: One storage contract, a base class with two traits, a store in memory, and its facade.
+layout:
+  rows:
+    - [entry]
+    - [rules, storage]
+tour:
+  - title: Three layers
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The routes, controllers, commands and hooks sit on top. They call the
+      lending rules, which reach books through the storage contract.
+  - title: A loan
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: "php:Lending#Library.borrow" }
+    text: >-
+      borrow finds the book through Store, saves the lent copy and records
+      the loan in the Ledger. The property ledger has no type, but the
+      constructor assigns a new Ledger to it, so the call to record counts
+      as exact.
+  - title: A route
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "POST /books/{id}/loans" }
+    text: >-
+      routes/web.php names the invokable LoanController, so its __invoke
+      method serves the route. It looks the member up and calls borrow.
+  - title: A facade
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: symbol, id: 'php:Lending\Store#Books' }
+    text: >-
+      Books extends Laravel's Facade, and its accessor names MemoryStore.
+      So the static call Books::find in BookController.show reaches
+      MemoryStore.find, as a heuristic edge.
