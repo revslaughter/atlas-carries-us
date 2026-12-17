@@ -6,7 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const FORBIDDEN = /\b(funcs?|goroutines?|godoc|golang|chi|cobra|jsdoc|tsdoc|crates?|npm|packages?|typescript|rust)\b/i;
+const FORBIDDEN =
+  /\b(funcs?|goroutines?|godoc|golang|chi|cobra|jsdoc|tsdoc|javadoc|crates?|npm|packages?|typescript|rust)\b/i;
 
 test("the viewer source names no language-specific constructs", () => {
   const dir = new URL("../src/", import.meta.url);
