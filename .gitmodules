@@ -48,6 +48,11 @@
 	url = https://github.com/pallets/flask
 	shallow = true
 	update = none
+[submodule "corpus/java/spring-petclinic"]
+	path = corpus/java/spring-petclinic
+	url = https://github.com/spring-projects/spring-petclinic
+	shallow = true
+	update = none
 [submodule "corpus/swift/swift-argument-parser"]
 	path = corpus/swift/swift-argument-parser
 	url = https://github.com/apple/swift-argument-parser
