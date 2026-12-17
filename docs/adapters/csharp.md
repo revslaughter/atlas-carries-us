@@ -61,6 +61,7 @@ counts sit in `examples/todoapi/counts.json`.
    `Microsoft.NET.Sdk.Worker`) and of `Using` items, the attribute of each
    `InternalsVisibleTo` item, and the preprocessor symbols of the target
    framework (`NET`, `NET8_0_OR_GREATER` and kin), `DEBUG` and `TRACE`.
+   `Using` items count with `ImplicitUsings` off too, as in the SDK.
 5. Razor files (`.razor`, `.cshtml`) stay out; a note counts them.
 6. No `.sln` file: the projects under the root form the map.
 

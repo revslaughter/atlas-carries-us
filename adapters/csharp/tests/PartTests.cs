@@ -44,5 +44,55 @@ public static class PartTests
             Check.Equal("FEATURE", string.Join(",", req.OptionList("defineConstants")), "the option defineConstants");
             Check.Refuses(() => Request.Read("""{"protocol":1,"options":{"references":[1]}}""").OptionList("references"), "must list strings");
         }),
+        ("a Using item binds a call when ImplicitUsings is off", UsingWithoutImplicitUsings),
     ];
+
+    /// <summary>Maps a project that turns <c>ImplicitUsings</c> off and lists a <c>Using</c> item, and checks that a call through that namespace binds.</summary>
+    private static void UsingWithoutImplicitUsings()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "acu-csharp-using-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "Usings.csproj"), """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <ImplicitUsings>disable</ImplicitUsings>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Using Include="Tools.Text" />
+                  </ItemGroup>
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(root, "Words.cs"), """
+                namespace Tools.Text;
+
+                /// <summary>Counts words.</summary>
+                public static class Words
+                {
+                    /// <summary>Returns the length of a text.</summary>
+                    public static int Count(string s) => s.Length;
+                }
+                """);
+            File.WriteAllText(Path.Combine(root, "Runner.cs"), """
+                namespace App;
+
+                /// <summary>Runs the count.</summary>
+                public static class Runner
+                {
+                    /// <summary>Counts one text.</summary>
+                    public static int Go() => Words.Count("a b");
+                }
+                """);
+            var doc = Extractor.Run(new Request { Protocol = 1, RepoRoot = root, Root = root });
+            Check.True(
+                doc.Edges.Any(e => e.Kind == "calls" && e.From == "cs:App#Runner.Go" && e.To == "cs:Tools.Text#Words.Count" && e.Confidence == "exact"),
+                "the map holds the exact calls edge cs:App#Runner.Go -> cs:Tools.Text#Words.Count");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 }

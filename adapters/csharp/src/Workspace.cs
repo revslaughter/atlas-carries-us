@@ -126,13 +126,15 @@ public sealed class Workspace
     public static string RelPath(SyntaxTree tree, string root) => Path.GetRelativePath(root, tree.FilePath).Replace('\\', '/');
 
     /// <summary>Writes the code that the SDK would generate: the global usings of <c>ImplicitUsings</c> and <c>Using</c> items, and <c>InternalsVisibleTo</c>.</summary>
+    /// <remarks>Only the SDK's default namespaces depend on <c>ImplicitUsings</c>; the SDK writes a global using for every <c>Using</c> item whatever that property says.</remarks>
     /// <param name="p">The project.</param>
     private static string Generated(Project p)
     {
         var sb = new StringBuilder();
+        var names = new List<string>();
         if (p.Flag("ImplicitUsings"))
         {
-            var names = new List<string>(BaseUsings);
+            names.AddRange(BaseUsings);
             if (p.Sdks.Contains("Microsoft.NET.Sdk.Web"))
             {
                 names.AddRange(WebUsings);
@@ -141,15 +143,15 @@ public sealed class Workspace
             {
                 names.AddRange(WorkerUsings);
             }
-            names.AddRange(p.Usings);
-            foreach (var n in names.Distinct(StringComparer.Ordinal).Where(n => !p.UsingRemoves.Contains(n)))
-            {
-                sb.Append("global using global::").Append(n).Append(";\n");
-            }
-            foreach (var d in p.UsingDirectives)
-            {
-                sb.Append(d).Append('\n');
-            }
+        }
+        names.AddRange(p.Usings);
+        foreach (var n in names.Distinct(StringComparer.Ordinal).Where(n => !p.UsingRemoves.Contains(n)))
+        {
+            sb.Append("global using global::").Append(n).Append(";\n");
+        }
+        foreach (var d in p.UsingDirectives)
+        {
+            sb.Append(d).Append('\n');
         }
         foreach (var a in p.InternalsVisibleTo)
         {
@@ -312,7 +314,7 @@ public sealed class Workspace
             }
             else
             {
-                throw new UsageException($"the option references names {r}, which does not exist under the root; fix the path in atlas.yaml");
+                throw new UsageException($"the option references names {r}, which does not exist; paths start at the root; fix the path in atlas.yaml");
             }
         }
         return refs;
