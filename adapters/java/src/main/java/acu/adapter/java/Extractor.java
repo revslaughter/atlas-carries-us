@@ -245,6 +245,10 @@ final class Extractor {
         file.put("path", path);
         file.put("parent", pkgId);
         file.put("language", "java");
+        String fileDoc = fileComment(cu, f.abs.getFileName().toString().equals("package-info.java"));
+        if (fileDoc != null) {
+            file.put("doc", FileComment.doc(fileDoc));
+        }
         containers.put((String) file.get("id"), file);
         TreePath cuPath = new TreePath(cu);
         if (cu.getPackage() != null && f.abs.getFileName().toString().equals("package-info.java")) {
@@ -255,6 +259,48 @@ final class Extractor {
                 declareType(new TreePath(cuPath, t), null, f, unit);
             }
         }
+    }
+
+    /**
+     * Returns the text of the comment that describes a file, above its first
+     * token, or {@code null} when it has none (see {@link FileComment}).
+     *
+     * @param cu the file
+     * @param packageInfo whether the file holds its package's doc
+     * @return the comment's text
+     */
+    private String fileComment(CompilationUnitTree cu, boolean packageInfo) {
+        long first = Long.MAX_VALUE;
+        boolean typeFirst = false;
+        List<Tree> heads = new ArrayList<>();
+        if (cu.getPackage() != null) {
+            heads.add(cu.getPackage());
+            heads.addAll(cu.getPackage().getAnnotations());
+        }
+        heads.addAll(cu.getImports());
+        for (Tree h : heads) {
+            long p = start(cu, h);
+            if (p >= 0 && p < first) {
+                first = p;
+            }
+        }
+        for (Tree t : cu.getTypeDecls()) {
+            long p = start(cu, t);
+            if (p < 0 && t instanceof ClassTree ct) {
+                for (Tree m : ct.getMembers()) {
+                    long q = start(cu, m);
+                    if (q >= 0 && (p < 0 || q < p)) {
+                        p = q;
+                    }
+                }
+            }
+            if (p >= 0 && p < first) {
+                first = p;
+                typeFirst = true;
+            }
+        }
+        String src = source(cu);
+        return FileComment.text(src, first == Long.MAX_VALUE ? src.length() : (int) first, typeFirst, packageInfo);
     }
 
     /** Declares one type and its members. */

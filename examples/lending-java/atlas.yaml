@@ -29,7 +29,7 @@ regions:
     name: HTTP and command line
     drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
     paths: ["lending-web/**", "lending-cli/**"]
-    description: Two web frameworks and two command-line tools, each a way into the rules.
+    description: Two web frameworks and three main methods, each a way into the rules.
     readingTip: Open the entry points to see each route and command.
   - id: storage
     name: Storage

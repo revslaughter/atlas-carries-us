@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../.."
 mvn -B -q -f adapters/java/pom.xml verify
 
 cargo build --release -p atlas-carries-us
-git submodule update --init --depth 1 corpus/java/spring-petclinic
+git submodule update --init --checkout --depth 1 corpus/java/spring-petclinic
 
 mkdir -p out
 for example in lending-java spring-petclinic; do

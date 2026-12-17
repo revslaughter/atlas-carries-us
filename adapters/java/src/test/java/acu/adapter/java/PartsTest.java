@@ -1,5 +1,5 @@
 // Unit tests of the adapter's small parts: globs, JSON, Gradle files, paths,
-// Markdown, the plugin check and the duplicate-class note.
+// Markdown, file comments, the plugin check and the duplicate-class note.
 
 package acu.adapter.java;
 
@@ -118,6 +118,37 @@ class PartsTest {
         Map<String, Object> meta = (Map<String, Object>) doc.get("meta");
         Map<String, Object> adapter = ((List<Map<String, Object>>) meta.get("adapters")).get(0);
         assertTrue(String.join("\n", (List<String>) adapter.get("notes")).contains("p.X (b/p/X.java)"));
+    }
+
+    /** A file's own comment sits above its first token; a licence header and a type's doc stay out. */
+    @Test
+    void fileCommentsSkipLicencesAndTypeDocs() {
+        String plain = "// Holds the loans.\n// Second line.\n\npackage p;\n";
+        assertEquals("Holds the loans.\nSecond line.", FileComment.text(plain, plain.indexOf("package"), false, false));
+        String licence = "/*\n * Copyright 2026 Someone.\n */\n\n/* Reads the books. */\npackage p;\n";
+        assertEquals("Reads the books.", FileComment.text(licence, licence.indexOf("package"), false, false));
+        String onlyLicence = "/* Licensed under the Apache License. */\npackage p;\n";
+        assertEquals(null, FileComment.text(onlyLicence, onlyLicence.indexOf("package"), false, false));
+        String typeDoc = "/** The type's doc. */\nclass X {}\n";
+        assertEquals(null, FileComment.text(typeDoc, typeDoc.indexOf("class"), true, false));
+        String touching = "// About X.\nclass X {}\n";
+        assertEquals(null, FileComment.text(touching, touching.indexOf("class"), true, false));
+        String apart = "// A compact file.\n\n/** Runs. */\nvoid main() {}\n";
+        assertEquals("A compact file.", FileComment.text(apart, apart.indexOf("void"), true, false));
+        String packageDoc = "/** The package. */\npackage p;\n";
+        assertEquals(null, FileComment.text(packageDoc, packageDoc.indexOf("package"), false, true));
+    }
+
+    /** A file comment becomes a plain doc whose summary holds the first sentence. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void fileCommentsBecomePlainDocs() {
+        Map<String, Object> doc = FileComment.doc("Holds the *loans*. It reads\nthe ledger.\n\nA second part.");
+        assertEquals("plain", doc.get("format"));
+        assertEquals("Holds the \\*loans\\*.", doc.get("summary"));
+        List<Map<String, Object>> blocks = (List<Map<String, Object>>) doc.get("description");
+        assertEquals(2, blocks.size());
+        assertEquals("Holds the \\*loans\\*. It reads the ledger.", blocks.get(0).get("text"));
     }
 
     /** A request in another protocol fails. */

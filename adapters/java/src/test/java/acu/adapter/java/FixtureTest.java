@@ -218,6 +218,18 @@ class FixtureTest {
     /** Named facts; each failure reads as a sentence. */
     @Nested
     class Facts {
+        /** A file takes the comment above its package clause as its doc. */
+        @Test
+        @SuppressWarnings("unchecked")
+        void filesTakeTheirOpeningComment() {
+            Map<String, Object> doc = (Map<String, Object>) container(
+                    "java:file:lending-core/src/main/java/org/example/lending/Library.java").get("doc");
+            assertEquals("The library: the rules for lending books.", doc.get("summary"));
+            assertEquals("plain", doc.get("format"));
+            Map<String, Object> quick = (Map<String, Object>) container("java:file:lending-cli/src/main/java/Quick.java").get("doc");
+            assertTrue(quick.get("summary").toString().startsWith("A compact source file"), quick.toString());
+        }
+
         /** Each Maven and Gradle project with code becomes a module, and the pom.xml names it. */
         @Test
         void projectsComeFromTheBuildFiles() {

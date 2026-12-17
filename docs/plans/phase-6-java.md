@@ -190,6 +190,11 @@ on-demand imports.
 6. The summary follows javac's first-sentence rule, or `{@summary}`.
 7. A method without a doc that overrides a method of the map takes that
    method's doc.
+8. A file takes as its doc the first comment above its package clause, its
+   imports and its first type, in the format `plain`, as the Go and
+   TypeScript adapters do; a licence header, and a comment that belongs to
+   the first type, stay out. (Added during the work: without it, every Java
+   file of a map shows no doc, and `tests/e2e/docs.mjs` fails on each.)
 
 ## Edges
 

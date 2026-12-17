@@ -154,6 +154,12 @@ project's own types stay.
 6. The summary follows javac's first-sentence rule, or `{@summary}`.
 7. A method without a doc that overrides a method of the map takes that
    method's doc.
+8. A file takes as its doc the first comment above its package clause, its
+   imports and its first type, in the format `plain`, as the Go and
+   TypeScript adapters do. A licence header stays out. So does a doc
+   comment right above the first type, and a comment that touches it: both
+   belong to the type. In `package-info.java`, the doc comment above the
+   package clause goes to the package, not to the file.
 
 ### Edges
 

@@ -41,7 +41,18 @@
       "name": "Quick.java",
       "path": "lending-cli/src/main/java/Quick.java",
       "parent": "java:pkg:(default)",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "A compact source file: the JDK 25 launcher runs it without a class.",
+        "format": "plain",
+        "summary": "A compact source file: the JDK 25 launcher runs it without a class.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A compact source file: the JDK 25 launcher runs it without a class."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
@@ -50,7 +61,18 @@
       "name": "LendCtl.java",
       "path": "lending-cli/src/main/java/org/example/lending/cli/LendCtl.java",
       "parent": "java:pkg:org.example.lending.cli",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The command line of the library.",
+        "format": "plain",
+        "summary": "The command line of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The command line of the library."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
@@ -59,7 +81,18 @@
       "name": "ConsoleReport.java",
       "path": "lending-cli/src/main/java/org/example/lending/report/ConsoleReport.java",
       "parent": "java:pkg:org.example.lending.report",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The report for a terminal: a second project's part of the report package.",
+        "format": "plain",
+        "summary": "The report for a terminal: a second project's part of the report package.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The report for a terminal: a second project's part of the report package."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Book.java",
@@ -68,7 +101,18 @@
       "name": "Book.java",
       "path": "lending-core/src/main/java/org/example/lending/Book.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "A book of the library.",
+        "format": "plain",
+        "summary": "A book of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book of the library."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/BookId.java",
@@ -77,7 +121,18 @@
       "name": "BookId.java",
       "path": "lending-core/src/main/java/org/example/lending/BookId.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The ID of a book.",
+        "format": "plain",
+        "summary": "The ID of a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ID of a book."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Labelled.java",
@@ -86,7 +141,18 @@
       "name": "Labelled.java",
       "path": "lending-core/src/main/java/org/example/lending/Labelled.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "Things with a label for people.",
+        "format": "plain",
+        "summary": "Things with a label for people.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Things with a label for people."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Ledger.java",
@@ -95,7 +161,18 @@
       "name": "Ledger.java",
       "path": "lending-core/src/main/java/org/example/lending/Ledger.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The record of every loan.",
+        "format": "plain",
+        "summary": "The record of every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The record of every loan."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/LendingException.java",
@@ -104,7 +181,18 @@
       "name": "LendingException.java",
       "path": "lending-core/src/main/java/org/example/lending/LendingException.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The error of a refused loan.",
+        "format": "plain",
+        "summary": "The error of a refused loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The error of a refused loan."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Library.java",
@@ -113,7 +201,18 @@
       "name": "Library.java",
       "path": "lending-core/src/main/java/org/example/lending/Library.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The library: the rules for lending books.",
+        "format": "plain",
+        "summary": "The library: the rules for lending books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library: the rules for lending books."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Loan.java",
@@ -122,7 +221,18 @@
       "name": "Loan.java",
       "path": "lending-core/src/main/java/org/example/lending/Loan.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The loans of the library.",
+        "format": "plain",
+        "summary": "The loans of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans of the library."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/Status.java",
@@ -131,7 +241,18 @@
       "name": "Status.java",
       "path": "lending-core/src/main/java/org/example/lending/Status.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The states of a book.",
+        "format": "plain",
+        "summary": "The states of a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The states of a book."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/annotations/Audited.java",
@@ -140,7 +261,18 @@
       "name": "Audited.java",
       "path": "lending-core/src/main/java/org/example/lending/annotations/Audited.java",
       "parent": "java:pkg:org.example.lending.annotations",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "An annotation that marks the operations an audit reads.",
+        "format": "plain",
+        "summary": "An annotation that marks the operations an audit reads.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "An annotation that marks the operations an audit reads."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/drafts/Draft.java",
@@ -149,7 +281,18 @@
       "name": "Draft.java",
       "path": "lending-core/src/main/java/org/example/lending/drafts/Draft.java",
       "parent": "java:pkg:org.example.lending.drafts",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "A draft that does not compile yet: the adapter notes its syntax error.",
+        "format": "plain",
+        "summary": "A draft that does not compile yet: the adapter notes its syntax error.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A draft that does not compile yet: the adapter notes its syntax error."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/package-info.java",
@@ -158,7 +301,18 @@
       "name": "package-info.java",
       "path": "lending-core/src/main/java/org/example/lending/package-info.java",
       "parent": "java:pkg:org.example.lending",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The package doc of the lending rules.",
+        "format": "plain",
+        "summary": "The package doc of the lending rules.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The package doc of the lending rules."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/report/Report.java",
@@ -167,7 +321,18 @@
       "name": "Report.java",
       "path": "lending-core/src/main/java/org/example/lending/report/Report.java",
       "parent": "java:pkg:org.example.lending.report",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "A report on the library's stock.",
+        "format": "plain",
+        "summary": "A report on the library's stock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A report on the library's stock."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
@@ -176,7 +341,18 @@
       "name": "AbstractStore.java",
       "path": "lending-core/src/main/java/org/example/lending/store/AbstractStore.java",
       "parent": "java:pkg:org.example.lending.store",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The shared part of the stores.",
+        "format": "plain",
+        "summary": "The shared part of the stores.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The shared part of the stores."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
@@ -185,7 +361,18 @@
       "name": "MemoryStore.java",
       "path": "lending-core/src/main/java/org/example/lending/store/MemoryStore.java",
       "parent": "java:pkg:org.example.lending.store",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "A store in memory.",
+        "format": "plain",
+        "summary": "A store in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store in memory."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-core/src/main/java/org/example/lending/store/Store.java",
@@ -194,7 +381,18 @@
       "name": "Store.java",
       "path": "lending-core/src/main/java/org/example/lending/store/Store.java",
       "parent": "java:pkg:org.example.lending.store",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The storage contract of the library.",
+        "format": "plain",
+        "summary": "The storage contract of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The storage contract of the library."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-web/src/main/java/org/example/lending/web/BookController.java",
@@ -203,7 +401,18 @@
       "name": "BookController.java",
       "path": "lending-web/src/main/java/org/example/lending/web/BookController.java",
       "parent": "java:pkg:org.example.lending.web",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The books over HTTP, with Spring MVC.",
+        "format": "plain",
+        "summary": "The books over HTTP, with Spring MVC.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books over HTTP, with Spring MVC."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:lending-web/src/main/java/org/example/lending/web/LoanResource.java",
@@ -212,7 +421,18 @@
       "name": "LoanResource.java",
       "path": "lending-web/src/main/java/org/example/lending/web/LoanResource.java",
       "parent": "java:pkg:org.example.lending.web",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The loans over HTTP, with JAX-RS, which sits outside the class path.",
+        "format": "plain",
+        "summary": "The loans over HTTP, with JAX-RS, which sits outside the class path.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans over HTTP, with JAX-RS, which sits outside the class path."
+          }
+        ]
+      }
     },
     {
       "id": "java:file:shared/routes/org/example/lending/web/Routes.java",
@@ -221,7 +441,18 @@
       "name": "Routes.java",
       "path": "shared/routes/org/example/lending/web/Routes.java",
       "parent": "java:pkg:org.example.lending.web",
-      "language": "java"
+      "language": "java",
+      "doc": {
+        "raw": "The web layer's paths, in a folder that lending-web's build.gradle names.",
+        "format": "plain",
+        "summary": "The web layer's paths, in a folder that lending-web's build.gradle names.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The web layer's paths, in a folder that lending-web's build.gradle names."
+          }
+        ]
+      }
     },
     {
       "id": "java:mod:lending-cli",
