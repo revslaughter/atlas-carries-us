@@ -1,0 +1,13 @@
+<!-- The HTTP API of the invented lending library: minimal APIs and one controller. -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lending\Lending.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Lending" />
+    <Using Include="Lending.Domain" />
+  </ItemGroup>
+
+</Project>

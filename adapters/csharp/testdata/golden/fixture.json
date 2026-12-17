@@ -1,0 +1,6264 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-csharp",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "cs"
+    ],
+    "adapters": [
+      {
+        "name": "csharp",
+        "version": "0.1.0",
+        "language": "cs",
+        "root": ".",
+        "notes": [
+          "The adapter reads project files as XML and runs no MSBuild, no restore and no build; properties and items with a Condition stay unread, and so do imports of other .props and .targets files.",
+          "Package references stay unresolved: types from packages count as unknown, and calls into them make no edges; the option references adds assemblies by hand.",
+          "Source generators do not run, so code that they would add does not appear; a partial member without a body stays as declared.",
+          "Razor files (.razor, .cshtml) and the code that the Razor compiler makes from them do not appear.",
+          "A call through an interface or a base class points at that member; the viewer follows implements and overrides edges to the code that can run.",
+          "Calls in field and property initializers, attribute arguments and default values make no edges, and neither do implicit conversions, foreach, await and deconstruction.",
+          "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter; an API that only an older framework holds stays unresolved.",
+          "A partial type has one location, from one of its parts; its members keep their own files.",
+          "Of 90 call sites, 37 resolved to code on the map, 53 to outside code, 0 to one candidate of a failed overload resolution (heuristic), and 0 to nothing.",
+          "The projects reference 5 packages, which the adapter does not restore: MSTest.TestFramework, Microsoft.NET.Test.Sdk, NUnit, System.CommandLine, xunit.",
+          "1 Razor file stays out of the map.",
+          "These projects hold tests, which the map shows as the tests of the code they use: Lending.Tests."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "cs:file:src/Lending.Cli/Program.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Program.cs",
+      "path": "src/Lending.Cli/Program.cs",
+      "parent": "cs:ns:lendctl/Lending.Cli",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending.Web/Controllers/MembersController.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MembersController.cs",
+      "path": "src/Lending.Web/Controllers/MembersController.cs",
+      "parent": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending.Web/Program.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Program.cs",
+      "path": "src/Lending.Web/Program.cs",
+      "parent": "cs:ns:Lending.Web/<global>",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending.Web/Routes/BookRoutes.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookRoutes.cs",
+      "path": "src/Lending.Web/Routes/BookRoutes.cs",
+      "parent": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Compat.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Compat.cs",
+      "path": "src/Lending/Compat.cs",
+      "parent": "cs:ns:Lending/Lending.Compat",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Domain/Book.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Book.cs",
+      "path": "src/Lending/Domain/Book.cs",
+      "parent": "cs:ns:Lending/Lending.Domain",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Domain/Loan.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Loan.cs",
+      "path": "src/Lending/Domain/Loan.cs",
+      "parent": "cs:ns:Lending/Lending.Domain",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Domain/Money.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Money.cs",
+      "path": "src/Lending/Domain/Money.cs",
+      "parent": "cs:ns:Lending/Lending.Domain",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Library.Reports.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.Reports.cs",
+      "path": "src/Lending/Library.Reports.cs",
+      "parent": "cs:ns:Lending/Lending",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Library.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.cs",
+      "path": "src/Lending/Library.cs",
+      "parent": "cs:ns:Lending/Lending",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/LibraryExtensions.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LibraryExtensions.cs",
+      "path": "src/Lending/LibraryExtensions.cs",
+      "parent": "cs:ns:Lending/Lending",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Result.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Result.cs",
+      "path": "src/Lending/Result.cs",
+      "parent": "cs:ns:Lending/Lending",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Store/IStore.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "IStore.cs",
+      "path": "src/Lending/Store/IStore.cs",
+      "parent": "cs:ns:Lending/Lending.Store",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Store/MemoryStore.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MemoryStore.cs",
+      "path": "src/Lending/Store/MemoryStore.cs",
+      "parent": "cs:ns:Lending/Lending.Store",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending/Store/StoreBase.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "StoreBase.cs",
+      "path": "src/Lending/Store/StoreBase.cs",
+      "parent": "cs:ns:Lending/Lending.Store",
+      "language": "cs"
+    },
+    {
+      "id": "cs:ns:Lending.Web/<global>",
+      "kind": "namespace",
+      "languageKind": "global namespace",
+      "name": "Lending.Web",
+      "path": "src/Lending.Web",
+      "parent": "cs:proj:Lending.Web",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Web.Controllers",
+      "path": "src/Lending.Web/Controllers",
+      "parent": "cs:proj:Lending.Web",
+      "language": "cs",
+      "unit": true,
+      "externalImports": [
+        "Microsoft.AspNetCore.Mvc"
+      ]
+    },
+    {
+      "id": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Web.Routes",
+      "path": "src/Lending.Web/Routes",
+      "parent": "cs:proj:Lending.Web",
+      "language": "cs",
+      "unit": true,
+      "externalImports": [
+        "Microsoft.AspNetCore.Http.HttpResults"
+      ]
+    },
+    {
+      "id": "cs:ns:Lending/Lending",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending",
+      "path": "src/Lending",
+      "parent": "cs:proj:Lending",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:Lending/Lending.Compat",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Compat",
+      "path": "src/Lending",
+      "parent": "cs:proj:Lending",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:Lending/Lending.Domain",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Domain",
+      "path": "src/Lending/Domain",
+      "parent": "cs:proj:Lending",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:Lending/Lending.Legacy",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Legacy",
+      "path": "src/Lending",
+      "parent": "cs:proj:Lending",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:Lending/Lending.Store",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Store",
+      "path": "src/Lending/Store",
+      "parent": "cs:proj:Lending",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:ns:lendctl/Lending.Cli",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending.Cli",
+      "path": "src/Lending.Cli",
+      "parent": "cs:proj:lendctl",
+      "language": "cs",
+      "unit": true
+    },
+    {
+      "id": "cs:proj:Lending",
+      "kind": "package",
+      "languageKind": "project",
+      "name": "Lending",
+      "path": "src/Lending",
+      "language": "cs",
+      "doc": {
+        "raw": "Lends books to members and keeps track of loans. The Library class applies the rules; the store holds the books.",
+        "format": "plain",
+        "summary": "Lends books to members and keeps track of loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to members and keeps track of loans. The Library class applies the rules; the store holds the books."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cs:proj:Lending.Web",
+      "kind": "package",
+      "languageKind": "project",
+      "name": "Lending.Web",
+      "path": "src/Lending.Web",
+      "language": "cs"
+    },
+    {
+      "id": "cs:proj:lendctl",
+      "kind": "package",
+      "languageKind": "project",
+      "name": "lendctl",
+      "path": "src/Lending.Cli",
+      "language": "cs"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "cs:<global>#Health",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "Health",
+      "parent": "cs:file:src/Lending.Web/Program.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 24,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "<summary>Answers the probes of the load balancer.</summary>",
+        "format": "xmldoc",
+        "summary": "Answers the probes of the load balancer.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers the probes of the load balancer."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:<global>#Health.Ping",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Ping",
+      "parent": "cs:<global>#Health",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<summary>Answers that the API runs.</summary>",
+        "format": "xmldoc",
+        "summary": "Answers that the API runs.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers that the API runs."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public static string Ping()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:<global>#Main",
+      "kind": "function",
+      "languageKind": "top-level statements",
+      "name": "Main",
+      "parent": "cs:file:src/Lending.Web/Program.cs",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 6,
+        "endLine": 21
+      }
+    },
+    {
+      "id": "cs:Lending#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "cs:file:src/Lending/Library.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 21,
+        "endLine": 94
+      },
+      "doc": {
+        "raw": "<summary>Applies the lending rules to the books of a store.</summary>\n<remarks>\nThe library keeps open loans in memory. It reaches every book through\n<see cref=\"IStore\"/>.\n\nSee <see href=\"https://example.org/rules\">the rules</see> for the policy.\n</remarks>\n<param name=\"store\">The store that holds the books.</param>\n<param name=\"clock\">The clock that dates each loan.</param>",
+        "format": "xmldoc",
+        "summary": "Applies the lending rules to the books of a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to the books of a store."
+          },
+          {
+            "type": "paragraph",
+            "text": "The library keeps open loans in memory. It reaches every book through [IStore](sym:cs:Lending.Store#IStore)."
+          },
+          {
+            "type": "paragraph",
+            "text": "See [the rules](https://example.org/rules) for the policy."
+          }
+        ],
+        "params": {
+          "clock": "The clock that dates each loan.",
+          "store": "The store that holds the books."
+        }
+      },
+      "modifiers": [
+        "partial",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Borrow",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 46,
+        "endLine": 50
+      },
+      "doc": {
+        "raw": "<summary>Lends a book to a member.</summary>\n<param name=\"bookId\">The book's catalogue number.</param>\n<param name=\"memberId\">The member's number.</param>\n<returns>The new loan.</returns>\n<exception cref=\"LendingException\">The store holds no such book.</exception>",
+        "format": "xmldoc",
+        "summary": "Lends a book to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book to a member."
+          }
+        ],
+        "params": {
+          "bookId": "The book's catalogue number.",
+          "memberId": "The member's number."
+        },
+        "returns": "The new loan.",
+        "throws": [
+          {
+            "type": "LendingException",
+            "text": "The store holds no such book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "bookId",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          },
+          {
+            "name": "memberId",
+            "type": "MemberId",
+            "refs": [
+              "cs:Lending.Domain#MemberId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Loan Borrow(BookId bookId, MemberId memberId)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Borrow",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 56,
+        "endLine": 65
+      },
+      "doc": {
+        "raw": "<summary>Lends a book to a member, both known.</summary>\n<param name=\"book\">The book.</param>\n<param name=\"member\">The member.</param>\n<returns>The new loan.</returns>",
+        "format": "xmldoc",
+        "summary": "Lends a book to a member, both known.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book to a member, both known."
+          }
+        ],
+        "params": {
+          "book": "The book.",
+          "member": "The member."
+        },
+        "returns": "The new loan."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          },
+          {
+            "name": "member",
+            "type": "Member",
+            "refs": [
+              "cs:Lending.Domain#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Loan Borrow(Book book, Member member)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.CountOpen",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "CountOpen",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.Reports.cs",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "<summary>Counts the open loans of one member.</summary>\n<param name=\"member\">The member.</param>",
+        "format": "xmldoc",
+        "summary": "Counts the open loans of one member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the open loans of one member."
+          }
+        ],
+        "params": {
+          "member": "The member."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "member",
+            "type": "MemberId",
+            "refs": [
+              "cs:Lending.Domain#MemberId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public int CountOpen(MemberId member)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.IsOpen",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "IsOpen",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 82,
+        "endLine": 82
+      },
+      "doc": {
+        "raw": "<summary>Reports whether a loan is still open.</summary>\n<param name=\"loan\">The loan.</param>",
+        "format": "xmldoc",
+        "summary": "Reports whether a loan is still open.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether a loan is still open."
+          }
+        ],
+        "params": {
+          "loan": "The loan."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "private static bool IsOpen(Loan loan)"
+      },
+      "modifiers": [
+        "private",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.LateFees",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "LateFees",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.Reports.cs",
+        "line": 18,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "<summary>Adds up the fees of late loans.</summary>\n<param name=\"fee\">The fee per late loan.</param>",
+        "format": "xmldoc",
+        "summary": "Adds up the fees of late loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds up the fees of late loans."
+          }
+        ],
+        "params": {
+          "fee": "The fee per late loan."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "fee",
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          }
+        ],
+        "text": "public Money LateFees(Money fee)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Lent",
+      "kind": "event",
+      "languageKind": "event",
+      "name": "Lent",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<summary>Tells listeners about each new loan.</summary>",
+        "format": "xmldoc",
+        "summary": "Tells listeners about each new loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells listeners about each new loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "EventHandler<Loan>?",
+        "refs": [
+          "cs:Lending.Domain#Loan"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Library",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Library",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 21,
+        "endLine": 94
+      },
+      "doc": {
+        "raw": "<summary>Applies the lending rules to the books of a store.</summary>\n<remarks>\nThe library keeps open loans in memory. It reaches every book through\n<see cref=\"IStore\"/>.\n\nSee <see href=\"https://example.org/rules\">the rules</see> for the policy.\n</remarks>\n<param name=\"store\">The store that holds the books.</param>\n<param name=\"clock\">The clock that dates each loan.</param>",
+        "format": "xmldoc",
+        "summary": "Applies the lending rules to the books of a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to the books of a store."
+          },
+          {
+            "type": "paragraph",
+            "text": "The library keeps open loans in memory. It reaches every book through [IStore](sym:cs:Lending.Store#IStore)."
+          },
+          {
+            "type": "paragraph",
+            "text": "See [the rules](https://example.org/rules) for the policy."
+          }
+        ],
+        "params": {
+          "clock": "The clock that dates each loan.",
+          "store": "The store that holds the books."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "IStore",
+            "refs": [
+              "cs:Lending.Store#IStore"
+            ]
+          },
+          {
+            "name": "clock",
+            "type": "TimeProvider"
+          }
+        ],
+        "results": [],
+        "text": "public partial class Library(IStore store, TimeProvider clock)"
+      }
+    },
+    {
+      "id": "cs:Lending#Library.OnLent",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "OnLent",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 86,
+        "endLine": 86
+      },
+      "doc": {
+        "raw": "<summary>Runs after each loan; the report part of the class fills it in.</summary>\n<param name=\"loan\">The new loan.</param>",
+        "format": "xmldoc",
+        "summary": "Runs after each loan; the report part of the class fills it in.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Runs after each loan; the report part of the class fills it in."
+          }
+        ],
+        "params": {
+          "loan": "The new loan."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "partial void OnLent(Loan loan)"
+      },
+      "modifiers": [
+        "partial"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.OpenLoans",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "OpenLoans",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 33,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "<summary>The open loans, oldest first.</summary>",
+        "format": "xmldoc",
+        "summary": "The open loans, oldest first.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The open loans, oldest first."
+          }
+        ]
+      },
+      "type": {
+        "text": "IReadOnlyList<Loan>",
+        "refs": [
+          "cs:Lending.Domain#Loan"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Renew",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Renew",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 73,
+        "endLine": 74
+      },
+      "doc": {
+        "raw": "<summary>Lends the book again for another term.</summary>\n<param name=\"loan\">The loan to renew.</param>",
+        "format": "xmldoc",
+        "summary": "Lends the book again for another term.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends the book again for another term."
+          }
+        ],
+        "params": {
+          "loan": "The loan to renew."
+        },
+        "deprecated": "Borrow the book again instead."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Loan Renew(Loan loan)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[Obsolete(\"Borrow the book again instead.\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Return",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Return",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 69,
+        "endLine": 69
+      },
+      "doc": {
+        "raw": "<summary>Takes a book back.</summary>\n<param name=\"loan\">The loan to close.</param>",
+        "format": "xmldoc",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ],
+        "params": {
+          "loan": "The loan to close."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public void Return(Loan loan)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Rules",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "Rules",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 89,
+        "endLine": 93
+      },
+      "doc": {
+        "raw": "<summary>Holds the numbers that the rules use.</summary>",
+        "format": "xmldoc",
+        "summary": "Holds the numbers that the rules use.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the numbers that the rules use."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Rules.MaxLoans",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "MaxLoans",
+      "parent": "cs:Lending#Library.Rules",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 92,
+        "endLine": 92
+      },
+      "doc": {
+        "raw": "<summary>The most books that one member may hold at once.</summary>",
+        "format": "xmldoc",
+        "summary": "The most books that one member may hold at once.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The most books that one member may hold at once."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "value": "5",
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Store",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Store",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "<summary>The store behind the library.</summary>",
+        "format": "xmldoc",
+        "summary": "The store behind the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The store behind the library."
+          }
+        ]
+      },
+      "type": {
+        "text": "IStore",
+        "refs": [
+          "cs:Lending.Store#IStore"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.Where",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Where",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 78,
+        "endLine": 78
+      },
+      "doc": {
+        "raw": "<summary>Lists the loans that a filter accepts.</summary>\n<param name=\"filter\">The filter, such as <c>IsOpen</c>.</param>",
+        "format": "xmldoc",
+        "summary": "Lists the loans that a filter accepts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the loans that a filter accepts."
+          }
+        ],
+        "params": {
+          "filter": "The filter, such as `IsOpen`."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "filter",
+            "type": "LoanFilter",
+            "refs": [
+              "cs:Lending#LoanFilter"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "IEnumerable<Loan>",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public IEnumerable<Loan> Where(LoanFilter filter)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.loans",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "loans",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>The loans that members have not returned yet.</summary>",
+        "format": "xmldoc",
+        "summary": "The loans that members have not returned yet.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans that members have not returned yet."
+          }
+        ]
+      },
+      "type": {
+        "text": "List<Loan>",
+        "refs": [
+          "cs:Lending.Domain#Loan"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending#Library.made",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "made",
+      "parent": "cs:Lending#Library",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Library.Reports.cs",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "<summary>The number of loans made since the library opened.</summary>",
+        "format": "xmldoc",
+        "summary": "The number of loans made since the library opened.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number of loans made since the library opened."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cs:Lending#LibraryExtensions",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "LibraryExtensions",
+      "parent": "cs:file:src/Lending/LibraryExtensions.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/LibraryExtensions.cs",
+        "line": 8,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>Adds questions about loans and libraries.</summary>",
+        "format": "xmldoc",
+        "summary": "Adds questions about loans and libraries.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds questions about loans and libraries."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "kind": "method",
+      "languageKind": "extension method",
+      "name": "BorrowFirst",
+      "parent": "cs:Lending#LibraryExtensions",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/LibraryExtensions.cs",
+        "line": 22,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "<summary>Lends the first book of the store to a member.</summary>\n<param name=\"member\">The member.</param>",
+        "format": "xmldoc",
+        "summary": "Lends the first book of the store to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends the first book of the store to a member."
+          }
+        ],
+        "params": {
+          "member": "The member."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "member",
+            "type": "Member",
+            "refs": [
+              "cs:Lending.Domain#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Loan BorrowFirst(Member member)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#LibraryExtensions.IsOverdue",
+      "kind": "method",
+      "languageKind": "extension method",
+      "name": "IsOverdue",
+      "parent": "cs:Lending#LibraryExtensions",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/LibraryExtensions.cs",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "<summary>Reports whether a loan ran past its due day.</summary>\n<param name=\"loan\">The loan.</param>\n<param name=\"now\">The time to compare with.</param>",
+        "format": "xmldoc",
+        "summary": "Reports whether a loan ran past its due day.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether a loan ran past its due day."
+          }
+        ],
+        "params": {
+          "loan": "The loan.",
+          "now": "The time to compare with."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          },
+          {
+            "name": "now",
+            "type": "DateTimeOffset"
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "public static bool IsOverdue(this Loan loan, DateTimeOffset now)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#LibraryExtensions.IsQuiet",
+      "kind": "property",
+      "languageKind": "extension property",
+      "name": "IsQuiet",
+      "parent": "cs:Lending#LibraryExtensions",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/LibraryExtensions.cs",
+        "line": 18,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "<summary>Reports whether the library lends nothing at the moment.</summary>",
+        "format": "xmldoc",
+        "summary": "Reports whether the library lends nothing at the moment.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether the library lends nothing at the moment."
+          }
+        ]
+      },
+      "type": {
+        "text": "bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#LoanFilter",
+      "kind": "type",
+      "languageKind": "delegate",
+      "name": "LoanFilter",
+      "parent": "cs:file:src/Lending/Library.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Library.cs",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "<summary>Decides whether a member may borrow a book.</summary>\n<param name=\"loan\">The loan that the member asks for.</param>",
+        "format": "xmldoc",
+        "summary": "Decides whether a member may borrow a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Decides whether a member may borrow a book."
+          }
+        ],
+        "params": {
+          "loan": "The loan that the member asks for."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "public delegate bool LoanFilter(Loan loan)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending#Result",
+      "kind": "struct",
+      "languageKind": "record struct",
+      "name": "Result",
+      "parent": "cs:file:src/Lending/Result.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 9,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "<summary>Holds a value, or the reason why there is none.</summary>\n<typeparam name=\"T\">The type of the value.</typeparam>\n<param name=\"Value\">The value, when the operation worked.</param>\n<param name=\"Error\">The reason, when it failed.</param>",
+        "format": "xmldoc",
+        "summary": "Holds a value, or the reason why there is none.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds a value, or the reason why there is none."
+          }
+        ],
+        "params": {
+          "Error": "The reason, when it failed.",
+          "Value": "The value, when the operation worked."
+        },
+        "typeParams": {
+          "T": "The type of the value."
+        }
+      },
+      "typeParams": "<T>",
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending#Result.Error",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Error",
+      "parent": "cs:Lending#Result",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "The reason, when it failed.",
+        "format": "xmldoc",
+        "summary": "The reason, when it failed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The reason, when it failed."
+          }
+        ]
+      },
+      "type": {
+        "text": "string?"
+      }
+    },
+    {
+      "id": "cs:Lending#Result.Fail",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Fail",
+      "parent": "cs:Lending#Result",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "<summary>Makes a result that holds a reason.</summary>\n<param name=\"error\">The reason.</param>",
+        "format": "xmldoc",
+        "summary": "Makes a result that holds a reason.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a result that holds a reason."
+          }
+        ],
+        "params": {
+          "error": "The reason."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "error",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "Result<T>",
+            "refs": [
+              "cs:Lending#Result"
+            ]
+          }
+        ],
+        "text": "public static Result<T> Fail(string error)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#Result.Ok",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Ok",
+      "parent": "cs:Lending#Result",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "<summary>Makes a result that holds a value.</summary>\n<param name=\"value\">The value.</param>",
+        "format": "xmldoc",
+        "summary": "Makes a result that holds a value.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a result that holds a value."
+          }
+        ],
+        "params": {
+          "value": "The value."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "value",
+            "type": "T"
+          }
+        ],
+        "results": [
+          {
+            "type": "Result<T>",
+            "refs": [
+              "cs:Lending#Result"
+            ]
+          }
+        ],
+        "text": "public static Result<T> Ok(T value)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending#Result.Result",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Result",
+      "parent": "cs:Lending#Result",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 9,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "<summary>Holds a value, or the reason why there is none.</summary>\n<typeparam name=\"T\">The type of the value.</typeparam>\n<param name=\"Value\">The value, when the operation worked.</param>\n<param name=\"Error\">The reason, when it failed.</param>",
+        "format": "xmldoc",
+        "summary": "Holds a value, or the reason why there is none.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds a value, or the reason why there is none."
+          }
+        ],
+        "params": {
+          "Error": "The reason, when it failed.",
+          "Value": "The value, when the operation worked."
+        },
+        "typeParams": {
+          "T": "The type of the value."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "Value",
+            "type": "T?"
+          },
+          {
+            "name": "Error",
+            "type": "string?"
+          }
+        ],
+        "results": [],
+        "text": "public readonly record struct Result<T>(T? Value, string? Error)"
+      }
+    },
+    {
+      "id": "cs:Lending#Result.Value",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Value",
+      "parent": "cs:Lending#Result",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Result.cs",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "The value, when the operation worked.",
+        "format": "xmldoc",
+        "summary": "The value, when the operation worked.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The value, when the operation worked."
+          }
+        ]
+      },
+      "type": {
+        "text": "T?"
+      }
+    },
+    {
+      "id": "cs:Lending.Cli#Commands",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "Commands",
+      "parent": "cs:file:src/Lending.Cli/Program.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 26,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "<summary>Holds one method per command of lendctl.</summary>",
+        "format": "xmldoc",
+        "summary": "Holds one method per command of lendctl.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds one method per command of lendctl."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Cli#Commands.Borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Borrow",
+      "parent": "cs:Lending.Cli#Commands",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 31,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "<summary>Lends a book: <c>lendctl borrow BOOK MEMBER</c>.</summary>\n<param name=\"library\">The library.</param>\n<param name=\"args\">The book's and the member's numbers.</param>",
+        "format": "xmldoc",
+        "summary": "Lends a book: `lendctl borrow BOOK MEMBER`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book: `lendctl borrow BOOK MEMBER`."
+          }
+        ],
+        "params": {
+          "args": "The book's and the member's numbers.",
+          "library": "The library."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library",
+            "refs": [
+              "cs:Lending#Library"
+            ]
+          },
+          {
+            "name": "args",
+            "type": "string[]"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public static int Borrow(Library library, string[] args)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Cli#Commands.Usage",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Usage",
+      "parent": "cs:Lending.Cli#Commands",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 39,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "<summary>Prints how to call lendctl.</summary>",
+        "format": "xmldoc",
+        "summary": "Prints how to call lendctl.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints how to call lendctl."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public static int Usage()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Cli#Program",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "Program",
+      "parent": "cs:file:src/Lending.Cli/Program.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 9,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "<summary>Runs lendctl.</summary>",
+        "format": "xmldoc",
+        "summary": "Runs lendctl.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Runs lendctl."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Cli#Program.Main",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Main",
+      "parent": "cs:Lending.Cli#Program",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 14,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "<summary>Reads the command line and runs one command.</summary>\n<param name=\"args\">The command and its arguments.</param>\n<returns>The exit code: 0 when the command worked.</returns>",
+        "format": "xmldoc",
+        "summary": "Reads the command line and runs one command.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reads the command line and runs one command."
+          }
+        ],
+        "params": {
+          "args": "The command and its arguments."
+        },
+        "returns": "The exit code: 0 when the command worked."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "args",
+            "type": "string[]"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "private static int Main(string[] args)"
+      },
+      "modifiers": [
+        "private",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Compat#LegacyLibrary",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LegacyLibrary",
+      "parent": "cs:file:src/Lending/Compat.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Compat.cs",
+        "line": 9,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "<summary>Lends books under the names of version 1.</summary>\n<param name=\"library\">The library that does the work.</param>",
+        "format": "xmldoc",
+        "summary": "Lends books under the names of version 1.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books under the names of version 1."
+          }
+        ],
+        "params": {
+          "library": "The library that does the work."
+        }
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ]
+    },
+    {
+      "id": "cs:Lending.Compat#LegacyLibrary.Checkout",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Checkout",
+      "parent": "cs:Lending.Compat#LegacyLibrary",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Compat.cs",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "<summary>Lends a book; version 1 called it Checkout.</summary>\n<param name=\"book\">The book's number.</param>\n<param name=\"member\">The member's number.</param>",
+        "format": "xmldoc",
+        "summary": "Lends a book; version 1 called it Checkout.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book; version 1 called it Checkout."
+          }
+        ],
+        "params": {
+          "book": "The book's number.",
+          "member": "The member's number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "int"
+          },
+          {
+            "name": "member",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Loan Checkout(int book, int member)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Compat#LegacyLibrary.LegacyLibrary",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "LegacyLibrary",
+      "parent": "cs:Lending.Compat#LegacyLibrary",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Compat.cs",
+        "line": 9,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "<summary>Lends books under the names of version 1.</summary>\n<param name=\"library\">The library that does the work.</param>",
+        "format": "xmldoc",
+        "summary": "Lends books under the names of version 1.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books under the names of version 1."
+          }
+        ],
+        "params": {
+          "library": "The library that does the work."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library",
+            "refs": [
+              "cs:Lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public sealed class LegacyLibrary(Library library)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Book",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "Book",
+      "parent": "cs:file:src/Lending/Domain/Book.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "<summary>Describes one book that the library can lend.</summary>\n<remarks>\nA book stays the same while it sits in the store; <see cref=\"Library.Borrow(BookId, MemberId)\"/>\nmakes a new <see cref=\"Loan\"/> instead of changing the book.\n</remarks>\n<param name=\"Id\">The book's catalogue number.</param>\n<param name=\"Title\">The title, as printed on the cover.</param>\n<param name=\"Flags\">What kind of book it is.</param>",
+        "format": "xmldoc",
+        "summary": "Describes one book that the library can lend.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes one book that the library can lend."
+          },
+          {
+            "type": "paragraph",
+            "text": "A book stays the same while it sits in the store; [Library.Borrow](sym:cs:Lending#Library.Borrow) makes a new [Loan](sym:cs:Lending.Domain#Loan) instead of changing the book."
+          }
+        ],
+        "params": {
+          "Flags": "What kind of book it is.",
+          "Id": "The book's catalogue number.",
+          "Title": "The title, as printed on the cover."
+        }
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Book.Book",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Book",
+      "parent": "cs:Lending.Domain#Book",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "<summary>Describes one book that the library can lend.</summary>\n<remarks>\nA book stays the same while it sits in the store; <see cref=\"Library.Borrow(BookId, MemberId)\"/>\nmakes a new <see cref=\"Loan\"/> instead of changing the book.\n</remarks>\n<param name=\"Id\">The book's catalogue number.</param>\n<param name=\"Title\">The title, as printed on the cover.</param>\n<param name=\"Flags\">What kind of book it is.</param>",
+        "format": "xmldoc",
+        "summary": "Describes one book that the library can lend.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes one book that the library can lend."
+          },
+          {
+            "type": "paragraph",
+            "text": "A book stays the same while it sits in the store; [Library.Borrow](sym:cs:Lending#Library.Borrow) makes a new [Loan](sym:cs:Lending.Domain#Loan) instead of changing the book."
+          }
+        ],
+        "params": {
+          "Flags": "What kind of book it is.",
+          "Id": "The book's catalogue number.",
+          "Title": "The title, as printed on the cover."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "Id",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          },
+          {
+            "name": "Title",
+            "type": "string"
+          },
+          {
+            "name": "Flags",
+            "type": "BookFlags",
+            "refs": [
+              "cs:Lending.Domain#BookFlags"
+            ],
+            "optional": true,
+            "default": "BookFlags.None"
+          }
+        ],
+        "results": [],
+        "text": "public sealed record Book(BookId Id, string Title, BookFlags Flags = BookFlags.None)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Book.Flags",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Flags",
+      "parent": "cs:Lending.Domain#Book",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "What kind of book it is.",
+        "format": "xmldoc",
+        "summary": "What kind of book it is.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "What kind of book it is."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookFlags",
+        "refs": [
+          "cs:Lending.Domain#BookFlags"
+        ]
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Book.Id",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Id",
+      "parent": "cs:Lending.Domain#Book",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "The book's catalogue number.",
+        "format": "xmldoc",
+        "summary": "The book's catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book's catalogue number."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "cs:Lending.Domain#BookId"
+        ]
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Book.Lendable",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Lendable",
+      "parent": "cs:Lending.Domain#Book",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>Reports whether members may take the book home.</summary>",
+        "format": "xmldoc",
+        "summary": "Reports whether members may take the book home.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether members may take the book home."
+          }
+        ]
+      },
+      "type": {
+        "text": "bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Book.Title",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Title",
+      "parent": "cs:Lending.Domain#Book",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "The title, as printed on the cover.",
+        "format": "xmldoc",
+        "summary": "The title, as printed on the cover.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The title, as printed on the cover."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#BookFlags",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "BookFlags",
+      "parent": "cs:file:src/Lending/Domain/Book.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 33,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "<summary>Marks what kind of book a book is.</summary>",
+        "format": "xmldoc",
+        "summary": "Marks what kind of book a book is.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks what kind of book a book is."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[Flags]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#BookFlags.Children",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "Children",
+      "parent": "cs:Lending.Domain#BookFlags",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 43,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "<summary>A book for children.</summary>",
+        "format": "xmldoc",
+        "summary": "A book for children.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book for children."
+          }
+        ]
+      },
+      "value": "2"
+    },
+    {
+      "id": "cs:Lending.Domain#BookFlags.None",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "None",
+      "parent": "cs:Lending.Domain#BookFlags",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 37,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "<summary>An ordinary book.</summary>",
+        "format": "xmldoc",
+        "summary": "An ordinary book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "An ordinary book."
+          }
+        ]
+      },
+      "value": "0"
+    },
+    {
+      "id": "cs:Lending.Domain#BookFlags.ReferenceOnly",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "ReferenceOnly",
+      "parent": "cs:Lending.Domain#BookFlags",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 40,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "<summary>A book that stays in the reading room.</summary>",
+        "format": "xmldoc",
+        "summary": "A book that stays in the reading room.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book that stays in the reading room."
+          }
+        ]
+      },
+      "value": "1"
+    },
+    {
+      "id": "cs:Lending.Domain#BookId",
+      "kind": "struct",
+      "languageKind": "record struct",
+      "name": "BookId",
+      "parent": "cs:file:src/Lending/Domain/Book.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "<summary>Identifies one book in the catalogue.</summary>\n<param name=\"Value\">The catalogue number.</param>",
+        "format": "xmldoc",
+        "summary": "Identifies one book in the catalogue.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Identifies one book in the catalogue."
+          }
+        ],
+        "params": {
+          "Value": "The catalogue number."
+        }
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#BookId.BookId",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "BookId",
+      "parent": "cs:Lending.Domain#BookId",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "<summary>Identifies one book in the catalogue.</summary>\n<param name=\"Value\">The catalogue number.</param>",
+        "format": "xmldoc",
+        "summary": "Identifies one book in the catalogue.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Identifies one book in the catalogue."
+          }
+        ],
+        "params": {
+          "Value": "The catalogue number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "Value",
+            "type": "int"
+          }
+        ],
+        "results": [],
+        "text": "public readonly record struct BookId(int Value)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#BookId.Value",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Value",
+      "parent": "cs:Lending.Domain#BookId",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The catalogue number.",
+        "format": "xmldoc",
+        "summary": "The catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The catalogue number."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#LendingException",
+      "kind": "class",
+      "languageKind": "exception",
+      "name": "LendingException",
+      "parent": "cs:file:src/Lending/Domain/Loan.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 66,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "<summary>Reports a loan that the rules refuse.</summary>\n<param name=\"message\">Why the rules refuse it.</param>",
+        "format": "xmldoc",
+        "summary": "Reports a loan that the rules refuse.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports a loan that the rules refuse."
+          }
+        ],
+        "params": {
+          "message": "Why the rules refuse it."
+        }
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Exception"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#LendingException.LendingException",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "LendingException",
+      "parent": "cs:Lending.Domain#LendingException",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 66,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "<summary>Reports a loan that the rules refuse.</summary>\n<param name=\"message\">Why the rules refuse it.</param>",
+        "format": "xmldoc",
+        "summary": "Reports a loan that the rules refuse.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports a loan that the rules refuse."
+          }
+        ],
+        "params": {
+          "message": "Why the rules refuse it."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "message",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "public class LendingException(string message)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Loan",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Loan",
+      "parent": "cs:file:src/Lending/Domain/Loan.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 13,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "<summary>Records that a member took a book home.</summary>\n<example>\nLend a book for two weeks:\n<code>\nvar loan = new Loan(book, member, now);\nvar due = loan.Due;\n</code>\n</example>",
+        "format": "xmldoc",
+        "summary": "Records that a member took a book home.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records that a member took a book home."
+          }
+        ],
+        "examples": [
+          {
+            "title": "Lend a book for two weeks:",
+            "code": "var loan = new Loan(book, member, now);\nvar due = loan.Due;",
+            "language": "csharp"
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Book",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 35,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "<summary>The book on loan.</summary>",
+        "format": "xmldoc",
+        "summary": "The book on loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book on loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "Book",
+        "refs": [
+          "cs:Lending.Domain#Book"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Days",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "Days",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 16,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "<summary>The number of days a loan lasts.</summary>",
+        "format": "xmldoc",
+        "summary": "The number of days a loan lasts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number of days a loan lasts."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "value": "14",
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Due",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Due",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 48,
+        "endLine": 48
+      },
+      "doc": {
+        "raw": "<summary>The day the member must return the book.</summary>\n<value>The start plus <see cref=\"Days\"/> days.</value>",
+        "format": "xmldoc",
+        "summary": "The day the member must return the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The day the member must return the book."
+          }
+        ],
+        "returns": "The start plus [Days](sym:cs:Lending.Domain#Loan.Days) days."
+      },
+      "type": {
+        "text": "DateTimeOffset"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Loan",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Loan",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 23,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "<summary>Starts a loan of a book to a member.</summary>\n<param name=\"book\">The book that the member takes.</param>\n<param name=\"member\">The member.</param>\n<param name=\"start\">When the loan starts.</param>\n<exception cref=\"LendingException\">The book stays in the reading room.</exception>",
+        "format": "xmldoc",
+        "summary": "Starts a loan of a book to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Starts a loan of a book to a member."
+          }
+        ],
+        "params": {
+          "book": "The book that the member takes.",
+          "member": "The member.",
+          "start": "When the loan starts."
+        },
+        "throws": [
+          {
+            "type": "LendingException",
+            "text": "The book stays in the reading room."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          },
+          {
+            "name": "member",
+            "type": "Member",
+            "refs": [
+              "cs:Lending.Domain#Member"
+            ]
+          },
+          {
+            "name": "start",
+            "type": "DateTimeOffset"
+          }
+        ],
+        "results": [],
+        "text": "public Loan(Book book, Member member, DateTimeOffset start)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Member",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Member",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 38,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "<summary>The member who borrowed it.</summary>",
+        "format": "xmldoc",
+        "summary": "The member who borrowed it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member who borrowed it."
+          }
+        ]
+      },
+      "type": {
+        "text": "Member",
+        "refs": [
+          "cs:Lending.Domain#Member"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.Start",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Start",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 41,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "<summary>When the loan started.</summary>",
+        "format": "xmldoc",
+        "summary": "When the loan started.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "When the loan started."
+          }
+        ]
+      },
+      "type": {
+        "text": "DateTimeOffset"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Loan.State",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "State",
+      "parent": "cs:Lending.Domain#Loan",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 44,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "<summary>Where the loan stands now.</summary>",
+        "format": "xmldoc",
+        "summary": "Where the loan stands now.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where the loan stands now."
+          }
+        ]
+      },
+      "type": {
+        "text": "LoanState",
+        "refs": [
+          "cs:Lending.Domain#LoanState"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#LoanState",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "LoanState",
+      "parent": "cs:file:src/Lending/Domain/Loan.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 52,
+        "endLine": 62
+      },
+      "doc": {
+        "raw": "<summary>Lists the states of a loan.</summary>",
+        "format": "xmldoc",
+        "summary": "Lists the states of a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the states of a loan."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#LoanState.Lost",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "Lost",
+      "parent": "cs:Lending.Domain#LoanState",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 61,
+        "endLine": 61
+      },
+      "doc": {
+        "raw": "<summary>Nobody knows where the book went.</summary>",
+        "format": "xmldoc",
+        "summary": "Nobody knows where the book went.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Nobody knows where the book went."
+          }
+        ]
+      },
+      "value": "3"
+    },
+    {
+      "id": "cs:Lending.Domain#LoanState.Open",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "Open",
+      "parent": "cs:Lending.Domain#LoanState",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 55,
+        "endLine": 55
+      },
+      "doc": {
+        "raw": "<summary>The member has the book.</summary>",
+        "format": "xmldoc",
+        "summary": "The member has the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member has the book."
+          }
+        ]
+      },
+      "value": "0"
+    },
+    {
+      "id": "cs:Lending.Domain#LoanState.Returned",
+      "kind": "constant",
+      "languageKind": "enum member",
+      "name": "Returned",
+      "parent": "cs:Lending.Domain#LoanState",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Loan.cs",
+        "line": 58,
+        "endLine": 58
+      },
+      "doc": {
+        "raw": "<summary>The member brought the book back.</summary>",
+        "format": "xmldoc",
+        "summary": "The member brought the book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member brought the book back."
+          }
+        ]
+      },
+      "value": "2"
+    },
+    {
+      "id": "cs:Lending.Domain#Member",
+      "kind": "class",
+      "languageKind": "record",
+      "name": "Member",
+      "parent": "cs:file:src/Lending/Domain/Book.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "<summary>Describes one member: a person who borrows books.</summary>\n<param name=\"Id\">The membership number.</param>\n<param name=\"Name\">The member's full name.</param>",
+        "format": "xmldoc",
+        "summary": "Describes one member: a person who borrows books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes one member: a person who borrows books."
+          }
+        ],
+        "params": {
+          "Id": "The membership number.",
+          "Name": "The member's full name."
+        }
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Member.Id",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Id",
+      "parent": "cs:Lending.Domain#Member",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "The membership number.",
+        "format": "xmldoc",
+        "summary": "The membership number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The membership number."
+          }
+        ]
+      },
+      "type": {
+        "text": "MemberId",
+        "refs": [
+          "cs:Lending.Domain#MemberId"
+        ]
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Member.Member",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Member",
+      "parent": "cs:Lending.Domain#Member",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "<summary>Describes one member: a person who borrows books.</summary>\n<param name=\"Id\">The membership number.</param>\n<param name=\"Name\">The member's full name.</param>",
+        "format": "xmldoc",
+        "summary": "Describes one member: a person who borrows books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes one member: a person who borrows books."
+          }
+        ],
+        "params": {
+          "Id": "The membership number.",
+          "Name": "The member's full name."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "Id",
+            "type": "MemberId",
+            "refs": [
+              "cs:Lending.Domain#MemberId"
+            ]
+          },
+          {
+            "name": "Name",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "public sealed record Member(MemberId Id, string Name)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Member.Name",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Name",
+      "parent": "cs:Lending.Domain#Member",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "The member's full name.",
+        "format": "xmldoc",
+        "summary": "The member's full name.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member's full name."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#MemberId",
+      "kind": "struct",
+      "languageKind": "record struct",
+      "name": "MemberId",
+      "parent": "cs:file:src/Lending/Domain/Book.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "<summary>Identifies one member of the library.</summary>\n<param name=\"Value\">The membership number.</param>",
+        "format": "xmldoc",
+        "summary": "Identifies one member of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Identifies one member of the library."
+          }
+        ],
+        "params": {
+          "Value": "The membership number."
+        }
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#MemberId.MemberId",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "MemberId",
+      "parent": "cs:Lending.Domain#MemberId",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "<summary>Identifies one member of the library.</summary>\n<param name=\"Value\">The membership number.</param>",
+        "format": "xmldoc",
+        "summary": "Identifies one member of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Identifies one member of the library."
+          }
+        ],
+        "params": {
+          "Value": "The membership number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "Value",
+            "type": "int"
+          }
+        ],
+        "results": [],
+        "text": "public readonly record struct MemberId(int Value)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#MemberId.Value",
+      "kind": "property",
+      "languageKind": "positional property",
+      "name": "Value",
+      "parent": "cs:Lending.Domain#MemberId",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Book.cs",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "The membership number.",
+        "format": "xmldoc",
+        "summary": "The membership number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The membership number."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Money",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Money",
+      "parent": "cs:file:src/Lending/Domain/Money.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 7,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<summary>Holds an amount of money in the library's currency.</summary>\n<param name=\"amount\">The amount, in whole units and cents.</param>",
+        "format": "xmldoc",
+        "summary": "Holds an amount of money in the library's currency.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds an amount of money in the library's currency."
+          }
+        ],
+        "params": {
+          "amount": "The amount, in whole units and cents."
+        }
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Money.Amount",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Amount",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "<summary>The amount.</summary>",
+        "format": "xmldoc",
+        "summary": "The amount.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The amount."
+          }
+        ]
+      },
+      "type": {
+        "text": "decimal"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Money.Currency",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "Currency",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "<summary>The currency of every amount.</summary>",
+        "format": "xmldoc",
+        "summary": "The currency of every amount.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The currency of every amount."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      },
+      "value": "\"EUR\"",
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Money.Money",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Money",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 7,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<summary>Holds an amount of money in the library's currency.</summary>\n<param name=\"amount\">The amount, in whole units and cents.</param>",
+        "format": "xmldoc",
+        "summary": "Holds an amount of money in the library's currency.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds an amount of money in the library's currency."
+          }
+        ],
+        "params": {
+          "amount": "The amount, in whole units and cents."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "amount",
+            "type": "decimal"
+          }
+        ],
+        "results": [],
+        "text": "public readonly struct Money(decimal amount)"
+      }
+    },
+    {
+      "id": "cs:Lending.Domain#Money.ToString",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "ToString",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "",
+        "description": [],
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Inherits the doc of `ValueType.ToString()`, which the map does not hold."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public override string ToString()"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Money.implicit operator Money",
+      "kind": "method",
+      "languageKind": "conversion operator",
+      "name": "implicit operator Money",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "<summary>Turns a number into an amount.</summary>\n<param name=\"amount\">The number.</param>",
+        "format": "xmldoc",
+        "summary": "Turns a number into an amount.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Turns a number into an amount."
+          }
+        ],
+        "params": {
+          "amount": "The number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "amount",
+            "type": "decimal"
+          }
+        ],
+        "results": [
+          {
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          }
+        ],
+        "text": "public static implicit operator Money(decimal amount)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Domain#Money.operator +",
+      "kind": "method",
+      "languageKind": "operator",
+      "name": "operator +",
+      "parent": "cs:Lending.Domain#Money",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Domain/Money.cs",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "<summary>Adds two amounts.</summary>\n<param name=\"a\">The first amount.</param>\n<param name=\"b\">The second amount.</param>\n<returns>The sum.</returns>",
+        "format": "xmldoc",
+        "summary": "Adds two amounts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds two amounts."
+          }
+        ],
+        "params": {
+          "a": "The first amount.",
+          "b": "The second amount."
+        },
+        "returns": "The sum."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "a",
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          },
+          {
+            "name": "b",
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Money",
+            "refs": [
+              "cs:Lending.Domain#Money"
+            ]
+          }
+        ],
+        "text": "public static Money operator +(Money a, Money b)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Legacy#Clock",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "Clock",
+      "parent": "cs:ns:Lending/Lending.Legacy",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Compat.cs",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "<summary>Holds the clock of version 1, which the tests still use.</summary>",
+        "format": "xmldoc",
+        "summary": "Holds the clock of version 1, which the tests still use.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the clock of version 1, which the tests still use."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Legacy#Clock.Epoch",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "Epoch",
+      "parent": "cs:Lending.Legacy#Clock",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Compat.cs",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>The time that version 1 used for every loan.</summary>",
+        "format": "xmldoc",
+        "summary": "The time that version 1 used for every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The time that version 1 used for every loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "DateTimeOffset"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#IStore",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "IStore",
+      "parent": "cs:file:src/Lending/Store/IStore.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/IStore.cs",
+        "line": 15,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "<summary>Keeps the books of the library.</summary>\n<remarks>\n<para>The library reaches every book through this contract, so a test can give it a store in memory.</para>\n<list type=\"bullet\">\n<item><description><see cref=\"MemoryStore\"/> keeps books in memory.</description></item>\n<item><description>Other stores may keep them in a database.</description></item>\n</list>\n</remarks>",
+        "format": "xmldoc",
+        "summary": "Keeps the books of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps the books of the library."
+          },
+          {
+            "type": "paragraph",
+            "text": "The library reaches every book through this contract, so a test can give it a store in memory."
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[MemoryStore](sym:cs:Lending.Store#MemoryStore) keeps books in memory.",
+              "Other stores may keep them in a database."
+            ]
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#IStore.All",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "All",
+      "parent": "cs:Lending.Store#IStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/IStore.cs",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<summary>Every book, in catalogue order.</summary>",
+        "format": "xmldoc",
+        "summary": "Every book, in catalogue order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Every book, in catalogue order."
+          }
+        ]
+      },
+      "type": {
+        "text": "IEnumerable<Book>",
+        "refs": [
+          "cs:Lending.Domain#Book"
+        ]
+      }
+    },
+    {
+      "id": "cs:Lending.Store#IStore.Find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Find",
+      "parent": "cs:Lending.Store#IStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/IStore.cs",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "<summary>Finds a book by its catalogue number.</summary>\n<param name=\"id\">The catalogue number.</param>\n<returns>The book, or <see langword=\"null\"/> when the store holds none.</returns>",
+        "format": "xmldoc",
+        "summary": "Finds a book by its catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its catalogue number."
+          }
+        ],
+        "params": {
+          "id": "The catalogue number."
+        },
+        "returns": "The book, or `null` when the store holds none."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "text": "Book? Find(BookId id)"
+      }
+    },
+    {
+      "id": "cs:Lending.Store#IStore.Save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Save",
+      "parent": "cs:Lending.Store#IStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/IStore.cs",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>Saves a book, new or changed.</summary>\n<param name=\"book\">The book.</param>",
+        "format": "xmldoc",
+        "summary": "Saves a book, new or changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, new or changed."
+          }
+        ],
+        "params": {
+          "book": "The book."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "void Save(Book book)"
+      }
+    },
+    {
+      "id": "cs:Lending.Store#IStore.Saved",
+      "kind": "event",
+      "languageKind": "event",
+      "name": "Saved",
+      "parent": "cs:Lending.Store#IStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/IStore.cs",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "<summary>Tells listeners that a book changed.</summary>",
+        "format": "xmldoc",
+        "summary": "Tells listeners that a book changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells listeners that a book changed."
+          }
+        ]
+      },
+      "type": {
+        "text": "EventHandler<Book>?",
+        "refs": [
+          "cs:Lending.Domain#Book"
+        ]
+      }
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "cs:file:src/Lending/Store/MemoryStore.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 8,
+        "endLine": 46
+      },
+      "doc": {
+        "raw": "<summary>Keeps books in memory; nothing survives the process.</summary>",
+        "format": "xmldoc",
+        "summary": "Keeps books in memory; nothing survives the process.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in memory; nothing survives the process."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "sealed"
+      ],
+      "satisfies": [
+        "IDisposable"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.Dispose",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Dispose",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 45,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "<summary>Forgets every book.</summary>",
+        "format": "xmldoc",
+        "summary": "Forgets every book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Forgets every book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void IDisposable.Dispose()"
+      }
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.Empty",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Empty",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 20,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<summary>Makes a store that holds no books.</summary>",
+        "format": "xmldoc",
+        "summary": "Makes a store that holds no books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a store that holds no books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "MemoryStore",
+            "refs": [
+              "cs:Lending.Store#MemoryStore"
+            ]
+          }
+        ],
+        "text": "public static MemoryStore Empty()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.Find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Find",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "Finds a book by its catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its catalogue number."
+          }
+        ],
+        "params": {
+          "id": "The catalogue number."
+        },
+        "returns": "The book, or `null` when the store holds none.",
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [StoreBase.Find](sym:cs:Lending.Store#StoreBase.Find)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "text": "public override Book? Find(BookId id)"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.MemoryStore",
+      "kind": "constructor",
+      "languageKind": "static constructor",
+      "name": "MemoryStore",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 14,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "<summary>Counts the stores, once per process.</summary>",
+        "format": "xmldoc",
+        "summary": "Counts the stores, once per process.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the stores, once per process."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "static MemoryStore()"
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.Save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Save",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 30,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "<inheritdoc cref=\"IStore.Save(Book)\"/>",
+        "format": "xmldoc",
+        "summary": "Saves a book, new or changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, new or changed."
+          }
+        ],
+        "params": {
+          "book": "The book."
+        },
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [IStore.Save](sym:cs:Lending.Store#IStore.Save)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public override void Save(Book book)"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.made",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "made",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": false,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "<summary>Counts the stores made so far.</summary>",
+        "format": "xmldoc",
+        "summary": "Counts the stores made so far.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the stores made so far."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "private",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#MemoryStore.this[]",
+      "kind": "property",
+      "languageKind": "indexer",
+      "name": "this[]",
+      "parent": "cs:Lending.Store#MemoryStore",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/MemoryStore.cs",
+        "line": 42,
+        "endLine": 42
+      },
+      "doc": {
+        "raw": "<summary>Returns the book with a catalogue number, or fails.</summary>\n<param name=\"id\">The catalogue number.</param>\n<exception cref=\"KeyNotFoundException\">The store holds no such book.</exception>",
+        "format": "xmldoc",
+        "summary": "Returns the book with a catalogue number, or fails.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the book with a catalogue number, or fails."
+          }
+        ],
+        "params": {
+          "id": "The catalogue number."
+        },
+        "throws": [
+          {
+            "type": "KeyNotFoundException",
+            "text": "The store holds no such book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "text": "public Book this[BookId id];"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "StoreBase",
+      "parent": "cs:file:src/Lending/Store/StoreBase.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 8,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "<summary>Implements the parts of <see cref=\"IStore\"/> that every store shares.</summary>",
+        "format": "xmldoc",
+        "summary": "Implements the parts of [IStore](sym:cs:Lending.Store#IStore) that every store shares.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Implements the parts of [IStore](sym:cs:Lending.Store#IStore) that every store shares."
+          }
+        ]
+      },
+      "modifiers": [
+        "abstract",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase.All",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "All",
+      "parent": "cs:Lending.Store#StoreBase",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "Every book, in catalogue order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Every book, in catalogue order."
+          }
+        ],
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [IStore.All](sym:cs:Lending.Store#IStore.All)."
+          }
+        ]
+      },
+      "type": {
+        "text": "IEnumerable<Book>",
+        "refs": [
+          "cs:Lending.Domain#Book"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase.Find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Find",
+      "parent": "cs:Lending.Store#StoreBase",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "Finds a book by its catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its catalogue number."
+          }
+        ],
+        "params": {
+          "id": "The catalogue number."
+        },
+        "returns": "The book, or `null` when the store holds none.",
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [IStore.Find](sym:cs:Lending.Store#IStore.Find)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cs:Lending.Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "text": "public abstract Book? Find(BookId id)"
+      },
+      "modifiers": [
+        "abstract",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase.Save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Save",
+      "parent": "cs:Lending.Store#StoreBase",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 20,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "Saves a book, new or changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, new or changed."
+          }
+        ],
+        "params": {
+          "book": "The book."
+        },
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [IStore.Save](sym:cs:Lending.Store#IStore.Save)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public virtual void Save(Book book)"
+      },
+      "modifiers": [
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase.Saved",
+      "kind": "event",
+      "languageKind": "event",
+      "name": "Saved",
+      "parent": "cs:Lending.Store#StoreBase",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "<inheritdoc/>",
+        "format": "xmldoc",
+        "summary": "Tells listeners that a book changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells listeners that a book changed."
+          }
+        ],
+        "tags": [
+          {
+            "name": "inheritdoc",
+            "text": "Copied from [IStore.Saved](sym:cs:Lending.Store#IStore.Saved)."
+          }
+        ]
+      },
+      "type": {
+        "text": "EventHandler<Book>?",
+        "refs": [
+          "cs:Lending.Domain#Book"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Store#StoreBase.books",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "books",
+      "parent": "cs:Lending.Store#StoreBase",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending/Store/StoreBase.cs",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "<summary>The books, by catalogue number.</summary>",
+        "format": "xmldoc",
+        "summary": "The books, by catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books, by catalogue number."
+          }
+        ]
+      },
+      "type": {
+        "text": "Dictionary<BookId, Book>",
+        "refs": [
+          "cs:Lending.Domain#Book",
+          "cs:Lending.Domain#BookId"
+        ]
+      },
+      "modifiers": [
+        "protected",
+        "readonly"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MembersController",
+      "parent": "cs:file:src/Lending.Web/Controllers/MembersController.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 9,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "<summary>Lists members and their loans.</summary>\n<param name=\"library\">The library.</param>",
+        "format": "xmldoc",
+        "summary": "Lists members and their loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists members and their loans."
+          }
+        ],
+        "params": {
+          "library": "The library."
+        }
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[ApiController]",
+        "[Route(\"api/[controller]\")]"
+      ],
+      "satisfies": [
+        "ControllerBase"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.Format",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Format",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 41,
+        "endLine": 42
+      },
+      "doc": {
+        "raw": "<summary>Formats a name; MVC never routes to it.</summary>\n<param name=\"name\">The name.</param>",
+        "format": "xmldoc",
+        "summary": "Formats a name; MVC never routes to it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Formats a name; MVC never routes to it."
+          }
+        ],
+        "params": {
+          "name": "The name."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public string Format(string name)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[NonAction]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.Get",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Get",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 19,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "<summary>Counts the open loans of one member.</summary>\n<param name=\"id\">The member's number.</param>",
+        "format": "xmldoc",
+        "summary": "Counts the open loans of one member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the open loans of one member."
+          }
+        ],
+        "params": {
+          "id": "The member's number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public int Get(int id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet(\"{id}\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.List",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "List",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 14,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "<summary>Lists the members who hold a loan.</summary>",
+        "format": "xmldoc",
+        "summary": "Lists the members who hold a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the members who hold a loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "IEnumerable<Member>",
+            "refs": [
+              "cs:Lending.Domain#Member"
+            ]
+          }
+        ],
+        "text": "public IEnumerable<Member> List()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.LoansAsync",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "LoansAsync",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 35,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "<summary>Lists the loans of a member.</summary>\n<param name=\"id\">The member's number.</param>",
+        "format": "xmldoc",
+        "summary": "Lists the loans of a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the loans of a member."
+          }
+        ],
+        "params": {
+          "id": "The member's number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "Task<IEnumerable<Loan>>",
+            "refs": [
+              "cs:Lending.Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public Task<IEnumerable<Loan>> LoansAsync(int id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet(\"{id}/[action]\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.MembersController",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "MembersController",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 9,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "<summary>Lists members and their loans.</summary>\n<param name=\"library\">The library.</param>",
+        "format": "xmldoc",
+        "summary": "Lists members and their loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists members and their loans."
+          }
+        ],
+        "params": {
+          "library": "The library."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library",
+            "refs": [
+              "cs:Lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public class MembersController(Library library)"
+      }
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.Remove",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Remove",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 30,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "<summary>Removes a member; the route starts at the root.</summary>\n<param name=\"id\">The member's number.</param>",
+        "format": "xmldoc",
+        "summary": "Removes a member; the route starts at the root.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Removes a member; the route starts at the root."
+          }
+        ],
+        "params": {
+          "id": "The member's number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "IActionResult"
+          }
+        ],
+        "text": "public IActionResult Remove(int id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpDelete(\"/admin/members/{id}\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#MembersController.Update",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Update",
+      "parent": "cs:Lending.Web.Controllers#MembersController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 25,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "<summary>Changes a member's name.</summary>\n<param name=\"id\">The member's number.</param>\n<param name=\"member\">The new data.</param>",
+        "format": "xmldoc",
+        "summary": "Changes a member's name.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Changes a member's name."
+          }
+        ],
+        "params": {
+          "id": "The member's number.",
+          "member": "The new data."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "member",
+            "type": "Member",
+            "refs": [
+              "cs:Lending.Domain#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "IActionResult"
+          }
+        ],
+        "text": "public IActionResult Update(int id, Member member)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[AcceptVerbs(\"PUT\", \"PATCH\", Route = \"{id}\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Routes#BookRoutes",
+      "kind": "class",
+      "languageKind": "static class",
+      "name": "BookRoutes",
+      "parent": "cs:file:src/Lending.Web/Routes/BookRoutes.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 8,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "<summary>Maps the routes that list, show and lend books.</summary>",
+        "format": "xmldoc",
+        "summary": "Maps the routes that list, show and lend books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Maps the routes that list, show and lend books."
+          }
+        ]
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "GetBook",
+      "parent": "cs:Lending.Web.Routes#BookRoutes",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 28,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "<summary>Returns one book, or 404.</summary>\n<param name=\"id\">The catalogue number.</param>\n<param name=\"library\">The library.</param>",
+        "format": "xmldoc",
+        "summary": "Returns one book, or 404.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns one book, or 404."
+          }
+        ],
+        "params": {
+          "id": "The catalogue number.",
+          "library": "The library."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "library",
+            "type": "Library",
+            "refs": [
+              "cs:Lending#Library"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Results<Ok<Book>, NotFound>",
+            "refs": [
+              "cs:Lending.Domain#Book"
+            ]
+          }
+        ],
+        "text": "public static Results<Ok<Book>, NotFound> GetBook(int id, Library library)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "kind": "method",
+      "languageKind": "extension method",
+      "name": "MapBooks",
+      "parent": "cs:Lending.Web.Routes#BookRoutes",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 13,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "<summary>Adds the book routes under <c>/books</c> to a route builder.</summary>\n<param name=\"routes\">The builder; <c>Program</c> passes the <c>/api</c> group.</param>\n<returns>The group of book routes.</returns>",
+        "format": "xmldoc",
+        "summary": "Adds the book routes under `/books` to a route builder.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds the book routes under `/books` to a route builder."
+          }
+        ],
+        "params": {
+          "routes": "The builder; `Program` passes the `/api` group."
+        },
+        "returns": "The group of book routes."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "routes",
+            "type": "IEndpointRouteBuilder"
+          }
+        ],
+        "results": [
+          {
+            "type": "RouteGroupBuilder"
+          }
+        ],
+        "text": "public static RouteGroupBuilder MapBooks(this IEndpointRouteBuilder routes)"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "cs:<global>#Main",
+      "to": "cs:Lending.Store#MemoryStore.Empty",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 7
+    },
+    {
+      "from": "cs:<global>#Main",
+      "to": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "cs:<global>#Main",
+      "to": "cs:<global>#Health.Ping",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Domain#LendingException.LendingException",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 48
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Store#IStore.Find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 48
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 49
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Domain#Member.Member",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 49
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Domain#MemberId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cs:Lending#Library.Borrow",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending.Domain#Loan.Loan",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 58
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending.Store#IStore.Save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 61
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending#Library.OnLent",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 62
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 56
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 56
+    },
+    {
+      "from": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 56
+    },
+    {
+      "from": "cs:Lending#Library.CountOpen",
+      "to": "cs:Lending#Library.OpenLoans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending#Library.CountOpen",
+      "to": "cs:Lending.Domain#MemberId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending#Library.IsOpen",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 82
+    },
+    {
+      "from": "cs:Lending#Library.LateFees",
+      "to": "cs:Lending#Library.OpenLoans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending#Library.LateFees",
+      "to": "cs:Lending#LibraryExtensions.IsOverdue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending#Library.LateFees",
+      "to": "cs:Lending.Domain#Money.operator +",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cs:Lending#Library.LateFees",
+      "to": "cs:Lending.Domain#Money",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cs:Lending#Library.LateFees",
+      "to": "cs:Lending.Domain#Money",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cs:Lending#Library.Lent",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending#Library.Library",
+      "to": "cs:Lending.Store#IStore",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending#Library.OnLent",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 86
+    },
+    {
+      "from": "cs:Lending#Library.OpenLoans",
+      "to": "cs:Lending#Library.IsOpen",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "cs:Lending#Library.OpenLoans",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "cs:Lending#Library.Renew",
+      "to": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 74
+    },
+    {
+      "from": "cs:Lending#Library.Renew",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 73
+    },
+    {
+      "from": "cs:Lending#Library.Renew",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 73
+    },
+    {
+      "from": "cs:Lending#Library.Return",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 69
+    },
+    {
+      "from": "cs:Lending#Library.Store",
+      "to": "cs:Lending.Store#IStore",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending#Library.Where",
+      "to": "cs:Lending#LoanFilter",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 78
+    },
+    {
+      "from": "cs:Lending#Library.Where",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 78
+    },
+    {
+      "from": "cs:Lending#Library.loans",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "to": "cs:Lending#Library.Borrow@src/Lending/Library.cs:56",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "to": "cs:Lending#Library.Store",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "to": "cs:Lending.Store#IStore.All",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.BorrowFirst",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.IsOverdue",
+      "to": "cs:Lending.Domain#Loan.Due",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.IsOverdue",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cs:Lending#LibraryExtensions.IsQuiet",
+      "to": "cs:Lending#Library.OpenLoans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cs:Lending#LoanFilter",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "cs:Lending#Result.Fail",
+      "to": "cs:Lending#Result.Result",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending#Result.Fail",
+      "to": "cs:Lending#Result",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending#Result.Ok",
+      "to": "cs:Lending#Result.Result",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cs:Lending#Result.Ok",
+      "to": "cs:Lending#Result",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cs:Lending.Cli#Commands.Borrow",
+      "to": "cs:Lending#Library.Borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "cs:Lending.Cli#Commands.Borrow",
+      "to": "cs:Lending.Domain#BookId.BookId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "cs:Lending.Cli#Commands.Borrow",
+      "to": "cs:Lending.Domain#MemberId.MemberId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "cs:Lending.Cli#Commands.Borrow",
+      "to": "cs:Lending.Domain#Loan.Due",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "cs:Lending.Cli#Commands.Borrow",
+      "to": "cs:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "cs:Lending.Cli#Program.Main",
+      "to": "cs:Lending#Library.Library",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "cs:Lending.Cli#Program.Main",
+      "to": "cs:Lending.Store#MemoryStore.Empty",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "cs:Lending.Cli#Program.Main",
+      "to": "cs:Lending.Cli#Commands.Borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cs:Lending.Cli#Program.Main",
+      "to": "cs:Lending.Cli#Commands.Usage",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Compat#LegacyLibrary.Checkout",
+      "to": "cs:Lending#Library.Borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Compat#LegacyLibrary.Checkout",
+      "to": "cs:Lending.Domain#BookId.BookId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Compat#LegacyLibrary.Checkout",
+      "to": "cs:Lending.Domain#MemberId.MemberId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Compat#LegacyLibrary.Checkout",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Compat#LegacyLibrary.LegacyLibrary",
+      "to": "cs:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 9
+    },
+    {
+      "from": "cs:Lending.Domain#Book.Book",
+      "to": "cs:Lending.Domain#BookFlags",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending.Domain#Book.Book",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending.Domain#Book.Flags",
+      "to": "cs:Lending.Domain#BookFlags",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending.Domain#Book.Id",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Book",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Loan",
+      "to": "cs:Lending.Domain#Book.Lendable",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Loan",
+      "to": "cs:Lending.Domain#LendingException.LendingException",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Loan",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Loan",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.Member",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "cs:Lending.Domain#Loan.State",
+      "to": "cs:Lending.Domain#LoanState",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "cs:Lending.Domain#Member.Id",
+      "to": "cs:Lending.Domain#MemberId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending.Domain#Member.Member",
+      "to": "cs:Lending.Domain#MemberId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending.Domain#Money.implicit operator Money",
+      "to": "cs:Lending.Domain#Money.Money",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cs:Lending.Domain#Money.implicit operator Money",
+      "to": "cs:Lending.Domain#Money",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cs:Lending.Domain#Money.operator +",
+      "to": "cs:Lending.Domain#Money.Money",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cs:Lending.Domain#Money.operator +",
+      "to": "cs:Lending.Domain#Money",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cs:Lending.Domain#Money.operator +",
+      "to": "cs:Lending.Domain#Money",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cs:Lending.Store#IStore.All",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Store#IStore.Find",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Store#IStore.Find",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Store#IStore.Save",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "cs:Lending.Store#IStore.Saved",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore",
+      "to": "cs:Lending.Store#StoreBase",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 8
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Empty",
+      "to": "cs:Lending.Store#MemoryStore",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Find",
+      "to": "cs:Lending.Store#StoreBase.Find",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Find",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Find",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Save",
+      "to": "cs:Lending.Domain#LendingException.LendingException",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Save",
+      "to": "cs:Lending.Store#StoreBase.Save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Save",
+      "to": "cs:Lending.Store#StoreBase.Save",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.Save",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.this[]",
+      "to": "cs:Lending.Store#MemoryStore.Find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 42
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.this[]",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 42
+    },
+    {
+      "from": "cs:Lending.Store#MemoryStore.this[]",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 42
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase",
+      "to": "cs:Lending.Store#IStore",
+      "kind": "implements",
+      "confidence": "exact",
+      "line": 8
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.All",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.Find",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.Find",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.Save",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.Saved",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.books",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cs:Lending.Store#StoreBase.books",
+      "to": "cs:Lending.Domain#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.Get",
+      "to": "cs:Lending#Library.CountOpen",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.Get",
+      "to": "cs:Lending.Domain#MemberId.MemberId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.List",
+      "to": "cs:Lending#Library.OpenLoans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.List",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.LoansAsync",
+      "to": "cs:Lending#Library.OpenLoans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.LoansAsync",
+      "to": "cs:Lending.Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.MembersController",
+      "to": "cs:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 9
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#MembersController.Update",
+      "to": "cs:Lending.Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "to": "cs:Lending#Library.Store",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "to": "cs:Lending.Domain#BookId.BookId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "to": "cs:Lending.Store#IStore.Find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "to": "cs:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "to": "cs:Lending.Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending#Library.Store",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending.Store#IStore.All",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending#Library.Borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending.Domain#BookId.BookId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "to": "cs:Lending.Domain#MemberId.MemberId",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cs:ns:Lending.Web/<global>",
+      "to": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "cs:ns:Lending.Web/<global>",
+      "to": "cs:ns:Lending/Lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "cs:ns:Lending.Web/<global>",
+      "to": "cs:ns:Lending/Lending.Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 3
+    },
+    {
+      "from": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "to": "cs:ns:Lending/Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 4
+    },
+    {
+      "from": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 11
+    },
+    {
+      "from": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "to": "cs:ns:Lending/Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 6
+    },
+    {
+      "from": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 7
+    },
+    {
+      "from": "cs:ns:Lending.Web/Lending.Web.Routes",
+      "to": "cs:ns:Lending/Lending.Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "cs:ns:Lending/Lending",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 51
+    },
+    {
+      "from": "cs:ns:Lending/Lending",
+      "to": "cs:ns:Lending/Lending.Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "cs:ns:Lending/Lending.Compat",
+      "to": "cs:ns:Lending/Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "cs:ns:Lending/Lending.Compat",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "cs:ns:Lending/Lending.Store",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 23
+    },
+    {
+      "from": "cs:ns:lendctl/Lending.Cli",
+      "to": "cs:ns:Lending/Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "cs:ns:lendctl/Lending.Cli",
+      "to": "cs:ns:Lending/Lending.Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 6
+    },
+    {
+      "from": "cs:ns:lendctl/Lending.Cli",
+      "to": "cs:ns:Lending/Lending.Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:Lending.Web",
+      "kind": "cli",
+      "name": "Lending.Web",
+      "handler": "cs:<global>#Main",
+      "registeredAt": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 6
+      },
+      "plugin": "csharp-main"
+    },
+    {
+      "id": "cli:lendctl",
+      "kind": "cli",
+      "name": "lendctl",
+      "handler": "cs:Lending.Cli#Program.Main",
+      "registeredAt": {
+        "path": "src/Lending.Cli/Program.cs",
+        "line": 14
+      },
+      "plugin": "csharp-main"
+    },
+    {
+      "id": "http:DELETE /admin/members/{id}",
+      "kind": "http",
+      "name": "DELETE /admin/members/{id}",
+      "method": "DELETE",
+      "path": "/admin/members/{id}",
+      "handler": "cs:Lending.Web.Controllers#MembersController.Remove",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 30
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/Members",
+      "kind": "http",
+      "name": "GET /api/Members",
+      "method": "GET",
+      "path": "/api/Members",
+      "handler": "cs:Lending.Web.Controllers#MembersController.List",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 14
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/Members/{id}",
+      "kind": "http",
+      "name": "GET /api/Members/{id}",
+      "method": "GET",
+      "path": "/api/Members/{id}",
+      "handler": "cs:Lending.Web.Controllers#MembersController.Get",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 19
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/Members/{id}/Loans",
+      "kind": "http",
+      "name": "GET /api/Members/{id}/Loans",
+      "method": "GET",
+      "path": "/api/Members/{id}/Loans",
+      "handler": "cs:Lending.Web.Controllers#MembersController.LoansAsync",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 35
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/books/",
+      "kind": "http",
+      "name": "GET /api/books/",
+      "method": "GET",
+      "path": "/api/books/",
+      "handler": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "inline": true,
+      "registeredAt": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 17
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/books/{id:int}",
+      "kind": "http",
+      "name": "GET /api/books/{id:int}",
+      "method": "GET",
+      "path": "/api/books/{id:int}",
+      "handler": "cs:Lending.Web.Routes#BookRoutes.GetBook",
+      "registrar": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "registeredAt": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 18
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /health",
+      "kind": "http",
+      "name": "GET /health",
+      "method": "GET",
+      "path": "/health",
+      "handler": "cs:<global>#Main",
+      "inline": true,
+      "registeredAt": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 17
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /ping",
+      "kind": "http",
+      "name": "GET /ping",
+      "method": "GET",
+      "path": "/ping",
+      "handler": "cs:<global>#Health.Ping",
+      "registrar": "cs:<global>#Main",
+      "registeredAt": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 18
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:HEAD /ping",
+      "kind": "http",
+      "name": "HEAD /ping",
+      "method": "HEAD",
+      "path": "/ping",
+      "handler": "cs:<global>#Health.Ping",
+      "registrar": "cs:<global>#Main",
+      "registeredAt": {
+        "path": "src/Lending.Web/Program.cs",
+        "line": 18
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:PATCH /api/Members/{id}",
+      "kind": "http",
+      "name": "PATCH /api/Members/{id}",
+      "method": "PATCH",
+      "path": "/api/Members/{id}",
+      "handler": "cs:Lending.Web.Controllers#MembersController.Update",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 25
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:POST /api/books/{id:int}/loans",
+      "kind": "http",
+      "name": "POST /api/books/{id:int}/loans",
+      "method": "POST",
+      "path": "/api/books/{id:int}/loans",
+      "handler": "cs:Lending.Web.Routes#BookRoutes.MapBooks",
+      "inline": true,
+      "registeredAt": {
+        "path": "src/Lending.Web/Routes/BookRoutes.cs",
+        "line": 19
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:PUT /api/Members/{id}",
+      "kind": "http",
+      "name": "PUT /api/Members/{id}",
+      "method": "PUT",
+      "path": "/api/Members/{id}",
+      "handler": "cs:Lending.Web.Controllers#MembersController.Update",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/MembersController.cs",
+        "line": 25
+      },
+      "plugin": "aspnetcore"
+    }
+  ],
+  "tests": {
+    "cs:Lending#Library": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending#Library.Borrow": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending#Library.Library": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending#LibraryExtensions.IsOverdue": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#Book": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Domain#Book.Book": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Domain#Book.Title": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending.Domain#BookId": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.EmptyStoreFindsNothing",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Domain#BookId.BookId": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.EmptyStoreFindsNothing",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Domain#LendingException": [
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Domain#Loan": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#Loan.Book": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending.Domain#Loan.Loan": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#Member": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#Member.Member": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#MemberId": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#MemberId.MemberId": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Domain#Money": [
+      {
+        "name": "Lending.Tests.MoneyTests.AmountsAddUp",
+        "location": {
+          "path": "tests/Lending.Tests/MoneyTests.cs",
+          "line": 13
+        }
+      }
+    ],
+    "cs:Lending.Domain#Money.Amount": [
+      {
+        "name": "Lending.Tests.MoneyTests.AmountsAddUp",
+        "location": {
+          "path": "tests/Lending.Tests/MoneyTests.cs",
+          "line": 13
+        }
+      }
+    ],
+    "cs:Lending.Domain#Money.operator +": [
+      {
+        "name": "Lending.Tests.MoneyTests.AmountsAddUp",
+        "location": {
+          "path": "tests/Lending.Tests/MoneyTests.cs",
+          "line": 13
+        }
+      }
+    ],
+    "cs:Lending.Legacy#Clock": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Legacy#Clock.Epoch": [
+      {
+        "name": "Lending.Tests.LibraryTests.LateLoansAreOverdue",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 26
+        }
+      }
+    ],
+    "cs:Lending.Store#MemoryStore": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.EmptyStoreFindsNothing",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Store#MemoryStore.Empty": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.EmptyStoreFindsNothing",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ],
+    "cs:Lending.Store#MemoryStore.Find": [
+      {
+        "name": "Lending.Tests.StoreTests.EmptyStoreFindsNothing",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 14
+        }
+      }
+    ],
+    "cs:Lending.Store#MemoryStore.Save": [
+      {
+        "name": "Lending.Tests.LibraryTests.BorrowLendsTheBook",
+        "location": {
+          "path": "tests/Lending.Tests/LibraryTests.cs",
+          "line": 14
+        }
+      },
+      {
+        "name": "Lending.Tests.StoreTests.RefusesABookWithoutATitle",
+        "location": {
+          "path": "tests/Lending.Tests/StoreTests.cs",
+          "line": 19
+        }
+      }
+    ]
+  }
+}

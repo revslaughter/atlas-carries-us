@@ -1,0 +1,10 @@
+# Editor rules for the C# adapter, on top of the repository's .editorconfig.
+# dotnet format reads them in check.sh.
+
+[*.cs]
+indent_size = 4
+csharp_new_line_before_open_brace = all
+dotnet_sort_system_directives_first = true
+
+[*.{csproj,props,targets}]
+indent_size = 2

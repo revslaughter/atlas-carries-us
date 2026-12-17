@@ -1,0 +1,19 @@
+# Checks the C# adapter in its own toolchain image.
+name: Adapter csharp
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/csharp/**", "examples/lending-csharp/**", "examples/todoapi/**", "corpus/csharp/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/csharp/**", "examples/lending-csharp/**", "examples/todoapi/**", "corpus/csharp/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: csharp
