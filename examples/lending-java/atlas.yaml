@@ -1,0 +1,75 @@
+# Config for the Java adapter's test fixture: an invented lending library.
+# adapters/java/check.sh maps it and compares the count snapshot, so every
+# plugin of the Java adapter runs in every check of that adapter.
+version: 1
+project:
+  name: Lending library in Java (fixture)
+  repo: revslaughter/atlas-carries-us
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+  description: |
+    An invented lending library that exercises every feature of the Java
+    adapter. Three projects share one folder: lending-core holds the rules
+    and the storage contract, lending-web serves the books over HTTP with
+    Spring MVC and JAX-RS, and lending-cli lends books from a shell.
+
+    The fixture never runs and never builds. Small stubs in
+    adapters/java/testdata/stubs stand in for the Spring annotations.
+languages:
+  - adapter: java
+    root: ../../adapters/java/testdata/fixture
+    options:
+      sourcepath: ["../stubs"]
+entryPoints:
+  - plugin: spring-mvc
+  - plugin: jaxrs
+  - plugin: java-main
+regions:
+  - id: entry
+    name: HTTP and command line
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    paths: ["lending-web/**", "lending-cli/**"]
+    description: Two web frameworks and three main methods, each a way into the rules.
+    readingTip: Open the entry points to see each route and command.
+  - id: storage
+    name: Storage
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    paths: ["lending-core/src/main/java/org/example/lending/store"]
+    description: One storage contract, an abstract store and a store in memory.
+  - id: rules
+    name: Lending rules
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    paths: ["lending-core/**"]
+    description: The Library applies the rules; Book, Loan and Status hold the shared vocabulary.
+layout:
+  rows:
+    - [entry]
+    - [rules, storage]
+tour:
+  - title: Three projects
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The web and command-line code sits on top. It calls the lending rules
+      in lending-core, which reach books through the storage contract.
+  - title: A loan
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    open: { view: trace, symbol: "java:org.example.lending#Library.borrow" }
+    text: >-
+      borrow finds the book, checks its status, saves the lent book in the
+      Store and records the loan in the Ledger. The field store has the type
+      Store, so the call to save counts as exact.
+  - title: One method, two routes
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    open: { view: trace, entryPoint: "PUT /books/{id}/loan" }
+    text: >-
+      The @RequestMapping on giveBack names PUT and DELETE, so the method
+      serves two routes. The path comes from the constants in Routes, which
+      sits in a folder outside the project that build.gradle adds as a
+      source folder.
+  - title: A command
+    drafted: { by: Claude Code, at: "2026-12-13T12:00:00Z" }
+    open: { view: trace, entryPoint: "LendCtl" }
+    text: >-
+      LendCtl.main builds a Library, lends a book when the arguments say
+      borrow, and prints a report of the stock.
