@@ -9,13 +9,14 @@ public static class Extractor
     /// <summary>The limits of every run, in plain words; the notes and <c>-help</c> list them.</summary>
     public static readonly string[] Limits =
     [
-        "The adapter reads project files as XML and runs no MSBuild, no restore and no build; properties and items with a Condition stay unread.",
-        "Package references stay unresolved: types from packages count as unknown, and calls into them make no edges.",
+        "The adapter reads project files as XML and runs no MSBuild, no restore and no build; properties and items with a Condition stay unread, and so do imports of other .props and .targets files.",
+        "Package references stay unresolved: types from packages count as unknown, and calls into them make no edges; the option references adds assemblies by hand.",
         "Source generators do not run, so code that they would add does not appear; a partial member without a body stays as declared.",
         "Razor files (.razor, .cshtml) and the code that the Razor compiler makes from them do not appear.",
         "A call through an interface or a base class points at that member; the viewer follows implements and overrides edges to the code that can run.",
         "Calls in field and property initializers, attribute arguments and default values make no edges, and neither do implicit conversions, foreach, await and deconstruction.",
-        "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter.",
+        "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter; an API that only an older framework holds stays unresolved.",
+        "A partial type has one location, from one of its parts; its members keep their own files.",
     ];
 
     /// <summary>Runs the adapter on a request and returns the sorted document.</summary>
@@ -106,7 +107,7 @@ public sealed partial class Extraction
         }
         if (found.Razor.Count > 0)
         {
-            notes.Add($"{found.Razor.Count} Razor files stay out of the map.");
+            notes.Add(found.Razor.Count == 1 ? "1 Razor file stays out of the map." : $"{found.Razor.Count} Razor files stay out of the map.");
         }
         if (!ws.ReferencePacks)
         {

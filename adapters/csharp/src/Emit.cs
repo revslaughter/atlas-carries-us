@@ -15,7 +15,7 @@ public sealed partial class Extraction
     /// <summary>The containers, by ID.</summary>
     private readonly SortedDictionary<string, Container> containers = new(StringComparer.Ordinal);
 
-    /// <summary>The unit of each mapped file that holds a declaration.</summary>
+    /// <summary>The unit of each mapped file that holds a declaration: the unit of its first top-level declaration.</summary>
     private readonly Dictionary<string, string> fileUnit = new(StringComparer.Ordinal);
 
     /// <summary>The project container of each project.</summary>
@@ -31,6 +31,7 @@ public sealed partial class Extraction
     private void MakeContainers()
     {
         var unitFiles = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+        var firstDecl = new Dictionary<string, (int Line, string Unit)>(StringComparer.Ordinal);
         foreach (var e in entities.Where(e => e.Owner is null))
         {
             if (!projectId.TryGetValue(e.Project, out var pid))
@@ -71,9 +72,20 @@ public sealed partial class Extraction
             }
             foreach (var d in e.Decls)
             {
-                unitFiles[uid].Add(FileOf(d));
+                var f = FileOf(d);
+                unitFiles[uid].Add(f);
+                var line = Line(d);
+                if (!firstDecl.TryGetValue(f, out var first) || line < first.Line)
+                {
+                    firstDecl[f] = (line, uid);
+                }
             }
-            fileUnit.TryAdd(e.File, uid);
+        }
+        // A file sits in the unit of its first top-level declaration, so the
+        // second file of a partial type gets a container too.
+        foreach (var (f, first) in firstDecl)
+        {
+            fileUnit[f] = first.Unit;
         }
         foreach (var e in entities.Where(e => e.Owner is not null))
         {

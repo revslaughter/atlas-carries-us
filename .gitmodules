@@ -48,3 +48,8 @@
 	url = https://github.com/pallets/flask
 	shallow = true
 	update = none
+[submodule "corpus/csharp/TodoApi"]
+	path = corpus/csharp/TodoApi
+	url = https://github.com/davidfowl/TodoApi
+	shallow = true
+	update = none

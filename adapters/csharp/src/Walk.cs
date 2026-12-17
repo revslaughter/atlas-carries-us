@@ -5,6 +5,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Acu.Adapter.CSharp;
 
@@ -254,7 +255,7 @@ public sealed partial class Extraction
         }
     }
 
-    /// <summary>Binds a node to a symbol: Roslyn's answer, or its one candidate when overload resolution failed. The flag says the target came from a candidate.</summary>
+    /// <summary>Binds a node to a symbol: Roslyn's answer, the method that a method group names, or the one candidate of a failed resolution. The flag says the adapter picked the target from a failed resolution.</summary>
     /// <param name="node">A node.</param>
     /// <param name="model">The file's semantic model.</param>
     private static (ISymbol? Symbol, bool Heuristic) Bind(SyntaxNode node, SemanticModel model)
@@ -263,6 +264,14 @@ public sealed partial class Extraction
         if (info.Symbol is { } s)
         {
             return (s, false);
+        }
+        // A method group passed as a Delegate, such as a route's handler,
+        // fails overload resolution in the symbol info, but the operation
+        // tree names the one method that the delegate runs.
+        var group = node.Parent is MemberAccessExpressionSyntax ma && ma.Name == node ? ma : node;
+        if (model.GetOperation(group) is IMethodReferenceOperation reference)
+        {
+            return (reference.Method, false);
         }
         if (info.CandidateSymbols.Length == 1)
         {
