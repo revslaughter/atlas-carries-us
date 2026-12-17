@@ -1,0 +1,13 @@
+# The Java adapter's pinned versions; scripts/check-pins.sh reads this file.
+# The JDK: the toolchain image and .java-version agree on the full version.
+JDK adapters/java/Dockerfile ^ARG[[:space:]]JDK_IMAGE=.*eclipse-temurin:([0-9.]+)_[0-9]+-jdk@.*$ adapters/java/.java-version ^([0-9.]+)$
+# The JDK's major version: the toolchain image and the release that pom.xml compiles for.
+JDK-major adapters/java/Dockerfile ^ARG[[:space:]]JDK_IMAGE=.*eclipse-temurin:([0-9]+)\..*$ adapters/java/pom.xml ^[[:space:]]*<maven.compiler.release>([0-9]+)</maven.compiler.release>$ adapters/java/.java-version ^([0-9]+)\..*$
+# Maven: the image's tag and the JDK it carries.
+Maven-JDK adapters/java/Dockerfile ^ARG[[:space:]]MAVEN_IMAGE=.*maven:[0-9.]+-eclipse-temurin-([0-9]+)@.*$ adapters/java/pom.xml ^[[:space:]]*<maven.compiler.release>([0-9]+)</maven.compiler.release>$
+# Rust and Node, which build acu and compare the count snapshots: the same images as the main Dockerfile.
+Rust-image adapters/java/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
+Node-image adapters/java/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# Pinned in one file only, so no group above: Maven 3.9.16 (the MAVEN_IMAGE
+# tag), and in pom.xml each library (junit-jupiter, json-schema-validator)
+# and each Maven plugin at an exact version.

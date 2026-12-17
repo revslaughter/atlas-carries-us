@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The command line: a Maven project of the fixture that moves its test folder. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>lending-parent</artifactId>
+    <version>1.0.0</version>
+  </parent>
+  <artifactId>lending-cli</artifactId>
+  <build>
+    <testSourceDirectory>src/checks/java</testSourceDirectory>
+  </build>
+</project>
