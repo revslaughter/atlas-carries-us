@@ -1,0 +1,19 @@
+# Checks the Java adapter in its own toolchain image.
+name: Adapter java
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/java/**", "examples/lending-java/**", "examples/spring-petclinic/**", "corpus/java/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/java/**", "examples/lending-java/**", "examples/spring-petclinic/**", "corpus/java/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: java

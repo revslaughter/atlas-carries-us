@@ -1,0 +1,19 @@
+// The web layer: a Gradle project of the fixture. Its integration checks
+// sit in a folder that only this file marks as tests, and its route
+// constants in a folder outside the project.
+plugins {
+    id 'java'
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src/main/java', '../shared/routes']
+        }
+    }
+    integrationTest {
+        java {
+            srcDir 'src/integration/java'
+        }
+    }
+}

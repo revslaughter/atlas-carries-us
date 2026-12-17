@@ -53,3 +53,8 @@
 	url = https://github.com/davidfowl/TodoApi
 	shallow = true
 	update = none
+[submodule "corpus/java/spring-petclinic"]
+	path = corpus/java/spring-petclinic
+	url = https://github.com/spring-projects/spring-petclinic
+	shallow = true
+	update = none
