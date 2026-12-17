@@ -58,7 +58,7 @@ final class WordPress implements Plugin
         }
         if ($callback instanceof Expr\Closure || $callback instanceof Expr\ArrowFunction) {
             if ($sym === null) {
-                $this->reg->miss('%d WordPress hooks with a closure at file level have no handler symbol and stay out.');
+                $this->reg->miss('WordPress hooks with a closure at file level stay out, because no symbol holds the closure: %d.');
                 return;
             }
             $this->reg->add('wordpress', 'message', $word . ' ' . $hook, $sym->id, $sym, $f, $call->getStartLine(), [], true);
@@ -66,7 +66,7 @@ final class WordPress implements Plugin
         }
         $handler = $this->callback($callback, $sym, $ctx);
         if ($handler === null) {
-            $this->reg->miss('%d WordPress hooks name a callback that is not on the map.');
+            $this->reg->miss('WordPress hooks whose callback sits off the map stay out: %d.');
             return;
         }
         $this->reg->add('wordpress', 'message', $word . ' ' . $hook, $handler->id, $sym, $f, $call->getStartLine());

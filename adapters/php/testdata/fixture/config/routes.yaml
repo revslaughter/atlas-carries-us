@@ -1,0 +1,6 @@
+# The routes that Symfony reads from YAML; the attributes in src/Symfony
+# give the others.
+catalog:
+    path: /catalog
+    controller: Lending\Symfony\ReportController::catalog
+    methods: [GET]

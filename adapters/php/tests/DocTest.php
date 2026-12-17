@@ -39,7 +39,7 @@ return [
         Assert::same('1.2.0', $doc['since'], '@since fills since');
         Assert::same(['[Library](sym:php:Lending#Library)', '[The manual](https://example.com/docs)'], $doc['seeAlso'], '@see and @link fill seeAlso');
         Assert::same([['name' => 'internal', 'text' => '']], $doc['tags'], 'Other tags go to tags');
-        Assert::same('jsdoc', $doc['format'], 'PHPDoc takes the format jsdoc');
+        Assert::same('javadoc', $doc['format'], 'PHPDoc takes the format javadoc');
     },
     'inline text escapes markup and keeps code, emphasis and links' => function () use ($links) {
         Assert::same('a \\[b\\] `c*d` *e* [x](https://x.org) see `Unknown`', $links->inline('a [b] `c*d` *e* [x](https://x.org) see {@see Unknown}'), 'Inline text keeps the subset');

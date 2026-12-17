@@ -396,6 +396,19 @@ final class Extract
         if ($s->annotations !== []) {
             $out['annotations'] = $s->annotations;
         }
+        if ($s->isClassLike()) {
+            $outside = [];
+            foreach ([$s->extends, ...$s->interfaces, ...$s->traits] as $name) {
+                if ($name !== null && $this->r->cls($name) === null) {
+                    $outside[ltrim($name, '\\')] = true;
+                }
+            }
+            if ($outside !== []) {
+                $names = array_keys($outside);
+                sort($names, SORT_STRING);
+                $out['satisfies'] = $names;
+            }
+        }
         return $out;
     }
 
@@ -568,7 +581,10 @@ final class Extract
                     }
                     continue;
                 }
-                if (self::builtin($name)) {
+                // A name without a namespace belongs to PHP itself or to a
+                // library's global helpers; it names no package, so it
+                // stays out of externalImports.
+                if (!str_contains($name, '\\') || self::builtin($name)) {
                     continue;
                 }
                 if ($this->p->owns($name)) {

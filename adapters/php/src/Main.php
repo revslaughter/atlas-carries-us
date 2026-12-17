@@ -62,7 +62,7 @@ final class Main
         $doc['meta']['generated'] = gmdate('Y-m-d\TH:i:s\Z');
         $text = Json::encode($doc);
         if (isset($flags['out'])) {
-            if (file_put_contents($flags['out'][0], $text) === false) {
+            if (@file_put_contents($flags['out'][0], $text) === false) {
                 self::say('cannot write ' . $flags['out'][0] . '; check the folder, then run again');
                 return 1;
             }

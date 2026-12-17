@@ -1,0 +1,14 @@
+{
+  "$comment": "The PHP adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "php",
+  "title": "PHP",
+  "plugins": ["laravel", "symfony", "wordpress"],
+  "program": "acu-adapter-php",
+  "dev": {
+    "marker": "composer.json",
+    "built": "vendor/autoload.php",
+    "build": "composer install --working-dir=adapters/php",
+    "command": ["php", "{dir}/bin/acu-adapter-php"]
+  },
+  "hint": "a launcher named acu-adapter-php that runs php on adapters/php/bin/acu-adapter-php, after composer install --working-dir=adapters/php; it needs PHP 8.1 or later"
+}

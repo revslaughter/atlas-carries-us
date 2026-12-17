@@ -246,17 +246,15 @@ final class Resolver
     }
 
     /**
-     * Reports whether a class-like of the project extends a class outside it,
-     * so that a member that it lacks may sit there.
+     * Reports whether a class-like of the project extends a class, uses a
+     * trait or implements an interface outside it, so that a member that
+     * it lacks may sit there.
      */
     public function leavesProject(Sym $cls): bool
     {
-        foreach ($this->chain($cls) as $c) {
-            if ($c->extends !== null && $this->cls($c->extends) === null) {
-                return true;
-            }
-            foreach ($c->traits as $t) {
-                if ($this->cls($t) === null) {
+        foreach ([...$this->chain($cls), ...$this->interfaces($cls)] as $c) {
+            foreach ([$c->extends, ...$c->traits, ...$c->interfaces] as $name) {
+                if ($name !== null && $this->cls($name) === null) {
                     return true;
                 }
             }

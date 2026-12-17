@@ -434,6 +434,12 @@ final class Body
         $exact = fn (?Sym $m, string $miss = self::OUTSIDE) => $m !== null
             ? ['target' => $m, 'category' => self::MAP, 'confidence' => $m->magic ? 'heuristic' : 'exact']
             : ['target' => null, 'category' => $miss, 'confidence' => 'exact'];
+        // A member that a class of the map lacks sits outside the project
+        // when the class extends outside code; else nothing declares it.
+        $member = fn (?string $cls, string $name) => $exact(
+            $this->r->method($cls, $name),
+            ($c = $this->r->cls($cls)) === null || $this->r->leavesProject($c) ? self::OUTSIDE : self::UNKNOWN,
+        );
         if ($n instanceof Expr\FuncCall) {
             if (!$n->name instanceof Node\Name) {
                 return ['target' => null, 'category' => self::UNKNOWN, 'confidence' => 'exact'];
@@ -448,7 +454,7 @@ final class Body
             if ($recv === null || $recv[0] === null) {
                 return ['target' => null, 'category' => self::UNKNOWN, 'confidence' => 'exact'];
             }
-            return $exact($this->r->method($recv[0], $n->name->toString()));
+            return $member($recv[0], $n->name->toString());
         }
         if ($n instanceof Expr\StaticCall) {
             if (!$n->class instanceof Node\Name || !$n->name instanceof Node\Identifier) {
@@ -462,7 +468,7 @@ final class Body
                     return ['target' => $m, 'category' => self::MAP, 'confidence' => 'heuristic'];
                 }
             }
-            return $exact($this->r->method($cls, $n->name->toString()));
+            return $member($cls, $n->name->toString());
         }
         if ($n instanceof Expr\New_) {
             if ($n->class instanceof Stmt\Class_) {

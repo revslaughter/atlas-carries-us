@@ -34,6 +34,7 @@ final class Laravel implements Plugin
         ['show', 'GET', '/{id}'],
         ['edit', 'GET', '/{id}/edit'],
         ['update', 'PUT', '/{id}'],
+        ['update', 'PATCH', '/{id}'],
         ['destroy', 'DELETE', '/{id}'],
     ];
 
@@ -202,7 +203,7 @@ final class Laravel implements Plugin
         $r = $this->reg->r;
         if ($action instanceof Expr\Closure || $action instanceof Expr\ArrowFunction) {
             if ($sym === null) {
-                $this->reg->miss('%d routes with a closure at file level have no handler symbol and stay out.');
+                $this->reg->miss('Routes with a closure at file level stay out, because no symbol holds the closure: %d.');
                 return [null, false];
             }
             return [$sym->id, true];
@@ -225,12 +226,12 @@ final class Laravel implements Plugin
             }
         }
         if ($cls === null || $method === null) {
-            $this->reg->miss('%d routes name an action that the laravel plugin cannot read, such as a view or a variable.');
+            $this->reg->miss('Routes whose action the laravel plugin cannot read, such as a variable, stay out: %d.');
             return [null, false];
         }
         $m = $r->method($cls, $method);
         if ($m === null) {
-            $this->reg->miss('%d routes name a controller method that is not on the map.');
+            $this->reg->miss('Routes that name a controller method off the map stay out: %d.');
             return [null, false];
         }
         return [$m->id, false];

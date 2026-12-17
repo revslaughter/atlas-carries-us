@@ -53,7 +53,7 @@ final class SchemaCheck
             }
         }
         if (is_string($value)) {
-            if (isset($schema->minLength) && mb_strlen($value) < $schema->minLength) {
+            if (isset($schema->minLength) && count(preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: []) < $schema->minLength) {
                 $errors[] = "$path: shorter than {$schema->minLength}";
             }
             if (isset($schema->pattern) && preg_match('~' . str_replace('~', '\~', $schema->pattern) . '~u', $value) !== 1) {

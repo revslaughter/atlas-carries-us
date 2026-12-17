@@ -4,14 +4,17 @@ This plan turns issue #26 (WP-17) into work. Read `AGENTS.md`,
 `docs/schema.md`, `docs/adapters.md` and issue #26 first. It corrects the
 issue's proposal where the proposal falls short, and answers its open
 questions. CONTRIBUTING.md section 5 asks for this record before the code.
+The work changed a few choices; "Changes during the work" at the end lists
+them, and the sections above already hold the result.
 
 ## Decisions
 
-1. **A PHP program on PHP 8.5.** The adapter, `adapters/php`, runs on PHP
-   8.5 and reads code with `nikic/PHP-Parser` 5.9.0, its one library. It
-   never includes, autoloads or runs the code under analysis. Composer pins
-   the library exactly: `composer.json` names `5.9.0`, and `composer.lock`
-   holds its commit. The build step (`composer install`) fetches it once;
+1. **A PHP program on PHP 8.6.** The adapter, `adapters/php`, runs on PHP
+   8.1 or later; its toolchain image pins PHP 8.6.0. It reads code with
+   `nikic/PHP-Parser` 5.10.0, its one library. It never includes,
+   autoloads or runs the code under analysis. Composer pins the library
+   exactly: `composer.json` names `5.10.0`, and `composer.lock` holds its
+   commit. The build step (`composer install`) fetches it once;
    a run downloads nothing.
 2. **Its own resolver, not PHPStan, Psalm or BetterReflection.** The issue
    asks to compare them. The comparison, and the reasons:
@@ -36,17 +39,18 @@ questions. CONTRIBUTING.md section 5 asks for this record before the code.
    The adapter's notes report the share of calls that resolved, so a reader
    can judge the map.
 3. **PHP-Parser reads every input with its newest grammar.** Open
-   question 2: the adapter needs PHP 8.5 to run, and reads code of any
-   PHP version from 7.0 on. The newest grammar reads older code too, apart
+   question 2: the adapter needs PHP 8.1 or later to run, and reads code
+   of any PHP version from 7.0 on, up to PHP 8.6. The newest grammar reads older code too, apart
    from syntax that PHP removed. For such code, the option `phpVersion`
    (such as `"7.4"`) picks an older grammar. A file that does not parse
    adds a note and stays out of the map.
 4. **No change to the data format.** Every PHP word goes to `languageKind`.
    The kinds come from the schema's lists.
-5. **PHPDoc takes the format `jsdoc`.** The schema's list holds no
-   `phpdoc`. PHPDoc shares the Javadoc tag syntax with JSDoc (`@param`,
-   `@return`, `{@link}`), and `raw` keeps the comment as written. A new
-   format name would change the contract.
+5. **PHPDoc takes the format `javadoc`.** The schema's list holds no
+   `phpdoc`. PHPDoc grew out of Javadoc and keeps its tag syntax
+   (`@param`, `@return`, `@see`, `{@link}`); the Java adapter takes the
+   same format for both of its comment forms. `raw` keeps the comment as
+   written. A new format name would change the contract.
 
 ## Corrections to the proposal
 
@@ -161,6 +165,9 @@ questions. CONTRIBUTING.md section 5 asks for this record before the code.
 3. Modifiers name `public`, `protected`, `private`, `static`, `abstract`,
    `final`, `readonly` and `magic`.
 4. Attributes go to `annotations`, as written: `#[Route('/books')]`.
+   `satisfies` lists the parent class, the interfaces and the traits of a
+   class-like that sit outside the map, by fully qualified name, sorted:
+   `Illuminate\Database\Eloquent\Model`, `Stringable`.
 5. A signature leaves out nothing: each parameter keeps its `$`, its type
    (the declared type, else the `@param` type), `optional` and `default`
    from a default value, and `rest` from `...`. `results` holds the
@@ -173,8 +180,9 @@ questions. CONTRIBUTING.md section 5 asks for this record before the code.
 ## Docs
 
 1. The adapter reads the `/** … */` comment before each declaration, and
-   the file's first comment when it sits before the `namespace` statement.
-   Other comments stay out.
+   the file's own doc comment: the doc comment before the file's first
+   statement, or before the statement after `declare(strict_types=1);`,
+   unless that statement declares a symbol. Other comments stay out.
 2. The body text holds Markdown, as PHPDoc allows: paragraphs, bullet and
    numbered lists, fenced code blocks and `<code>` blocks. A summary ends
    at the first full stop that ends a line or that a space follows, or at
@@ -222,7 +230,14 @@ questions. CONTRIBUTING.md section 5 asks for this record before the code.
    statements name.
 8. Names outside the project go to the unit's `externalImports` by their
    first namespace segment (`Illuminate`), with a note that counts them.
-   PHP's own classes and functions stay out.
+   PHP's own classes and functions stay out, and so does every name
+   without a namespace, such as Laravel's global helper `dispatch`: it
+   names no package.
+9. A note counts the call sites: those that reached the map, those that
+   reached code outside the project, and those on values of unknown type.
+   A call to a member that a class of the map lacks counts as outside when
+   the class extends, uses or implements something outside the map;
+   otherwise, as on a trait's `$this`, it counts as unknown.
 
 ## Tests
 
@@ -250,7 +265,7 @@ resolved name, so a project's own `Route` class never counts.
      stays out at file level, and a note counts it.
    - `Route::resource` and `Route::apiResource` add the seven (or five)
      actions that Laravel defines, narrowed by `->only()` and
-     `->except()`.
+     `->except()`. `update` answers both `PUT` and `PATCH`, as in Laravel.
    - Groups: `Route::prefix('x')->…->group(fn)`,
      `Route::group(['prefix' => 'x'], fn)`, and
      `Route::controller(X::class)->group(fn)`, whose routes name a method
@@ -300,8 +315,10 @@ resolved name, so a project's own `Route` class never counts.
    `corpus/php/laravel.io`. It runs on Laravel 13 and PHP 8.5, routes
    through `routes/web.php` and `routes/api.php`, has artisan commands,
    and tests with Pest. Its `vendor/` stays absent.
-2. `examples/laravelio/atlas.yaml` maps `app/`, `routes/` and
-   `database/factories/`, with regions and a tour. Its counts sit in
+2. `examples/laravelio/atlas.yaml` maps `app/`, `routes/`,
+   `database/factories/` and the global helpers in
+   `resources/helpers.php`, with regions and a tour. It also reads
+   `tests/`, for the tests only. Its counts sit in
    `examples/laravelio/counts.json`.
 3. `examples/lending-php/atlas.yaml` maps the fixture, so `acu` runs every
    plugin.
@@ -309,9 +326,10 @@ resolved name, so a project's own `Route` class never counts.
 ## Build and pins (open question 3)
 
 1. `adapters/php/Dockerfile` builds the toolchain image from
-   `php:8.5.13-cli-bookworm`, by digest. PHP-Parser needs the extensions
+   `php:8.6.0-cli-bookworm`, by digest. PHP-Parser needs the extensions
    `tokenizer` and `json`, which the official image holds; it needs no
-   other. Composer comes from `composer:2.11.2`, by digest. The image also
+   other. The image lacks `mbstring`, so the adapter uses none of its
+   functions. Composer comes from `composer:2.11.2`, by digest. The image also
    builds `acu` with the Rust image of the root `Dockerfile`, and copies
    Node from the root's Node image, for the count check.
 2. `adapters/php/pins` keeps four groups in step: the PHP version (the
@@ -358,3 +376,13 @@ The output's notes list these limits, and the help text repeats them:
 2. A plugin may miss an unusual registration, such as a route added in a
    loop or in a service provider. The limits in `docs/adapters/php.md`
    say so.
+
+## Changes during the work
+
+1. PHP 8.6.0 (19 November 2026) and PHP-Parser 5.10.0 (28 November 2026)
+   replaced PHP 8.5.13 and PHP-Parser 5.9.0; both had passed two weeks.
+2. The doc format changed from `jsdoc` to `javadoc`, which issue #73 added
+   to the schema after the first draft of this record.
+3. `satisfies`, the file doc after `declare`, the split between outside
+   and unknown calls (Edges, item 9), and the rule for names without a
+   namespace came in while mapping Laravel.io.

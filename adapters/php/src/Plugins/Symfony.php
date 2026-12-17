@@ -187,7 +187,7 @@ final class Symfony implements Plugin
             [$cls, $method] = str_contains($spec['controller'], '::') ? explode('::', $spec['controller'], 2) : [$spec['controller'], '__invoke'];
             $handler = $this->reg->r->method(ltrim($cls, '\\'), $method);
             if ($handler === null) {
-                $this->reg->miss('%d YAML routes name a controller method that is not on the map.');
+                $this->reg->miss('YAML routes that name a controller method off the map stay out: %d.');
                 continue;
             }
             $methods = $spec['methods'] ?? [];

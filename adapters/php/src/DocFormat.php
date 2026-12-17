@@ -45,7 +45,7 @@ final class DocFormat
         $blocks = $this->blocks($block->lines);
         $doc = [
             'raw' => $block->raw,
-            'format' => 'jsdoc',
+            'format' => 'javadoc',
             'summary' => $this->summary($block->lines),
             'description' => $blocks,
         ];
@@ -144,7 +144,7 @@ final class DocFormat
         $lines = explode("\n", $text);
         return [
             'raw' => $text,
-            'format' => 'jsdoc',
+            'format' => 'javadoc',
             'summary' => $this->summary($lines),
             'description' => $this->blocks($lines),
         ];

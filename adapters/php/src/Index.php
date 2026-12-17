@@ -88,16 +88,13 @@ final class Index
     {
         $this->files[$f->path] = $f;
         $f->ctx = new NameCtx('');
-        $first = $f->stmts[0] ?? null;
         foreach ($f->stmts as $s) {
             if ($s instanceof Stmt\Namespace_) {
                 $f->ns = $s->name?->toString() ?? '';
                 break;
             }
         }
-        if ($first !== null && !self::declares($first)) {
-            $f->doc = $first->getDocComment()?->getText();
-        }
+        $f->doc = self::fileDoc($f->stmts);
         if ($f->ns !== '') {
             $f->unit = 'php:ns:' . $f->ns;
             $this->units[$f->unit] ??= ['kind' => 'namespace', 'name' => $f->ns, 'files' => []];
@@ -122,6 +119,27 @@ final class Index
                 $this->stmts([$s], $f, $outer);
             }
         }
+    }
+
+    /**
+     * Returns the file's own doc comment: the doc comment of its first
+     * statement, or of the statement after `declare(strict_types=1);`,
+     * unless that statement declares a symbol, which owns the comment.
+     *
+     * @param array<Node> $stmts
+     */
+    private static function fileDoc(array $stmts): ?string
+    {
+        foreach ($stmts as $s) {
+            if (self::declares($s)) {
+                return null;
+            }
+            $doc = $s->getDocComment()?->getText();
+            if ($doc !== null || !($s instanceof Stmt\Declare_ && $s->stmts === null)) {
+                return $doc;
+            }
+        }
+        return null;
     }
 
     /**
@@ -515,11 +533,16 @@ final class Index
     }
 
     /**
-     * Cuts a value to 80 characters.
+     * Cuts a value to 80 characters. It counts UTF-8 characters without
+     * mbstring, which the official PHP image lacks.
      */
     public static function cut(string $text): string
     {
-        return mb_strlen($text) <= 80 ? $text : mb_substr($text, 0, 79) . '…';
+        $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        if ($chars === false) {
+            $chars = str_split($text);
+        }
+        return count($chars) <= 80 ? $text : implode('', array_slice($chars, 0, 79)) . '…';
     }
 
     /**
