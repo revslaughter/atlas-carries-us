@@ -1,0 +1,14 @@
+{
+  "$comment": "The Swift adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "swift",
+  "title": "Swift",
+  "plugins": ["argument-parser", "swift-main", "vapor"],
+  "program": "acu-adapter-swift",
+  "dev": {
+    "marker": "Package.swift",
+    "built": ".build/release/acu-adapter-swift",
+    "build": "swift build -c release --package-path adapters/swift",
+    "command": ["{dir}/.build/release/acu-adapter-swift"]
+  },
+  "hint": "acu-adapter-swift, built with swift build -c release --package-path adapters/swift; it needs a Swift 6.4 toolchain at run time"
+}

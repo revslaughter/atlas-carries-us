@@ -1,0 +1,5 @@
+# SwiftPM's build output: the adapter's own build, and the fixture's build
+# for symbol graphs and the index store (.build/acu).
+.build/
+.swiftpm/
+Package.resolved

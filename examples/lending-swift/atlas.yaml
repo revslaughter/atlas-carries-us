@@ -1,0 +1,79 @@
+# Config for the Swift adapter's test fixture: an invented lending library.
+# adapters/swift/check.sh maps it and compares the count snapshot, so every
+# plugin of the Swift adapter runs in every check of that adapter.
+version: 1
+project:
+  name: Lending library in Swift (fixture)
+  repo: revslaughter/atlas-carries-us
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    An invented lending library that exercises every feature of the Swift
+    adapter. LendingCore holds the rules and the storage protocol, lendd
+    serves the books over HTTP with Vapor, and lendctl lends books from a
+    shell with ArgumentParser. LendingCoreTests tests the rules with XCTest
+    and Swift Testing.
+
+    The adapter compiles the fixture once. Two small packages in
+    third_party stand in for Vapor and swift-argument-parser, so the build
+    needs no network.
+languages:
+  - adapter: swift
+    root: ../../adapters/swift/testdata/fixture
+entryPoints:
+  - plugin: vapor
+    options:
+      prefixes:
+        - { inFunc: mountAdmin, prefix: /v2 }
+  - plugin: argument-parser
+  - plugin: swift-main
+regions:
+  - id: entry
+    name: HTTP and command line
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/lendd", "Sources/lendctl"]
+    description: A Vapor server and an ArgumentParser tool, each a way into the rules.
+    readingTip: Open the entry points to see each route and command.
+  - id: rules
+    name: Lending rules
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/LendingCore/Domain", "Sources/LendingCore/Rules"]
+    description: The Library applies the Policy; Book, Member and Loan hold the shared vocabulary.
+  - id: storage
+    name: Storage
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/LendingCore/Storage"]
+    description: Three protocols and a store in memory.
+layout:
+  rows:
+    - [entry]
+    - [rules, storage]
+tour:
+  - title: Three targets
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The server and the command-line tool sit on top. They call the
+      lending rules in LendingCore, which reach books through the Store
+      protocol.
+  - title: A loan
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: "swift:LendingCore#Library.borrow(_:for:)" }
+    text: >-
+      borrow finds the book, checks the Policy, marks the book as out and
+      saves it. The property store has the type Store, a protocol, so the
+      calls to find and save point at the protocol's requirements.
+  - title: A route from a controller
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "DELETE /api/loans/:id" }
+    text: >-
+      routes groups its routes under api and registers LoanController
+      there. The controller's boot(routes:) adds loans, so remove answers
+      DELETE /api/loans/:id.
+  - title: A subcommand
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "lendctl report shelf-count" }
+    text: >-
+      LendCtl lists Report as a subcommand, and Report lists ShelfCount.
+      ShelfCount sets no commandName, so its name comes from the type's
+      name in kebab case.

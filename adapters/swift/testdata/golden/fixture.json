@@ -1,0 +1,5591 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-swift",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "swift"
+    ],
+    "adapters": [
+      {
+        "name": "swift",
+        "version": "0.1.0",
+        "language": "swift",
+        "root": ".",
+        "notes": [
+          "The adapter compiles the package and its tests with swift build; a package that does not build with this toolchain on this system gives no map.",
+          "Code that macros write stays out: the index store marks it implicit, and the adapter skips it. A macro's declaration still appears.",
+          "A reference to a function inside another declaration counts as a call, even where the code passes the function on without calling it.",
+          "A call through a protocol points at the protocol's requirement, and a call through a class at the class's method.",
+          "Members that the compiler writes, such as memberwise initializers and members from protocol extensions, do not appear.",
+          "An extension of a type from another module, the map's own modules included, appears as an item of its own.",
+          "Code that #if leaves out for this system does not appear."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "swift:dir:LendingCore/Domain",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "Domain",
+      "path": "Sources/LendingCore/Domain",
+      "parent": "swift:mod:LendingCore",
+      "language": "swift",
+      "unit": true
+    },
+    {
+      "id": "swift:dir:LendingCore/Rules",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "Rules",
+      "path": "Sources/LendingCore/Rules",
+      "parent": "swift:mod:LendingCore",
+      "language": "swift",
+      "unit": true
+    },
+    {
+      "id": "swift:dir:LendingCore/Storage",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "Storage",
+      "path": "Sources/LendingCore/Storage",
+      "parent": "swift:mod:LendingCore",
+      "language": "swift",
+      "unit": true
+    },
+    {
+      "id": "swift:dir:lendctl",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "lendctl",
+      "path": "Sources/lendctl",
+      "parent": "swift:mod:lendctl",
+      "language": "swift",
+      "unit": true,
+      "externalImports": [
+        "ArgumentParser"
+      ]
+    },
+    {
+      "id": "swift:dir:lendd",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "lendd",
+      "path": "Sources/lendd",
+      "parent": "swift:mod:lendd",
+      "language": "swift",
+      "unit": true,
+      "externalImports": [
+        "Vapor"
+      ]
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Book.swift",
+      "path": "Sources/LendingCore/Domain/Book.swift",
+      "parent": "swift:dir:LendingCore/Domain",
+      "language": "swift",
+      "doc": {
+        "raw": "The books of the library: their IDs, their state and their records.",
+        "format": "markdown",
+        "summary": "The books of the library: their IDs, their state and their records.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books of the library: their IDs, their state and their records."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Domain/Errors.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Errors.swift",
+      "path": "Sources/LendingCore/Domain/Errors.swift",
+      "parent": "swift:dir:LendingCore/Domain",
+      "language": "swift",
+      "doc": {
+        "raw": "The errors that the lending rules throw.",
+        "format": "markdown",
+        "summary": "The errors that the lending rules throw.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The errors that the lending rules throw."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Domain/Member.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Member.swift",
+      "path": "Sources/LendingCore/Domain/Member.swift",
+      "parent": "swift:dir:LendingCore/Domain",
+      "language": "swift",
+      "doc": {
+        "raw": "The people who borrow books, and the staff who run the library.",
+        "format": "markdown",
+        "summary": "The people who borrow books, and the staff who run the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The people who borrow books, and the staff who run the library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Rules/Library.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.swift",
+      "path": "Sources/LendingCore/Rules/Library.swift",
+      "parent": "swift:dir:LendingCore/Rules",
+      "language": "swift",
+      "doc": {
+        "raw": "The lending rules: who may borrow which book.",
+        "format": "markdown",
+        "summary": "The lending rules: who may borrow which book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The lending rules: who may borrow which book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Rules/Policy.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Policy.swift",
+      "path": "Sources/LendingCore/Rules/Policy.swift",
+      "parent": "swift:dir:LendingCore/Rules",
+      "language": "swift",
+      "doc": {
+        "raw": "The rules that a loan must pass, apart from the library that applies them.",
+        "format": "markdown",
+        "summary": "The rules that a loan must pass, apart from the library that applies them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The rules that a loan must pass, apart from the library that applies them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Storage/MemoryStore.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MemoryStore.swift",
+      "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+      "parent": "swift:dir:LendingCore/Storage",
+      "language": "swift",
+      "doc": {
+        "raw": "A store that keeps books in memory, for tests and small libraries.",
+        "format": "markdown",
+        "summary": "A store that keeps books in memory, for tests and small libraries.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that keeps books in memory, for tests and small libraries."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/LendingCore/Storage/Store.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Store.swift",
+      "path": "Sources/LendingCore/Storage/Store.swift",
+      "parent": "swift:dir:LendingCore/Storage",
+      "language": "swift",
+      "doc": {
+        "raw": "The storage contract: what the lending rules need from a store.",
+        "format": "markdown",
+        "summary": "The storage contract: what the lending rules need from a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The storage contract: what the lending rules need from a store."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/lendctl/LendCtl.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendCtl.swift",
+      "path": "Sources/lendctl/LendCtl.swift",
+      "parent": "swift:dir:lendctl",
+      "language": "swift",
+      "doc": {
+        "raw": "The lendctl command: the library from a shell.",
+        "format": "markdown",
+        "summary": "The lendctl command: the library from a shell.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The lendctl command: the library from a shell."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/lendctl/Report.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Report.swift",
+      "path": "Sources/lendctl/Report.swift",
+      "parent": "swift:dir:lendctl",
+      "language": "swift",
+      "doc": {
+        "raw": "The report commands: a group with two subcommands.",
+        "format": "markdown",
+        "summary": "The report commands: a group with two subcommands.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The report commands: a group with two subcommands."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/lendd/LendDaemon.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendDaemon.swift",
+      "path": "Sources/lendd/LendDaemon.swift",
+      "parent": "swift:dir:lendd",
+      "language": "swift",
+      "doc": {
+        "raw": "The lendd server: it builds the library and serves it over HTTP.",
+        "format": "markdown",
+        "summary": "The lendd server: it builds the library and serves it over HTTP.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The lendd server: it builds the library and serves it over HTTP."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/lendd/LoanController.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LoanController.swift",
+      "path": "Sources/lendd/LoanController.swift",
+      "parent": "swift:dir:lendd",
+      "language": "swift",
+      "doc": {
+        "raw": "The routes for loans, grouped in one controller.",
+        "format": "markdown",
+        "summary": "The routes for loans, grouped in one controller.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The routes for loans, grouped in one controller."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:file:Sources/lendd/Routes.swift",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Routes.swift",
+      "path": "Sources/lendd/Routes.swift",
+      "parent": "swift:dir:lendd",
+      "language": "swift",
+      "doc": {
+        "raw": "The routes of the lendd server, and the handlers that need no controller.",
+        "format": "markdown",
+        "summary": "The routes of the lendd server, and the handlers that need no controller.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The routes of the lendd server, and the handlers that need no controller."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:mod:LendingCore",
+      "kind": "module",
+      "languageKind": "library module",
+      "name": "LendingCore",
+      "path": "Sources/LendingCore",
+      "parent": "swift:pkg:lending",
+      "language": "swift",
+      "doc": {
+        "raw": "Lends books to members and keeps track of loans.\n\n## Overview\n\nA ``Library`` applies the lending rules to a ``Store``. The rules live in\n``Policy``; ``MemoryStore`` keeps books in memory.",
+        "format": "markdown",
+        "summary": "Lends books to members and keeps track of loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to members and keeps track of loans."
+          },
+          {
+            "type": "heading",
+            "level": 2,
+            "text": "Overview"
+          },
+          {
+            "type": "paragraph",
+            "text": "A [Library](sym:swift:LendingCore#Library) applies the lending rules to a [Store](sym:swift:LendingCore#Store). The rules live in [Policy](sym:swift:LendingCore#Policy); [MemoryStore](sym:swift:LendingCore#MemoryStore) keeps books in memory."
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift:mod:lendctl",
+      "kind": "module",
+      "languageKind": "executable module",
+      "name": "lendctl",
+      "path": "Sources/lendctl",
+      "parent": "swift:pkg:lending",
+      "language": "swift"
+    },
+    {
+      "id": "swift:mod:lendd",
+      "kind": "module",
+      "languageKind": "executable module",
+      "name": "lendd",
+      "path": "Sources/lendd",
+      "parent": "swift:pkg:lending",
+      "language": "swift"
+    },
+    {
+      "id": "swift:pkg:lending",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "lending",
+      "path": ".",
+      "language": "swift"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "swift:LendingCore#&&(_:_:)",
+      "kind": "function",
+      "languageKind": "operator",
+      "name": "&&(_:_:)",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 80,
+        "endLine": 82
+      },
+      "doc": {
+        "raw": "Joins two filters, so both must match.",
+        "format": "markdown",
+        "summary": "Joins two filters, so both must match.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Joins two filters, so both must match."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "lhs",
+            "type": "Filter",
+            "refs": [
+              "swift:LendingCore#Filter"
+            ]
+          },
+          {
+            "name": "rhs",
+            "type": "Filter",
+            "refs": [
+              "swift:LendingCore#Filter"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Filter",
+            "refs": [
+              "swift:LendingCore#Filter"
+            ]
+          }
+        ],
+        "text": "func && (lhs: Filter, rhs: Filter) -> Filter"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Array",
+      "kind": "namespace",
+      "languageKind": "extension",
+      "name": "Array",
+      "parent": "swift:file:Sources/LendingCore/Storage/MemoryStore.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 56,
+        "endLine": 61
+      }
+    },
+    {
+      "id": "swift:LendingCore#Array.available()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "available()",
+      "parent": "swift:LendingCore#Array",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 58,
+        "endLine": 60
+      },
+      "doc": {
+        "raw": "Returns the books that can go out.",
+        "format": "markdown",
+        "summary": "Returns the books that can go out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the books that can go out."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "[Book]",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "text": "func available() -> [Book]"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Book",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 25,
+        "endLine": 61
+      },
+      "doc": {
+        "raw": "Holds one book of the library.\n\nA book records its own state. Only ``Library`` changes it.",
+        "format": "markdown",
+        "summary": "Holds one book of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds one book of the library."
+          },
+          {
+            "type": "paragraph",
+            "text": "A book records its own state. Only [Library](sym:swift:LendingCore#Library) changes it."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Swift.CustomStringConvertible",
+        "Swift.Equatable"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.Shelf",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Shelf",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 57,
+        "endLine": 60
+      },
+      "doc": {
+        "raw": "Holds the place of a book on a shelf.",
+        "format": "markdown",
+        "summary": "Holds the place of a book on a shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the place of a book on a shelf."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Swift.Hashable"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.Shelf.row",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "row",
+      "parent": "swift:LendingCore#Book.Shelf",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 59,
+        "endLine": 59
+      },
+      "doc": {
+        "raw": "The row, counted from the floor.",
+        "format": "markdown",
+        "summary": "The row, counted from the floor.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The row, counted from the floor."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.description",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "description",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 44,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "Describes the book for a person.",
+        "format": "markdown",
+        "summary": "Describes the book for a person.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes the book for a person."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.id",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "id",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "The book's ID.",
+        "format": "markdown",
+        "summary": "The book's ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book's ID."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookID",
+        "refs": [
+          "swift:LendingCore#BookID"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.init(id:title:)",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init(id:title:)",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 38,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "Makes a book that sits on the shelf.\n\n- Parameters:\n  - id: The book's ID.\n  - title: The book's title.",
+        "format": "markdown",
+        "summary": "Makes a book that sits on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a book that sits on the shelf."
+          }
+        ],
+        "params": {
+          "id": "The book's ID.",
+          "title": "The book's title."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          },
+          {
+            "name": "title",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "init(id: BookID, title: String)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.lend()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "lend()",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 47,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "Marks the book as out.",
+        "format": "markdown",
+        "summary": "Marks the book as out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks the book as out."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "mutating func lend()"
+      },
+      "modifiers": [
+        "mutating",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.shelve()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "shelve()",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 52,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Marks the book as back on the shelf.",
+        "format": "markdown",
+        "summary": "Marks the book as back on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks the book as back on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "mutating func shelve()"
+      },
+      "modifiers": [
+        "internal",
+        "mutating"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.status",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "status",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Whether the book can go out.",
+        "format": "markdown",
+        "summary": "Whether the book can go out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Whether the book can go out."
+          }
+        ]
+      },
+      "type": {
+        "text": "Status",
+        "refs": [
+          "swift:LendingCore#Status"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Book.title",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "title",
+      "parent": "swift:LendingCore#Book",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 29,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "The book's title.",
+        "format": "markdown",
+        "summary": "The book's title.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book's title."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#BookID",
+      "kind": "type_alias",
+      "languageKind": "typealias",
+      "name": "BookID",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 4,
+        "endLine": 4
+      },
+      "doc": {
+        "raw": "Names one book.",
+        "format": "markdown",
+        "summary": "Names one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names one book."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Catalog",
+      "kind": "interface",
+      "languageKind": "protocol",
+      "name": "Catalog",
+      "parent": "swift:file:Sources/LendingCore/Storage/Store.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 22,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "Lists items of one kind.",
+        "format": "markdown",
+        "summary": "Lists items of one kind.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists items of one kind."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Catalog.Item",
+      "kind": "type_alias",
+      "languageKind": "associated type",
+      "name": "Item",
+      "parent": "swift:LendingCore#Catalog",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "The kind of item that the catalog lists.",
+        "format": "markdown",
+        "summary": "The kind of item that the catalog lists.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The kind of item that the catalog lists."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Catalog.items",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "items",
+      "parent": "swift:LendingCore#Catalog",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Every item, in a fixed order.",
+        "format": "markdown",
+        "summary": "Every item, in a fixed order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Every item, in a fixed order."
+          }
+        ]
+      },
+      "type": {
+        "text": "[Item]",
+        "refs": [
+          "swift:LendingCore#Catalog.Item"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Filter",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "Filter",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 72,
+        "endLine": 77
+      },
+      "doc": {
+        "raw": "A list of the cases that a search may filter on.",
+        "format": "markdown",
+        "summary": "A list of the cases that a search may filter on.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A list of the cases that a search may filter on."
+          }
+        ]
+      },
+      "modifiers": [
+        "indirect",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Filter.both(_:_:)",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "both(_:_:)",
+      "parent": "swift:LendingCore#Filter",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 76,
+        "endLine": 76
+      },
+      "doc": {
+        "raw": "Matches books that both filters match.",
+        "format": "markdown",
+        "summary": "Matches books that both filters match.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Matches books that both filters match."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Filter.status(_:)",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "status(_:)",
+      "parent": "swift:LendingCore#Filter",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 74,
+        "endLine": 74
+      },
+      "doc": {
+        "raw": "Matches books with this status.",
+        "format": "markdown",
+        "summary": "Matches books with this status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Matches books with this status."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger",
+      "kind": "class",
+      "languageKind": "actor",
+      "name": "Ledger",
+      "parent": "swift:file:Sources/LendingCore/Domain/Member.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 52,
+        "endLine": 71
+      },
+      "doc": {
+        "raw": "Keeps the loans of every member in one place, safe across tasks.",
+        "format": "markdown",
+        "summary": "Keeps the loans of every member in one place, safe across tasks.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps the loans of every member in one place, safe across tasks."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger.byMember",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "byMember",
+      "parent": "swift:LendingCore#Ledger",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 54,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "The loans, by member.",
+        "format": "markdown",
+        "summary": "The loans, by member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans, by member."
+          }
+        ]
+      },
+      "type": {
+        "text": "[String : [Loan]]",
+        "refs": [
+          "swift:LendingCore#Loan"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger.init()",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init()",
+      "parent": "swift:LendingCore#Ledger",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 57,
+        "endLine": 57
+      },
+      "doc": {
+        "raw": "Makes an empty ledger.",
+        "format": "markdown",
+        "summary": "Makes an empty ledger.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes an empty ledger."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "init()"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger.label()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "label()",
+      "parent": "swift:LendingCore#Ledger",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 70,
+        "endLine": 70
+      },
+      "doc": {
+        "raw": "Returns the ledger's name, which needs no isolation.",
+        "format": "markdown",
+        "summary": "Returns the ledger's name, which needs no isolation.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the ledger's name, which needs no isolation."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "nonisolated func label() -> String"
+      },
+      "modifiers": [
+        "nonisolated",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger.loans(of:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "loans(of:)",
+      "parent": "swift:LendingCore#Ledger",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 65,
+        "endLine": 67
+      },
+      "doc": {
+        "raw": "Returns the loans of one member.",
+        "format": "markdown",
+        "summary": "Returns the loans of one member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the loans of one member."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "of",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "[Loan]",
+            "refs": [
+              "swift:LendingCore#Loan"
+            ]
+          }
+        ],
+        "text": "func loans(of member: String) -> [Loan]"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Ledger.record(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "record(_:)",
+      "parent": "swift:LendingCore#Ledger",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 60,
+        "endLine": 62
+      },
+      "doc": {
+        "raw": "Records one loan.",
+        "format": "markdown",
+        "summary": "Records one loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records one loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "swift:LendingCore#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "func record(_ loan: Loan)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#LendingError",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "LendingError",
+      "parent": "swift:file:Sources/LendingCore/Domain/Errors.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Errors.swift",
+        "line": 4,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Says why a loan failed.",
+        "format": "markdown",
+        "summary": "Says why a loan failed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says why a loan failed."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Swift.CustomStringConvertible",
+        "Swift.Equatable",
+        "Swift.Error"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#LendingError.description",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "description",
+      "parent": "swift:LendingCore#LendingError",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Errors.swift",
+        "line": 15,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Describes the error for a person.",
+        "format": "markdown",
+        "summary": "Describes the error for a person.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Describes the error for a person."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#LendingError.notAvailable(_:)",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "notAvailable(_:)",
+      "parent": "swift:LendingCore#LendingError",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Errors.swift",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "The book is out already.",
+        "format": "markdown",
+        "summary": "The book is out already.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book is out already."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#LendingError.tooMany(member:)",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "tooMany(member:)",
+      "parent": "swift:LendingCore#LendingError",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Errors.swift",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "The member holds too many books.",
+        "format": "markdown",
+        "summary": "The member holds too many books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member holds too many books."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#LendingError.unknownBook(_:)",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "unknownBook(_:)",
+      "parent": "swift:LendingCore#LendingError",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Errors.swift",
+        "line": 6,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "No book has the ID.",
+        "format": "markdown",
+        "summary": "No book has the ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "No book has the ID."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "swift:file:Sources/LendingCore/Rules/Library.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 14,
+        "endLine": 71
+      },
+      "doc": {
+        "raw": "Applies the lending rules to one store.\n\nUse it like this:\n\n```swift\nlet library = Library(store: MemoryStore())\nlet loan = try library.borrow(\"b1\", for: Member(name: \"ann\"))\n```\n\n- Note: A library holds no state but its store and its ledger.\n- Important: Call ``borrow(_:for:)`` and ``giveBack(_:)`` from one task.",
+        "format": "markdown",
+        "summary": "Applies the lending rules to one store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to one store."
+          },
+          {
+            "type": "paragraph",
+            "text": "Use it like this:"
+          },
+          {
+            "type": "code",
+            "code": "let library = Library(store: MemoryStore())\nlet loan = try library.borrow(\"b1\", for: Member(name: \"ann\"))",
+            "language": "swift"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Note",
+            "text": "A library holds no state but its store and its ledger."
+          },
+          {
+            "name": "Important",
+            "text": "Call [borrow(_:for:)](sym:swift:LendingCore#Library.borrow(_:for:)) and [giveBack(_:)](sym:swift:LendingCore#Library.giveBack(_:)) from one task."
+          }
+        ]
+      },
+      "modifiers": [
+        "final",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.borrow(_:for:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "borrow(_:for:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 37,
+        "endLine": 46
+      },
+      "doc": {
+        "raw": "Lends a book to a member.\n\nThe member must have room for one more loan; see ``Policy``.\n\n- Parameters:\n  - id: The book to lend.\n  - member: Who borrows it.\n- Returns: The new loan.\n- Throws: ``LendingError`` when the book is out or the member holds too many.",
+        "format": "markdown",
+        "summary": "Lends a book to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book to a member."
+          },
+          {
+            "type": "paragraph",
+            "text": "The member must have room for one more loan; see [Policy](sym:swift:LendingCore#Policy)."
+          }
+        ],
+        "params": {
+          "id": "The book to lend.",
+          "member": "Who borrows it."
+        },
+        "returns": "The new loan.",
+        "throws": [
+          {
+            "text": "[LendingError](sym:swift:LendingCore#LendingError) when the book is out or the member holds too many."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          },
+          {
+            "name": "for",
+            "type": "Member",
+            "refs": [
+              "swift:LendingCore#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "swift:LendingCore#Loan"
+            ]
+          }
+        ],
+        "text": "@discardableResult func borrow(_ id: BookID, for member: Member) throws -> Loan"
+      },
+      "modifiers": [
+        "public",
+        "throws"
+      ],
+      "annotations": [
+        "@discardableResult"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.canBorrow(_:for:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "canBorrow(_:for:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 35,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Tells whether a member may borrow a book now.",
+        "format": "markdown",
+        "summary": "Tells whether a member may borrow a book now.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells whether a member may borrow a book now."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          },
+          {
+            "name": "for",
+            "type": "Member",
+            "refs": [
+              "swift:LendingCore#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Bool"
+          }
+        ],
+        "text": "func canBorrow(_ id: BookID, for member: Member) -> Bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.first(_:where:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "first(_:where:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 68,
+        "endLine": 70
+      },
+      "doc": {
+        "raw": "Returns the first item of a list that a test accepts.",
+        "format": "markdown",
+        "summary": "Returns the first item of a list that a test accepts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the first item of a list that a test accepts."
+          }
+        ]
+      },
+      "signature": {
+        "typeParams": "<T>",
+        "params": [
+          {
+            "name": "items",
+            "type": "[T]"
+          },
+          {
+            "name": "where",
+            "type": "(T) -> Bool"
+          }
+        ],
+        "results": [
+          {
+            "type": "T?"
+          }
+        ],
+        "text": "static func first<T>(_ items: [T], where test: (T) -> Bool) -> T?"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.giveBack(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "giveBack(_:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 49,
+        "endLine": 53
+      },
+      "doc": {
+        "raw": "Takes a book back.",
+        "format": "markdown",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "func giveBack(_ id: BookID) throws"
+      },
+      "modifiers": [
+        "public",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.init(store:)",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init(store:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 23,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Wraps a store.\n\n- Parameter store: The store to lend from.",
+        "format": "markdown",
+        "summary": "Wraps a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Wraps a store."
+          }
+        ],
+        "params": {
+          "store": "The store to lend from."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store",
+            "refs": [
+              "swift:LendingCore#Store"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "init(store: Store)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.ledger",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "ledger",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 18,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "The record of every loan.",
+        "format": "markdown",
+        "summary": "The record of every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The record of every loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "Ledger",
+        "refs": [
+          "swift:LendingCore#Ledger"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.lend(_:to:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "lend(_:to:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 63,
+        "endLine": 65
+      },
+      "doc": {
+        "raw": "Lends a book, the old way.",
+        "format": "markdown",
+        "summary": "Lends a book, the old way.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book, the old way."
+          }
+        ],
+        "deprecated": "Use borrow(_:for:)."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          },
+          {
+            "name": "to",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "swift:LendingCore#Loan"
+            ]
+          }
+        ],
+        "text": "func lend(_ id: BookID, to name: String) throws -> Loan"
+      },
+      "modifiers": [
+        "public",
+        "throws"
+      ],
+      "annotations": [
+        "@available(*, deprecated, message: \"Use borrow(_:for:).\")"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.record(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "record(_:)",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 56,
+        "endLine": 59
+      },
+      "doc": {
+        "raw": "Records a loan in the ledger, and returns how many the member holds.",
+        "format": "markdown",
+        "summary": "Records a loan in the ledger, and returns how many the member holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records a loan in the ledger, and returns how many the member holds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "swift:LendingCore#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "func record(_ loan: Loan) async -> Int"
+      },
+      "modifiers": [
+        "async",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Library.store",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "store",
+      "parent": "swift:LendingCore#Library",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Library.swift",
+        "line": 16,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "The store that holds the books.",
+        "format": "markdown",
+        "summary": "The store that holds the books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The store that holds the books."
+          }
+        ]
+      },
+      "type": {
+        "text": "Store",
+        "refs": [
+          "swift:LendingCore#Store"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#ListingStore",
+      "kind": "interface",
+      "languageKind": "protocol",
+      "name": "ListingStore",
+      "parent": "swift:file:Sources/LendingCore/Storage/Store.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "A store that lists its books too.",
+        "format": "markdown",
+        "summary": "A store that lists its books too.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that lists its books too."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Loan",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Loan",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 64,
+        "endLine": 69
+      },
+      "doc": {
+        "raw": "Holds one loan: who holds which book.",
+        "format": "markdown",
+        "summary": "Holds one loan: who holds which book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds one loan: who holds which book."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Swift.Sendable"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Loan.book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "book",
+      "parent": "swift:LendingCore#Loan",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 66,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "The book on loan.",
+        "format": "markdown",
+        "summary": "The book on loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book on loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookID",
+        "refs": [
+          "swift:LendingCore#BookID"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Loan.member",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "member",
+      "parent": "swift:LendingCore#Loan",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 68,
+        "endLine": 68
+      },
+      "doc": {
+        "raw": "The member who holds it.",
+        "format": "markdown",
+        "summary": "The member who holds it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member who holds it."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Member",
+      "parent": "swift:file:Sources/LendingCore/Domain/Member.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 4,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Holds one member of the library.",
+        "format": "markdown",
+        "summary": "Holds one member of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds one member of the library."
+          }
+        ]
+      },
+      "modifiers": [
+        "open"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.allowance()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "allowance()",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 28,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Says how many books the member may still borrow.",
+        "format": "markdown",
+        "summary": "Says how many books the member may still borrow.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says how many books the member may still borrow."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "func allowance() -> Int"
+      },
+      "modifiers": [
+        "open"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.card",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "card",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 12,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "The member's card number, made on first use.",
+        "format": "markdown",
+        "summary": "The member's card number, made on first use.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member's card number, made on first use."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "lazy",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.deinit",
+      "kind": "method",
+      "languageKind": "deinitializer",
+      "name": "deinit",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Ends the membership.",
+        "format": "markdown",
+        "summary": "Ends the membership.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Ends the membership."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.init()",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init()",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 20,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Makes a guest member.",
+        "format": "markdown",
+        "summary": "Makes a guest member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a guest member."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "convenience init()"
+      },
+      "modifiers": [
+        "convenience",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.init(name:)",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init(name:)",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 15,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Makes a member.",
+        "format": "markdown",
+        "summary": "Makes a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a member."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "name",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "required init(name: String)"
+      },
+      "modifiers": [
+        "public",
+        "required"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.loans",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "loans",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "The member's loans.",
+        "format": "markdown",
+        "summary": "The member's loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member's loans."
+          }
+        ]
+      },
+      "type": {
+        "text": "[Loan]",
+        "refs": [
+          "swift:LendingCore#Loan"
+        ]
+      },
+      "modifiers": [
+        "internal(set)",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.makeCard()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "makeCard()",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 33,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Makes a card number from the name.",
+        "format": "markdown",
+        "summary": "Makes a card number from the name.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a card number from the name."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "func makeCard() -> String"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.mentor",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "mentor",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "The member's mentor, if any.",
+        "format": "markdown",
+        "summary": "The member's mentor, if any.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member's mentor, if any."
+          }
+        ]
+      },
+      "type": {
+        "text": "Member?",
+        "refs": [
+          "swift:LendingCore#Member"
+        ]
+      },
+      "modifiers": [
+        "public",
+        "weak"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Member.name",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "name",
+      "parent": "swift:LendingCore#Member",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 6,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "The member's name.",
+        "format": "markdown",
+        "summary": "The member's name.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member's name."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "swift:file:Sources/LendingCore/Storage/MemoryStore.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 4,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Keeps books in a dictionary.",
+        "format": "markdown",
+        "summary": "Keeps books in a dictionary.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in a dictionary."
+          }
+        ]
+      },
+      "modifiers": [
+        "final",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.books",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "books",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 6,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "The books, by ID.",
+        "format": "markdown",
+        "summary": "The books, by ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books, by ID."
+          }
+        ]
+      },
+      "type": {
+        "text": "[BookID : Book]",
+        "refs": [
+          "swift:LendingCore#BookID",
+          "swift:LendingCore#Book"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:43",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "count(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 43,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "Counts the books with one status.",
+        "format": "markdown",
+        "summary": "Counts the books with one status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books with one status."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "status",
+            "type": "Status",
+            "refs": [
+              "swift:LendingCore#Status"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "func count(_ status: Status) -> Int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:48",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "count(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 48,
+        "endLine": 53
+      },
+      "doc": {
+        "raw": "Counts the books that a filter matches.",
+        "format": "markdown",
+        "summary": "Counts the books that a filter matches.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books that a filter matches."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "filter",
+            "type": "Filter",
+            "refs": [
+              "swift:LendingCore#Filter"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "func count(_ filter: Filter) -> Int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.find(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 20,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Finds one book, or throws ``LendingError/unknownBook(_:)``.",
+        "format": "markdown",
+        "summary": "Finds one book, or throws [unknownBook(_:)](sym:swift:LendingCore#LendingError.unknownBook(_:)).",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds one book, or throws [unknownBook(_:)](sym:swift:LendingCore#LendingError.unknownBook(_:))."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "text": "func find(_ id: BookID) throws -> Book"
+      },
+      "modifiers": [
+        "public",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 12,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Makes a store that holds some books.",
+        "format": "markdown",
+        "summary": "Makes a store that holds some books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a store that holds some books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "books",
+            "type": "[Book]",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "init(_ books: [Book] = [])"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.items",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "items",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 38,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "Every book, sorted by ID.",
+        "format": "markdown",
+        "summary": "Every book, sorted by ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Every book, sorted by ID."
+          }
+        ]
+      },
+      "type": {
+        "text": "[Book]",
+        "refs": [
+          "swift:LendingCore#Book"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.made",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "made",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "The number of stores made so far.",
+        "format": "markdown",
+        "summary": "The number of stores made so far.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number of stores made so far."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.save(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 28,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Saves one book.",
+        "format": "markdown",
+        "summary": "Saves one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "func save(_ book: Book)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#MemoryStore.subscript(_:)",
+      "kind": "method",
+      "languageKind": "subscript",
+      "name": "subscript(_:)",
+      "parent": "swift:LendingCore#MemoryStore",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/MemoryStore.swift",
+        "line": 33,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Returns the book with an ID, or nothing.",
+        "format": "markdown",
+        "summary": "Returns the book with an ID, or nothing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the book with an ID, or nothing."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "text": "subscript(id: BookID) -> Book? { get }"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Policy",
+      "parent": "swift:file:Sources/LendingCore/Rules/Policy.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 4,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Holds the checks that a loan must pass.",
+        "format": "markdown",
+        "summary": "Holds the checks that a loan must pass.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the checks that a loan must pass."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy.Reason",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "Reason",
+      "parent": "swift:LendingCore#Policy",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 6,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Says why a check failed, in a word.",
+        "format": "markdown",
+        "summary": "Says why a check failed, in a word.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says why a check failed, in a word."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy.Reason.full",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "full",
+      "parent": "swift:LendingCore#Policy.Reason",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "The member holds too many books.",
+        "format": "markdown",
+        "summary": "The member holds too many books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member holds too many books."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy.Reason.out",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "out",
+      "parent": "swift:LendingCore#Policy.Reason",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "The book is out.",
+        "format": "markdown",
+        "summary": "The book is out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book is out."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy.check(_:for:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "check(_:for:)",
+      "parent": "swift:LendingCore#Policy",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 16,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Checks that a member may borrow a book.\n\n- Throws: ``LendingError/notAvailable(_:)`` or ``LendingError/tooMany(member:)``.",
+        "format": "markdown",
+        "summary": "Checks that a member may borrow a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Checks that a member may borrow a book."
+          }
+        ],
+        "throws": [
+          {
+            "text": "[notAvailable(_:)](sym:swift:LendingCore#LendingError.notAvailable(_:)) or [tooMany(member:)](sym:swift:LendingCore#LendingError.tooMany(member:))."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          },
+          {
+            "name": "for",
+            "type": "Member",
+            "refs": [
+              "swift:LendingCore#Member"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "static func check(_ book: Book, for member: Member) throws"
+      },
+      "modifiers": [
+        "public",
+        "static",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Policy.reason(_:_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "reason(_:_:)",
+      "parent": "swift:LendingCore#Policy",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 26,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Returns why a loan fails, or nothing.",
+        "format": "markdown",
+        "summary": "Returns why a loan fails, or nothing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns why a loan fails, or nothing."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          },
+          {
+            "name": "member",
+            "type": "Member",
+            "refs": [
+              "swift:LendingCore#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Policy.Reason?",
+            "refs": [
+              "swift:LendingCore#Policy",
+              "swift:LendingCore#Policy.Reason"
+            ]
+          }
+        ],
+        "text": "static func reason(_ book: Book, _ member: Member) -> Reason?"
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Staff",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Staff",
+      "parent": "swift:file:Sources/LendingCore/Domain/Member.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 39,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "Holds one member of the staff, who may borrow more.",
+        "format": "markdown",
+        "summary": "Holds one member of the staff, who may borrow more.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds one member of the staff, who may borrow more."
+          }
+        ]
+      },
+      "modifiers": [
+        "final",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Staff.allowance()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "allowance()",
+      "parent": "swift:LendingCore#Staff",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 41,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "Says how many books the staff member may still borrow.",
+        "format": "markdown",
+        "summary": "Says how many books the staff member may still borrow.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says how many books the staff member may still borrow."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "override func allowance() -> Int"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Staff.init(name:)",
+      "kind": "constructor",
+      "languageKind": "initializer",
+      "name": "init(name:)",
+      "parent": "swift:LendingCore#Staff",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Member.swift",
+        "line": 46,
+        "endLine": 48
+      },
+      "doc": {
+        "raw": "Makes a staff member.",
+        "format": "markdown",
+        "summary": "Makes a staff member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a staff member."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "name",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "required init(name: String)"
+      },
+      "modifiers": [
+        "public",
+        "required"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Status",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "Status",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 13,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Tells whether a book can go out.",
+        "format": "markdown",
+        "summary": "Tells whether a book can go out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells whether a book can go out."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "satisfies": [
+        "Swift.Sendable"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Status.available",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "available",
+      "parent": "swift:LendingCore#Status",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "The book sits on the shelf.",
+        "format": "markdown",
+        "summary": "The book sits on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book sits on the shelf."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Status.lost",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "lost",
+      "parent": "swift:LendingCore#Status",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "The book went missing.",
+        "format": "markdown",
+        "summary": "The book went missing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book went missing."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Status.onLoan",
+      "kind": "constant",
+      "languageKind": "case",
+      "name": "onLoan",
+      "parent": "swift:LendingCore#Status",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "A member holds the book.",
+        "format": "markdown",
+        "summary": "A member holds the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A member holds the book."
+          }
+        ]
+      },
+      "value": "\"on loan\"",
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Store",
+      "kind": "interface",
+      "languageKind": "protocol",
+      "name": "Store",
+      "parent": "swift:file:Sources/LendingCore/Storage/Store.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 6,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Finds and saves books.\n\nThe rules call a store only through this protocol, so any store works.",
+        "format": "markdown",
+        "summary": "Finds and saves books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds and saves books."
+          },
+          {
+            "type": "paragraph",
+            "text": "The rules call a store only through this protocol, so any store works."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Store.find(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find(_:)",
+      "parent": "swift:LendingCore#Store",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 12,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Finds one book.\n\n- Parameter id: The book's ID.\n- Returns: The book.\n- Throws: ``LendingError/unknownBook(_:)`` when no book has the ID.",
+        "format": "markdown",
+        "summary": "Finds one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds one book."
+          }
+        ],
+        "params": {
+          "id": "The book's ID."
+        },
+        "returns": "The book.",
+        "throws": [
+          {
+            "text": "[unknownBook(_:)](sym:swift:LendingCore#LendingError.unknownBook(_:)) when no book has the ID."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "text": "func find(_ id: BookID) throws -> Book"
+      },
+      "modifiers": [
+        "public",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Store.save(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save(_:)",
+      "parent": "swift:LendingCore#Store",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Saves one book, in place of the book with its ID.",
+        "format": "markdown",
+        "summary": "Saves one book, in place of the book with its ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves one book, in place of the book with its ID."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "func save(_ book: Book)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#Store.subscript(_:)",
+      "kind": "method",
+      "languageKind": "subscript",
+      "name": "subscript(_:)",
+      "parent": "swift:LendingCore#Store",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Storage/Store.swift",
+        "line": 18,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "Returns the book with an ID, or nothing.",
+        "format": "markdown",
+        "summary": "Returns the book with an ID, or nothing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the book with an ID, or nothing."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookID",
+            "refs": [
+              "swift:LendingCore#BookID"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "swift:LendingCore#Book"
+            ]
+          }
+        ],
+        "text": "subscript(id: BookID) -> Book? { get }"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#loansMade",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "loansMade",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "Counts the loans made since the process started.",
+        "format": "markdown",
+        "summary": "Counts the loans made since the process started.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the loans made since the process started."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "modifiers": [
+        "internal",
+        "nonisolated(unsafe)"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#maxLoans",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "maxLoans",
+      "parent": "swift:file:Sources/LendingCore/Domain/Book.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Domain/Book.swift",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The most loans that one member may hold at once.",
+        "format": "markdown",
+        "summary": "The most loans that one member may hold at once.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The most loans that one member may hold at once."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "value": "3",
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "swift:LendingCore#shelfMark(_:)",
+      "kind": "macro",
+      "languageKind": "macro",
+      "name": "shelfMark(_:)",
+      "parent": "swift:file:Sources/LendingCore/Rules/Policy.swift",
+      "language": "swift",
+      "exported": true,
+      "location": {
+        "path": "Sources/LendingCore/Rules/Policy.swift",
+        "line": 43,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "Writes a shelf mark, such as `R3`, at compile time.",
+        "format": "markdown",
+        "summary": "Writes a shelf mark, such as `R3`, at compile time.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a shelf mark, such as `R3`, at compile time."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "row",
+            "type": "Int"
+          }
+        ],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "@freestanding(expression) macro shelfMark(_ row: Int) -> String"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "@freestanding(expression)"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Borrow",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Borrow",
+      "parent": "swift:file:Sources/lendctl/LendCtl.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 22,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Lends one book.",
+        "format": "markdown",
+        "summary": "Lends one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends one book."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "satisfies": [
+        "ArgumentParser.ParsableCommand"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Borrow.book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "book",
+      "parent": "swift:lendctl#Borrow",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "The book to lend.",
+        "format": "markdown",
+        "summary": "The book to lend.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book to lend."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "annotations": [
+        "@Argument"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Borrow.member",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "member",
+      "parent": "swift:lendctl#Borrow",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Who borrows it.",
+        "format": "markdown",
+        "summary": "Who borrows it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Who borrows it."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "annotations": [
+        "@Option"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Borrow.run()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "run()",
+      "parent": "swift:lendctl#Borrow",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 29,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "Lends the book and prints the loan.",
+        "format": "markdown",
+        "summary": "Lends the book and prints the loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends the book and prints the loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "mutating func run() throws"
+      },
+      "modifiers": [
+        "internal",
+        "mutating",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendctl#LendCtl",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "LendCtl",
+      "parent": "swift:file:Sources/lendctl/LendCtl.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 8,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Runs the library from a shell.",
+        "format": "markdown",
+        "summary": "Runs the library from a shell.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Runs the library from a shell."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "annotations": [
+        "@main"
+      ],
+      "satisfies": [
+        "ArgumentParser.ParsableCommand"
+      ]
+    },
+    {
+      "id": "swift:lendctl#LendCtl.configuration",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "configuration",
+      "parent": "swift:lendctl#LendCtl",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 10,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Names the command and its subcommands.",
+        "format": "markdown",
+        "summary": "Names the command and its subcommands.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the command and its subcommands."
+          }
+        ]
+      },
+      "type": {
+        "text": "CommandConfiguration"
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Overdue",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Overdue",
+      "parent": "swift:file:Sources/lendctl/Report.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 15,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Prints the books that are out.",
+        "format": "markdown",
+        "summary": "Prints the books that are out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the books that are out."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "satisfies": [
+        "ArgumentParser.ParsableCommand"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Overdue.run()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "run()",
+      "parent": "swift:lendctl#Overdue",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 17,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Prints one line per book on loan.",
+        "format": "markdown",
+        "summary": "Prints one line per book on loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints one line per book on loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "mutating func run() throws"
+      },
+      "modifiers": [
+        "internal",
+        "mutating",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Report",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Report",
+      "parent": "swift:file:Sources/lendctl/Report.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 7,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Groups the reports.",
+        "format": "markdown",
+        "summary": "Groups the reports.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Groups the reports."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "satisfies": [
+        "ArgumentParser.ParsableCommand"
+      ]
+    },
+    {
+      "id": "swift:lendctl#Report.configuration",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "configuration",
+      "parent": "swift:lendctl#Report",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 9,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Names the group's subcommands.",
+        "format": "markdown",
+        "summary": "Names the group's subcommands.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the group's subcommands."
+          }
+        ]
+      },
+      "type": {
+        "text": "CommandConfiguration"
+      },
+      "modifiers": [
+        "internal",
+        "static"
+      ]
+    },
+    {
+      "id": "swift:lendctl#ShelfCount",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "ShelfCount",
+      "parent": "swift:file:Sources/lendctl/Report.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 26,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Prints how many books sit on the shelf.",
+        "format": "markdown",
+        "summary": "Prints how many books sit on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints how many books sit on the shelf."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "satisfies": [
+        "ArgumentParser.ParsableCommand"
+      ]
+    },
+    {
+      "id": "swift:lendctl#ShelfCount.run()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "run()",
+      "parent": "swift:lendctl#ShelfCount",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 28,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Prints the count.",
+        "format": "markdown",
+        "summary": "Prints the count.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the count."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "mutating func run() throws"
+      },
+      "modifiers": [
+        "internal",
+        "mutating",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendctl#openLibrary()",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "openLibrary()",
+      "parent": "swift:file:Sources/lendctl/LendCtl.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 17,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Opens the library that every command uses.",
+        "format": "markdown",
+        "summary": "Opens the library that every command uses.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens the library that every command uses."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Library",
+            "refs": [
+              "swift:LendingCore#Library"
+            ]
+          }
+        ],
+        "text": "func openLibrary() -> Library"
+      },
+      "modifiers": [
+        "internal"
+      ]
+    },
+    {
+      "id": "swift:lendd#LendDaemon",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "LendDaemon",
+      "parent": "swift:file:Sources/lendd/LendDaemon.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LendDaemon.swift",
+        "line": 8,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "Starts the server.",
+        "format": "markdown",
+        "summary": "Starts the server.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Starts the server."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "annotations": [
+        "@main"
+      ]
+    },
+    {
+      "id": "swift:lendd#LendDaemon.main()",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "main()",
+      "parent": "swift:lendd#LendDaemon",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LendDaemon.swift",
+        "line": 10,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Builds the application, registers the routes and serves.",
+        "format": "markdown",
+        "summary": "Builds the application, registers the routes and serves.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Builds the application, registers the routes and serves."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "static func main() throws"
+      },
+      "modifiers": [
+        "internal",
+        "static",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#LoanController",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "LoanController",
+      "parent": "swift:file:Sources/lendd/LoanController.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 7,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Serves the loans of one library.",
+        "format": "markdown",
+        "summary": "Serves the loans of one library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the loans of one library."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ],
+      "satisfies": [
+        "Vapor.RouteCollection"
+      ]
+    },
+    {
+      "id": "swift:lendd#LoanController.boot(routes:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "boot(routes:)",
+      "parent": "swift:lendd#LoanController",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 12,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "Registers the loan routes under `loans`.",
+        "format": "markdown",
+        "summary": "Registers the loan routes under `loans`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Registers the loan routes under `loans`."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "routes",
+            "type": "RoutesBuilder"
+          }
+        ],
+        "results": [],
+        "text": "func boot(routes: RoutesBuilder) throws"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#LoanController.create(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "create(_:)",
+      "parent": "swift:lendd#LoanController",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 19,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Lends a book.",
+        "format": "markdown",
+        "summary": "Lends a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "req",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "func create(_ req: Request) throws -> Response"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#LoanController.library",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "library",
+      "parent": "swift:lendd#LoanController",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "The library to lend from.",
+        "format": "markdown",
+        "summary": "The library to lend from.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library to lend from."
+          }
+        ]
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "swift:LendingCore#Library"
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ]
+    },
+    {
+      "id": "swift:lendd#LoanController.remove(_:)",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "remove(_:)",
+      "parent": "swift:lendd#LoanController",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 25,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "Takes a book back.",
+        "format": "markdown",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "req",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "func remove(_ req: Request) throws -> Response"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#mountAdmin(_:)",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "mountAdmin(_:)",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 42,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "Registers the statistics route. A proxy in front of the server mounts\nit under /v2, which no code here shows; the plugin's prefixes option\nadds it.",
+        "format": "markdown",
+        "summary": "Registers the statistics route.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Registers the statistics route. A proxy in front of the server mounts it under /v2, which no code here shows; the plugin's prefixes option adds it."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "routes",
+            "type": "RoutesBuilder"
+          }
+        ],
+        "results": [],
+        "text": "func mountAdmin(_ routes: RoutesBuilder)"
+      },
+      "modifiers": [
+        "internal"
+      ]
+    },
+    {
+      "id": "swift:lendd#reset(_:)",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "reset(_:)",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 34,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "Empties the store.",
+        "format": "markdown",
+        "summary": "Empties the store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Empties the store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "req",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "func reset(_ req: Request) throws -> Response"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#routes(_:library:)",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "routes(_:library:)",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 14,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Registers every route of the server.\n\n- Parameters:\n  - app: The application to register on.\n  - library: The library that the handlers use.",
+        "format": "markdown",
+        "summary": "Registers every route of the server.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Registers every route of the server."
+          }
+        ],
+        "params": {
+          "app": "The application to register on.",
+          "library": "The library that the handlers use."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "app",
+            "type": "Application"
+          },
+          {
+            "name": "library",
+            "type": "Library",
+            "refs": [
+              "swift:LendingCore#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "func routes(_ app: Application, library: Library) throws"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#shared",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "shared",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 7,
+        "endLine": 7
+      },
+      "doc": {
+        "raw": "The library that the handlers read.",
+        "format": "markdown",
+        "summary": "The library that the handlers read.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library that the handlers read."
+          }
+        ]
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "swift:LendingCore#Library"
+        ]
+      },
+      "modifiers": [
+        "internal",
+        "nonisolated(unsafe)"
+      ]
+    },
+    {
+      "id": "swift:lendd#showBook(_:)",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "showBook(_:)",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 28,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Shows one book.",
+        "format": "markdown",
+        "summary": "Shows one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "req",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "func showBook(_ req: Request) throws -> Response"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    },
+    {
+      "id": "swift:lendd#stats(_:)",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "stats(_:)",
+      "parent": "swift:file:Sources/lendd/Routes.swift",
+      "language": "swift",
+      "exported": false,
+      "location": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 47,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "Tells how many stores the server made.",
+        "format": "markdown",
+        "summary": "Tells how many stores the server made.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells how many stores the server made."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "req",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "func stats(_ req: Request) throws -> Response"
+      },
+      "modifiers": [
+        "internal",
+        "throws"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "swift:LendingCore#&&(_:_:)",
+      "to": "swift:LendingCore#Filter",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 80
+    },
+    {
+      "from": "swift:LendingCore#&&(_:_:)",
+      "to": "swift:LendingCore#Filter",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 80
+    },
+    {
+      "from": "swift:LendingCore#Array.available()",
+      "to": "swift:LendingCore#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 58
+    },
+    {
+      "from": "swift:LendingCore#Book.id",
+      "to": "swift:LendingCore#BookID",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "swift:LendingCore#Book.init(id:title:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "swift:LendingCore#Book.status",
+      "to": "swift:LendingCore#Status",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "swift:LendingCore#Catalog.items",
+      "to": "swift:LendingCore#Catalog.Item",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "swift:LendingCore#Ledger.byMember",
+      "to": "swift:LendingCore#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 54
+    },
+    {
+      "from": "swift:LendingCore#Ledger.loans(of:)",
+      "to": "swift:LendingCore#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 65
+    },
+    {
+      "from": "swift:LendingCore#Ledger.record(_:)",
+      "to": "swift:LendingCore#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 60
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Store.find(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Policy.check(_:for:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 39
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Book.lend()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 40
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Store.save(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "swift:LendingCore#Library.borrow(_:for:)",
+      "to": "swift:LendingCore#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "swift:LendingCore#Library.canBorrow(_:for:)",
+      "to": "swift:LendingCore#Store.subscript(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "swift:LendingCore#Library.canBorrow(_:for:)",
+      "to": "swift:LendingCore#Policy.reason(_:_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "swift:LendingCore#Library.canBorrow(_:for:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "swift:LendingCore#Library.canBorrow(_:for:)",
+      "to": "swift:LendingCore#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "swift:LendingCore#Library.giveBack(_:)",
+      "to": "swift:LendingCore#Store.find(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 50
+    },
+    {
+      "from": "swift:LendingCore#Library.giveBack(_:)",
+      "to": "swift:LendingCore#Book.shelve()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 51
+    },
+    {
+      "from": "swift:LendingCore#Library.giveBack(_:)",
+      "to": "swift:LendingCore#Store.save(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 52
+    },
+    {
+      "from": "swift:LendingCore#Library.giveBack(_:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 49
+    },
+    {
+      "from": "swift:LendingCore#Library.init(store:)",
+      "to": "swift:LendingCore#Store",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "swift:LendingCore#Library.ledger",
+      "to": "swift:LendingCore#Ledger.init()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:LendingCore#Library.ledger",
+      "to": "swift:LendingCore#Ledger",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:LendingCore#Library.lend(_:to:)",
+      "to": "swift:LendingCore#Library.borrow(_:for:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "swift:LendingCore#Library.lend(_:to:)",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "swift:LendingCore#Library.lend(_:to:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 63
+    },
+    {
+      "from": "swift:LendingCore#Library.lend(_:to:)",
+      "to": "swift:LendingCore#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 63
+    },
+    {
+      "from": "swift:LendingCore#Library.record(_:)",
+      "to": "swift:LendingCore#Ledger.record(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 57
+    },
+    {
+      "from": "swift:LendingCore#Library.record(_:)",
+      "to": "swift:LendingCore#Ledger.loans(of:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 58
+    },
+    {
+      "from": "swift:LendingCore#Library.record(_:)",
+      "to": "swift:LendingCore#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 56
+    },
+    {
+      "from": "swift:LendingCore#Library.store",
+      "to": "swift:LendingCore#Store",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "swift:LendingCore#ListingStore",
+      "to": "swift:LendingCore#Catalog",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "swift:LendingCore#ListingStore",
+      "to": "swift:LendingCore#Store",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "swift:LendingCore#Loan.book",
+      "to": "swift:LendingCore#BookID",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 66
+    },
+    {
+      "from": "swift:LendingCore#Member.card",
+      "to": "swift:LendingCore#Member.makeCard()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:LendingCore#Member.init()",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "swift:LendingCore#Member.loans",
+      "to": "swift:LendingCore#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 8
+    },
+    {
+      "from": "swift:LendingCore#Member.mentor",
+      "to": "swift:LendingCore#Member",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore",
+      "to": "swift:LendingCore#ListingStore",
+      "kind": "implements",
+      "confidence": "exact",
+      "line": 4
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.books",
+      "to": "swift:LendingCore#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 6
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.books",
+      "to": "swift:LendingCore#BookID",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 6
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:43",
+      "to": "swift:LendingCore#Status",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 43
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:48",
+      "to": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:43",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 50
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:48",
+      "to": "swift:LendingCore#Filter",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 48
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.find(_:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.find(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.init(_:)",
+      "to": "swift:LendingCore#MemoryStore.save(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.init(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.items",
+      "to": "swift:LendingCore#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.save(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.subscript(_:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "swift:LendingCore#MemoryStore.subscript(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "swift:LendingCore#Policy.check(_:for:)",
+      "to": "swift:LendingCore#Policy.reason(_:_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "swift:LendingCore#Policy.check(_:for:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "swift:LendingCore#Policy.check(_:for:)",
+      "to": "swift:LendingCore#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "swift:LendingCore#Policy.reason(_:_:)",
+      "to": "swift:LendingCore#Member.allowance()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "swift:LendingCore#Policy.reason(_:_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "swift:LendingCore#Policy.reason(_:_:)",
+      "to": "swift:LendingCore#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "swift:LendingCore#Policy.reason(_:_:)",
+      "to": "swift:LendingCore#Policy",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "swift:LendingCore#Policy.reason(_:_:)",
+      "to": "swift:LendingCore#Policy.Reason",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "swift:LendingCore#Staff",
+      "to": "swift:LendingCore#Member",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 39
+    },
+    {
+      "from": "swift:LendingCore#Staff.allowance()",
+      "to": "swift:LendingCore#Member.allowance()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 42
+    },
+    {
+      "from": "swift:LendingCore#Staff.allowance()",
+      "to": "swift:LendingCore#Member.allowance()",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "swift:LendingCore#Staff.init(name:)",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 47
+    },
+    {
+      "from": "swift:LendingCore#Staff.init(name:)",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "swift:LendingCore#Store.find(_:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:LendingCore#Store.find(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:LendingCore#Store.save(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "swift:LendingCore#Store.subscript(_:)",
+      "to": "swift:LendingCore#BookID",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:LendingCore#Store.subscript(_:)",
+      "to": "swift:LendingCore#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:dir:LendingCore/Rules",
+      "to": "swift:dir:LendingCore/Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 16,
+      "count": 37
+    },
+    {
+      "from": "swift:dir:LendingCore/Rules",
+      "to": "swift:dir:LendingCore/Storage",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 16,
+      "count": 7
+    },
+    {
+      "from": "swift:dir:LendingCore/Storage",
+      "to": "swift:dir:LendingCore/Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 6,
+      "count": 29
+    },
+    {
+      "from": "swift:dir:lendctl",
+      "to": "swift:dir:LendingCore/Rules",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 17,
+      "count": 4
+    },
+    {
+      "from": "swift:dir:lendctl",
+      "to": "swift:dir:LendingCore/Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 18,
+      "count": 8
+    },
+    {
+      "from": "swift:dir:lendctl",
+      "to": "swift:dir:LendingCore/Storage",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 18,
+      "count": 8
+    },
+    {
+      "from": "swift:dir:lendd",
+      "to": "swift:dir:LendingCore/Rules",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 7,
+      "count": 11
+    },
+    {
+      "from": "swift:dir:lendd",
+      "to": "swift:dir:LendingCore/Storage",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 7,
+      "count": 9
+    },
+    {
+      "from": "swift:dir:lendd",
+      "to": "swift:dir:LendingCore/Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "line": 12,
+      "count": 6
+    },
+    {
+      "from": "swift:lendctl#Borrow.run()",
+      "to": "swift:LendingCore#Library.borrow(_:for:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "swift:lendctl#Borrow.run()",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "swift:lendctl#Borrow.run()",
+      "to": "swift:lendctl#openLibrary()",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "swift:lendctl#Overdue.run()",
+      "to": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:lendctl#ShelfCount.run()",
+      "to": "swift:LendingCore#MemoryStore.count(_:)@Sources/LendingCore/Storage/MemoryStore.swift:43",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "swift:lendctl#ShelfCount.run()",
+      "to": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "swift:lendctl#openLibrary()",
+      "to": "swift:LendingCore#Book.init(id:title:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:lendctl#openLibrary()",
+      "to": "swift:LendingCore#Library.init(store:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:lendctl#openLibrary()",
+      "to": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "swift:lendctl#openLibrary()",
+      "to": "swift:LendingCore#Library",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "swift:lendd#LendDaemon.main()",
+      "to": "swift:LendingCore#Book.init(id:title:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:lendd#LendDaemon.main()",
+      "to": "swift:LendingCore#Library.init(store:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:lendd#LendDaemon.main()",
+      "to": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "swift:lendd#LendDaemon.main()",
+      "to": "swift:lendd#routes(_:library:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "swift:lendd#LoanController.boot(routes:)",
+      "to": "swift:lendd#LoanController.create(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "swift:lendd#LoanController.boot(routes:)",
+      "to": "swift:lendd#LoanController.remove(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "swift:lendd#LoanController.create(_:)",
+      "to": "swift:LendingCore#Library.borrow(_:for:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "swift:lendd#LoanController.create(_:)",
+      "to": "swift:LendingCore#Member.init(name:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "swift:lendd#LoanController.library",
+      "to": "swift:LendingCore#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 9
+    },
+    {
+      "from": "swift:lendd#LoanController.remove(_:)",
+      "to": "swift:LendingCore#Library.giveBack(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "swift:lendd#mountAdmin(_:)",
+      "to": "swift:lendd#stats(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 43
+    },
+    {
+      "from": "swift:lendd#reset(_:)",
+      "to": "swift:LendingCore#Library.init(store:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "swift:lendd#reset(_:)",
+      "to": "swift:LendingCore#MemoryStore.init(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "swift:lendd#routes(_:library:)",
+      "to": "swift:lendd#showBook(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "swift:lendd#routes(_:library:)",
+      "to": "swift:lendd#reset(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "swift:lendd#routes(_:library:)",
+      "to": "swift:LendingCore#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "swift:lendd#shared",
+      "to": "swift:LendingCore#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 7
+    },
+    {
+      "from": "swift:lendd#showBook(_:)",
+      "to": "swift:LendingCore#Store.find(_:)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:lendctl borrow",
+      "kind": "cli",
+      "name": "lendctl borrow",
+      "handler": "swift:lendctl#Borrow.run()",
+      "registeredAt": {
+        "path": "Sources/lendctl/LendCtl.swift",
+        "line": 13
+      },
+      "plugin": "argument-parser"
+    },
+    {
+      "id": "cli:lendctl report overdue",
+      "kind": "cli",
+      "name": "lendctl report overdue",
+      "handler": "swift:lendctl#Overdue.run()",
+      "registeredAt": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 11
+      },
+      "plugin": "argument-parser"
+    },
+    {
+      "id": "cli:lendctl report shelf-count",
+      "kind": "cli",
+      "name": "lendctl report shelf-count",
+      "handler": "swift:lendctl#ShelfCount.run()",
+      "registeredAt": {
+        "path": "Sources/lendctl/Report.swift",
+        "line": 11
+      },
+      "plugin": "argument-parser"
+    },
+    {
+      "id": "cli:lendd",
+      "kind": "cli",
+      "name": "lendd",
+      "handler": "swift:lendd#LendDaemon.main()",
+      "registeredAt": {
+        "path": "Sources/lendd/LendDaemon.swift",
+        "line": 8
+      },
+      "plugin": "swift-main"
+    },
+    {
+      "id": "http:DELETE /api/loans/:id",
+      "kind": "http",
+      "name": "DELETE /api/loans/:id",
+      "method": "DELETE",
+      "path": "/api/loans/:id",
+      "handler": "swift:lendd#LoanController.remove(_:)",
+      "registrar": "swift:lendd#LoanController.boot(routes:)",
+      "registeredAt": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 15
+      },
+      "plugin": "vapor"
+    },
+    {
+      "id": "http:GET /api/books/:id",
+      "kind": "http",
+      "name": "GET /api/books/:id",
+      "method": "GET",
+      "path": "/api/books/:id",
+      "handler": "swift:lendd#showBook(_:)",
+      "registrar": "swift:lendd#routes(_:library:)",
+      "registeredAt": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 20
+      },
+      "plugin": "vapor"
+    },
+    {
+      "id": "http:GET /health",
+      "kind": "http",
+      "name": "GET /health",
+      "method": "GET",
+      "path": "/health",
+      "handler": "swift:lendd#routes(_:library:)",
+      "inline": true,
+      "registrar": "swift:lendd#routes(_:library:)",
+      "registeredAt": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 16
+      },
+      "plugin": "vapor"
+    },
+    {
+      "id": "http:GET /v2/admin/stats",
+      "kind": "http",
+      "name": "GET /v2/admin/stats",
+      "method": "GET",
+      "path": "/v2/admin/stats",
+      "handler": "swift:lendd#stats(_:)",
+      "registrar": "swift:lendd#mountAdmin(_:)",
+      "registeredAt": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 43
+      },
+      "plugin": "vapor"
+    },
+    {
+      "id": "http:POST /admin/reset",
+      "kind": "http",
+      "name": "POST /admin/reset",
+      "method": "POST",
+      "path": "/admin/reset",
+      "handler": "swift:lendd#reset(_:)",
+      "registrar": "swift:lendd#routes(_:library:)",
+      "registeredAt": {
+        "path": "Sources/lendd/Routes.swift",
+        "line": 22
+      },
+      "plugin": "vapor"
+    },
+    {
+      "id": "http:POST /api/loans",
+      "kind": "http",
+      "name": "POST /api/loans",
+      "method": "POST",
+      "path": "/api/loans",
+      "handler": "swift:lendd#LoanController.create(_:)",
+      "registrar": "swift:lendd#LoanController.boot(routes:)",
+      "registeredAt": {
+        "path": "Sources/lendd/LoanController.swift",
+        "line": 14
+      },
+      "plugin": "vapor"
+    }
+  ],
+  "tests": {
+    "swift:LendingCore#Book": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#Book.init(id:title:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#Book.lend()": [
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Book.title": [
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#Library": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Library.borrow(_:for:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Library.init(store:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Member": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Member.init(name:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#MemoryStore": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#MemoryStore.find(_:)": [
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#MemoryStore.init(_:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testBorrow",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 9
+        }
+      },
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#MemoryStore.save(_:)": [
+      {
+        "name": "LendingCoreTests/storeFindsSavedBook()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 18
+        }
+      }
+    ],
+    "swift:LendingCore#Policy": [
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Policy.Reason.out": [
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Policy.reason(_:_:)": [
+      {
+        "name": "LendingCoreTests.PolicyTests/bookOnLoanFails()",
+        "location": {
+          "path": "Tests/LendingCoreTests/PolicyTests.swift",
+          "line": 9
+        }
+      }
+    ],
+    "swift:LendingCore#Staff": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testStaffAllowance",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 16
+        }
+      }
+    ],
+    "swift:LendingCore#Staff.allowance()": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testStaffAllowance",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 16
+        }
+      }
+    ],
+    "swift:LendingCore#Staff.init(name:)": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testStaffAllowance",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 16
+        }
+      }
+    ],
+    "swift:LendingCore#maxLoans": [
+      {
+        "name": "LendingCoreTests.LibraryTests/testStaffAllowance",
+        "location": {
+          "path": "Tests/LendingCoreTests/LibraryTests.swift",
+          "line": 16
+        }
+      }
+    ]
+  }
+}

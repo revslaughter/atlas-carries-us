@@ -1,0 +1,8 @@
+# The Swift adapter's pinned versions; scripts/check-pins.sh reads this file.
+# The Swift toolchain: the toolchain image and .swift-version agree.
+Swift adapters/swift/Dockerfile ^ARG[[:space:]]SWIFT_IMAGE=.*swift:([0-9.]+)-bookworm@.*$ adapters/swift/.swift-version ^([0-9.]+)$
+# Rust and Node, which build acu and compare the count snapshots: the same images as the main Dockerfile.
+Rust-image adapters/swift/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
+Node-image adapters/swift/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# Pinned in one file only, so no group above: the corpus project, by its
+# submodule commit. The adapter depends on no Swift package.

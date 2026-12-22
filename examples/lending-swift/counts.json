@@ -1,0 +1,37 @@
+{
+  "containers": {
+    "directory": 5,
+    "file": 12,
+    "module": 3,
+    "package": 1
+  },
+  "symbols": {
+    "class": 5,
+    "constant": 11,
+    "constructor": 7,
+    "enum": 4,
+    "function": 7,
+    "interface": 3,
+    "macro": 1,
+    "method": 33,
+    "namespace": 1,
+    "property": 24,
+    "struct": 11,
+    "type_alias": 2,
+    "variable": 2
+  },
+  "edges": {
+    "calls": 46,
+    "extends": 3,
+    "field_type": 14,
+    "implements": 1,
+    "imports": 9,
+    "overrides": 2,
+    "param_type": 25,
+    "return_type": 12
+  },
+  "entryPoints": 10,
+  "symbolsWithTests": 20,
+  "regions": 3,
+  "tourSteps": 4
+}
