@@ -16,7 +16,7 @@
     ".gitmodules"
   ],
   "limit": 2,
-  "run_limit": 4,
+  "cycle_limit": 4,
   "default_model": "sonnet",
   "rules_files": [
     "AGENTS.md",

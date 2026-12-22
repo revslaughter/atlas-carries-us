@@ -32,11 +32,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ghlib  # noqa: E402
 import scrum  # noqa: E402
-from ghlib import closing_lines  # noqa: E402
+from records import TOKENS_MARKER, closing_lines  # noqa: E402
 
 BILLING_LABEL = "ci:billing"
 LIST_HEADING = "## Merged while CI was out of minutes"
-TOKENS_MARKER = "<!-- tokens -->"
 
 
 def step(name, status, text):

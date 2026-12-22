@@ -8,10 +8,14 @@
     qizzical claim release REF [--relabel MODEL]     the agent stopped with no result:
                                                      free the work again
     qizzical decide PR fix|overrule --quote "..."    record the developer's answer
+    qizzical remark PR --quote "..."                 record what the developer wants changed
 
 `decide` posts the decision with the quote and drops `status:escalated` from
 the WP. `fix` gives a fix round; `overrule` treats the review as approved
 (merge gates 2 and 3) and adds `human-approved` (gate 4).
+
+`remark` posts the developer's words on the PR. The next fix round does what
+they ask. When no fix round is due, `next` starts one, also on an approved PR.
 
 `orchestrate-next.py` prints the claim of each action that starts an agent.
 Run the claim, then start the agent. A PR claim is one comment
@@ -90,25 +94,42 @@ def decide(n, result, quote):
         print(f"PR #{n}: human-approved")
 
 
+def remark(n, quote):
+    """Post a developer remark. 1 when `next` would not count the comment."""
+    body = "<!-- remark -->\nDeveloper remark, recorded with `qizzical remark`, word for word:\n\n" + \
+        "\n".join("> " + line for line in quote.strip().splitlines())
+    c = ghlib.api(f"issues/{n}/comments", "POST", {"body": body})
+    if not ghlib.is_remark(c):
+        print(f"PR #{n}: the remark is posted, but `gh` is logged in as an account with no write "
+              "access to the repo, so no fix round reads it", file=sys.stderr)
+        return 1
+    print(f"PR #{n}: remark recorded; the next fix round reads it")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("kind", choices=["start", "review", "fix", "decision", "release", "decide"])
+    ap.add_argument("kind", choices=["start", "review", "fix", "decision", "release", "decide", "remark"])
     ap.add_argument("ref", help="the issue (start) or PR number; '#' and 'PR' are allowed")
     ap.add_argument("result", nargs="?", choices=["fix", "overrule"],
                     help="for decide: the developer's answer")
-    ap.add_argument("--quote", help="for decide: the developer's answer, word for word")
+    ap.add_argument("--quote", help="for decide and remark: the developer's words")
     ap.add_argument("--relabel", choices=MODELS)
     a = ap.parse_args(argv)
     n = int("".join(ch for ch in a.ref if ch.isdigit()))
     if a.kind == "decide" and not (a.result and a.quote and a.quote.strip()):
         ap.error("`decide PR fix|overrule --quote ...` needs both")
-    if a.kind != "decide" and (a.result or a.quote):
-        ap.error("only `decide` takes a result and --quote")
+    if a.kind == "remark" and not (a.quote and a.quote.strip()):
+        ap.error("`remark PR --quote ...` needs the quote")
+    if a.kind != "decide" and (a.result or (a.quote and a.kind != "remark")):
+        ap.error("only `decide` takes a result, and only `decide` and `remark` take --quote")
     if a.relabel and a.kind not in ("fix", "release"):
         ap.error("--relabel goes with `fix` or `release` only")
     if a.kind == "decide":
         decide(n, a.result, a.quote)
         return 0
+    if a.kind == "remark":
+        return remark(n, a.quote)
     if a.kind == "start":
         set_label(n, labels_of(n), "status:in-progress", "status:")
         print(f"#{n}: status:in-progress")

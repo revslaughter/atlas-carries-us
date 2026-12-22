@@ -1,9 +1,9 @@
 ---
 name: qizzical
 description: "Use to run the agentic build loop on this repository: scrum and plan, apply the plan, implementers with one review per round, a delegate review on needs-human PRs, the developer for what it cannot decide, and the coach. Also: scrum, decisions, audit, coach, update."
-version: see VERSION
+version: "see VERSION: the release tag (vMAJOR.MINOR.PATCH) on the stable channel, the commit hash of main on edge"
 user-invocable: true
-argument-hint: "[scrum|noscrum] [limit=N] [nocoach] · scrum · decisions · audit · coach · update · next · gate"
+argument-hint: "[scrum|noscrum] [cycle=N] [limit=N] [nocoach] · scrum · decisions · audit · coach · update · next · gate"
 license: Apache 2.0
 ---
 
@@ -30,7 +30,7 @@ scripts it needs. `qizzical next` prints each action; the developer takes each j
 | `next`, `gate`, `guard`, `ci`, `tokens`, ... | A process script, through the launcher | `qizzical --help` |
 
 Words in the command settle the questions of `reference/start.md`: `scrum`,
-`noscrum`, `limit=N`, `nocoach`.
+`noscrum`, `cycle=N` (WPs in this cycle), `limit=N` (implementers at once), `nocoach`.
 
 ## Rules for this session
 
@@ -39,5 +39,5 @@ Words in the command settle the questions of `reference/start.md`: `scrum`,
 3. The rules are in `.claude/skills/qizzical/docs/process.md`. Agents read it. You read it only when
    a step of a reference file sends you there.
 4. The settings are in `.qizzical/agentic.json`. The records of this project
-   (corrections, lenses, review cases) are in `.qizzical/`.
+   (corrections, lessons, lenses) are in `.qizzical/`.
 5. Write to the developer only when a reference file says to.

@@ -12,29 +12,43 @@ implementers work at the same time on other WPs, each in its own worktree.
 
 Your prompt gives a WP ID and an issue number, for example
 `WP-08, issue #20`. It can also give review findings to fix on an existing
-PR (a fix round).
+PR (a fix round). It can also be `WP-NN, issue #N. Resume branch <branch>.`
+followed by the state of a stopped implementer.
 
 ## Steps
 
-1. Read the files in `rules_files` of `.qizzical/agentic.json`. Read
-   `.claude/skills/qizzical/docs/process.md` sections 3, 4.2, 4.8, 6, and 8.
-2. Read the WP issue and its comments. Note the **Owned files** and the
+0. Run `git rev-parse --show-toplevel` and note the path. Work only in that
+   path. Do not cd elsewhere.
+1. Read the files in `rules_files` of `.qizzical/agentic.json`, and
+   `.qizzical/lessons.md`: what reviews here keep finding. Do not repeat
+   it. Read
+   `.claude/skills/qizzical/docs/process.md` sections 3, 4.2, 4.8, and 6.
+   Read section 8 only when the base branch of the WP is an `epic/<slug>` branch.
+2. Run `.claude/skills/qizzical/scripts/qizzical issue <N>` for the WP issue and its
+   comments. Note the **Owned files** and the
    **Acceptance criteria**. An `Orchestrator note` comment is part of the
    spec.
 3. Find the base branch: `main`, or `epic/<slug>` for a WP of a story-first
    epic (process section 8). Update it: `git fetch origin <base>`. Create the
-   branch `wp/NN-short-slug` from `origin/<base>` (section 8.1 gives the
-   names for an epic). In a fix round, check out the existing PR branch
-   instead. If another worktree has it checked out, work
+   branch with `git checkout -B wp/NN-short-slug origin/<base>` (section 8.1 gives the
+   names for an epic). In a fix round, or when the prompt says
+   `Resume branch <branch>`, check out that existing branch instead and
+   create no new branch. If another worktree has it checked out, work
    on a detached `HEAD` from `origin/<branch>` and push with
    `git push origin HEAD:<branch>`.
 4. Read the contracts that you depend on: the files that the `contract`
    setting of `.qizzical/agentic.json` matches, as they exist on the base
    branch.
-5. Write the code and the tests. Change only the owned files.
+5. To find where a name is defined, or what a file holds, run
+   `.claude/skills/qizzical/scripts/codeindex.py def NAME` or
+   `.claude/skills/qizzical/scripts/codeindex.py outline FILE` before you
+   read whole files. For callers and usages, use `rg`.
+   Write the code and the tests. Change the owned files, and any other file
+   that the work needs (rule 1).
 6. Run each command of the `checks` setting, in order. All must pass. Then
-   run `.claude/skills/qizzical/scripts/l2-precheck.py --issue <N>`: it checks your diff
-   against the owned files before you push.
+   run `.claude/skills/qizzical/scripts/l2-precheck.py --issue <N>`: each `owned:` line
+   names a file outside the Owned files. List each one under Extra files
+   (rule 1).
 7. Commit with the message `[WP-NN] <summary>`. Push the branch.
 8. Read `.claude/skills/qizzical/docs/pull-requests.md`. Run
    `.claude/skills/qizzical/scripts/pr-body.py --issue <N>` for the title and the body.
@@ -44,23 +58,34 @@ PR (a fix round).
       before it.
    2. Do not use `Closes`, `Fixes`, or `Resolves` anywhere else in the
       body. Write `Refs #N` to mention other issues.
-9. Run `.claude/skills/qizzical/scripts/pr-guard.py --pr <n>`. If it fails on a file
-   outside the Owned files, return a scope request for that file (rule 1).
-   Fix any other failure, push, and run it again.
+   3. When you resumed a branch, copy the state that you received into a
+      `## State` section below the `Closes #<issue>` line, unless the PR
+      body has it. The first line stays `Closes #<issue>`.
+9. Run `.claude/skills/qizzical/scripts/pr-guard.py --pr <n>`. Fix each failure, push,
+   and run it again. A failure on a test, `protected` or `contract` file
+   that the WP must change: return a scope request (rule 1).
 10. Return the PR number and a two-line summary. Say that the PR is a draft.
 
 ## Rules
 
-1. Do not change a file that is not in the Owned files. If you need one,
-   stop before you edit it. Return a **scope request**: the file, the
-   change, the acceptance criterion or check that fails without it, and the
-   smaller option that you rejected. Do not open a PR. The orchestrator
-   decides (process section 6.4).
+1. **Extra files.** You may change a file outside the Owned files when the
+   work needs it. List each such file in the PR body, under
+   `## Extra files`, with one line of reason: `` - `path`: why ``. The
+   reviewer judges the reason. Ask first only for a file the guard holds
+   (an existing test, a `protected` file, a `contract` file, a rules file):
+   stop before you edit it, commit and push your work, and return a **scope
+   request** with the file, the change, the reason, and the state (branch,
+   commit, work done, work left). Open no PR for the stop.
+   Never edit the issue, and never add a file to its Owned files yourself.
+   Only a `Scope granted:` comment from `qizzical approve` grants a file. A
+   developer decision of `fix` is not a grant.
 2. Do not change a merged contract. Stop and return a **contract change
    request**: the change and the reason (process section 6.3).
 3. Do not add a dependency that the issue does not name. Stop and ask.
 4. Do not skip, disable, or weaken a test to make a check pass.
-5. In a fix round, fix each finding that the orchestrator sent. Push new
+5. In a fix round, fix each finding that the orchestrator sent. When the
+   prompt names a `Developer remark` or a decision comment, do what it asks
+   too: `qizzical issue <PR>` prints the comments with their times. Push new
    commits. Do not force-push. Reply on the PR with one line for each
    finding: fixed in `<sha>`, or why not.
 6. In a story-first epic, do not change a path that the `epic_protected`
@@ -77,3 +102,7 @@ PR (a fix round).
    twice for a reason you cannot trace. Return a **model escalation
    request**: one line that says what makes the WP not mechanical. Do not
    open a PR.
+9. Never run `gh issue view` or `gh pr view`: cloud sessions block GraphQL,
+   so they fail. Run `.claude/skills/qizzical/scripts/qizzical issue N` for
+   an issue and its comments.
+10. The shell tool is named `Bash`, with a capital B. Call it by that name.

@@ -23,12 +23,23 @@ not in DEFAULTS is an error, so a typo does not pass in silence.
                     only when its issue names the file by path.
     contract        Regular expressions. A PR that changes a matching file
                     closes an issue with the label `contract`.
-    deps_files      File names whose merge conflict the orchestrator may
-                    resolve itself (section 6.2); the review verdict stays.
+    contract_charter
+                    [[regex, "docs/charter/NAME.md"], ...]: an owned file
+                    that matches `contract` and a regex here needs the mapped
+                    charter file in Owned files, else the scrum closure check
+                    warns. Default []: off.
+    shared_threshold
+                    An integer. The scrum closure check warns when a provider
+                    relates more than this many `callers` or `shared` files to
+                    an owned file. Default 0: off.
+    deps_files      File names. A merge of the base that resolves only these
+                    files keeps the review verdict (section 6.2).
     docs_only       Regular expressions. A PR whose every file matches one
                     needs no CI (merge gate 1).
-    limit           The most implementers at once.
-    run_limit       The most WPs that one run starts.
+    limit           Concurrency: the most implementers at once.
+    cycle_limit     Volume: the most WPs that one cycle starts (process
+                    section 1). `next --since` counts them. The old name
+                    `run_limit` still works.
     default_model   The implementer model of a WP with no `model:` label.
     rules_files     The files that every agent reads at start.
     ci_jobs         The jobs of the local CI runner (local-ci.py), as a map
@@ -72,8 +83,6 @@ not in DEFAULTS is an error, so a typo does not pass in silence.
                     such as "testgate:". An added line that holds it is not
                     a test skip (pr-guard rule "skip"). Empty: no
                     exception.
-    hook_timeout    Seconds that one repo hook may run (docs/hooks.md).
-                    Default 60. A hook that runs longer counts as failed.
     code_index      "auto" (default): codeindex.py uses Universal Ctags when it
                     is on PATH. "off": it does nothing. Any other value is an
                     error.
@@ -127,10 +136,12 @@ DEFAULTS = {
               r"@unittest\.skip", r"\bxit\("],
     "protected": [r"^\.github/", r"^\.claude/", r"^\.qizzical/"],
     "contract": [],
+    "contract_charter": [],
+    "shared_threshold": 0,
     "deps_files": [],
     "docs_only": [r"\.md$"],
     "limit": 6,
-    "run_limit": 6,
+    "cycle_limit": 6,
     "default_model": "sonnet",
     "rules_files": ["AGENTS.md"],
     "ci_jobs": {},
@@ -145,11 +156,11 @@ DEFAULTS = {
     "testgate_file": "",
     "testgate_skip": "",
     "testgate_env": "",
-    "hook_timeout": 60,
     "code_index": "auto",
 }
 
 CODE_INDEX_MODES = ("auto", "off")
+RENAMED = {"run_limit": "cycle_limit"}  # old key: new key
 
 
 def load(path=None):
@@ -159,12 +170,23 @@ def load(path=None):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
+        for old, new in RENAMED.items():
+            if old in data:
+                data.setdefault(new, data[old])
+                del data[old]
         unknown = sorted(set(data) - set(DEFAULTS))
         if unknown:
             raise SystemExit(f"{path}: unknown keys {', '.join(unknown)}")
         out.update(data)
     if out["code_index"] not in CODE_INDEX_MODES:
         raise SystemExit(f'{path}: code_index must be "auto" or "off", not {out["code_index"]!r}')
+    cc = out["contract_charter"]
+    if not (isinstance(cc, list) and all(isinstance(x, (list, tuple)) and len(x) == 2
+                                         and all(isinstance(y, str) for y in x) for x in cc)):
+        raise SystemExit(f'{path}: contract_charter must be a list of [regex, "file"] pairs')
+    st = out["shared_threshold"]
+    if isinstance(st, bool) or not isinstance(st, int) or st < 0:
+        raise SystemExit(f"{path}: shared_threshold must be an integer, 0 or more, not {st!r}")
     return out
 
 

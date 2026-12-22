@@ -34,7 +34,13 @@ If an issue stays unreadable, say so in the plan, and do not guess its body.
 3. Write `.qizzical/plan.json` in the format of `scrum.py apply` (step 7 of the
    scrum file). Check it with
    `.claude/skills/qizzical/scripts/qizzical scrum apply .qizzical/plan.json --dry-run`. Fix what the
-   dry run rejects.
+   dry run rejects. Read its `closure:` warnings: each names an owned file
+   and an existing test that Owned files does not list. Add the test, or say
+   in the plan why not. A new test file needs no entry. Two more `closure:`
+   warnings name an owned contract file whose charter file is not listed, and
+   an owned file that many other files use. List each warned file in Owned
+   files, or say why not in the scrum comment. These are warnings for now,
+   until the baseline of #118 gives a false-positive rate.
 4. Write `.qizzical/plan.md`: the plan as one table grouped by priority (issue,
    one-line reason, action), each WP draft under the table, and the questions.
    The orchestrator publishes this file as an artifact page, or shows it.

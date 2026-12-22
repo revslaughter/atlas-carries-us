@@ -64,6 +64,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghlib  # noqa: E402
 import owned  # noqa: E402
+from ghlib import is_docs_only  # noqa: E402
 from config import SETTINGS  # noqa: E402
 
 GUARD = "protected-paths"
@@ -118,13 +119,6 @@ def failure_patterns(settings=None):
         except re.error as e:
             raise SystemExit(f"ci_failure_patterns: bad regular expression {p!r}: {e}")
     return out
-
-
-def is_docs_only(files, settings=None):
-    """True when every changed file matches `docs_only` (as merge-gate.py)."""
-    s = SETTINGS if settings is None else settings
-    pats = [re.compile(p) for p in s.get("docs_only") or []]
-    return bool(files) and all(any(p.search(f) for p in pats) for f in files)
 
 
 def select_jobs(files, table, docs_only):
@@ -373,9 +367,9 @@ def snapshot(tree):
     return sh(*IDENT, "commit-tree", sh("write-tree"), "-p", "HEAD", "-m", "local-ci snapshot")
 
 
-def owned_files_job(files, issue_body):
-    """(status, reason, judge lines) of the owned-files job."""
-    findings, prose = owned.check_range(files, issue_body)
+def owned_files_job(files, issue_body, new=()):
+    """(status, reason, judge lines) of the owned-files job. `new` are the added files."""
+    findings, prose = owned.check_owned(files, issue_body, new=new)
     return ("fail" if findings else "pass"), "; ".join(findings), prose
 
 
@@ -402,7 +396,9 @@ def run_branch(repo, issue_number, issue_body, base_ref="main", jobs_arg=None, o
         files = ghlib.git("diff", "--name-only", "--no-renames", f"{base}...{head}",
                           cwd=repo).stdout.split()
         run_jobs(choose(jobs_arg, files, table), table, ctx, trees, work, result, patterns, timeout)
-        status, why, judge = owned_files_job(files, issue_body)
+        new = ghlib.git("diff", "--name-only", "--no-renames", "--diff-filter=A", f"{base}...{head}",
+                        cwd=repo).stdout.split()
+        status, why, judge = owned_files_job(files, issue_body, new)
         result["jobs"][OWNED], result["judge"] = status, judge
         if why:
             result["reasons"][OWNED] = why

@@ -40,10 +40,11 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import records  # noqa: E402
 
 MAX_LESSONS = 15
 FINDING = re.compile(r"\[blocking:([a-z0-9][a-z0-9-]*)\]")
-VERDICT = re.compile(r"\A\s*<!-- review:(?:L[12]|D) verdict=")
+VERDICT = re.compile(rf"\A\s*<!-- review:(?:{records.LAYERS}) verdict=")
 HEAD = re.compile(r"^##\s+([a-z0-9][a-z0-9-]*)\s*$", re.M)
 EVIDENCE = re.compile(r"Evidence:\s*([^.]*)\.")
 WRITTEN = re.compile(r"Written:\s*(\d{4}-\d{2}-\d{2})")

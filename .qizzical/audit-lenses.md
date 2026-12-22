@@ -9,7 +9,7 @@ An auditor gets one lens. A lens pairs an attacker's goal with the files
 where the attack surface lies. The brief lists the questions that the
 auditor must answer.
 
-`scripts/agentic/audit.py lenses` reads this file, checks it, and prints it.
+`.claude/skills/qizzical/scripts/audit.py lenses` reads this file, checks it, and prints it.
 Run it after each edit. It rejects a file that breaks these rules:
 
 1. The table has one row for each lens, with a unique number, a name, a
