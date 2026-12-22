@@ -210,7 +210,7 @@ rules are in `.claude/skills/qizzical/docs/process.md`. The settings are in
 5. Each correction of the orchestrator becomes a rule once, with a row in
    `.qizzical/corrections.md`. Each `/qizzical scrum` reviews the orchestrator's
    own decisions (`/qizzical decisions` between meetings). The coach reads each run and opens one `QI`
-   issue with proposals.
+   PR with small changes to the repository.
 6. In a story-first epic (`.claude/skills/qizzical/docs/process.md` section 8), the tests
    are the spec. Do not change a protected path (`epic_protected`). When
    your tests pass, add your own WP ID, and no other, to the test gate
