@@ -1,6 +1,12 @@
 {
   "agents": {
+    "auditor.md": "54e70e372d40df5bdd3615456d3ff3426b553dd9e3166122c95416dfb8e910ce",
+    "coach.md": "e7176185033920f6e8a5a0677d2f45aa50415b59d69492525a2a2d00f11e1037",
     "delegate-reviewer.md": "cae7d4f7934e3b285249d8de62d70baf2e6e2d7732acf896ad984b0d841806a4",
-    "scrum-master.md": "132f1cdf11e4dbbe87f3061bac3b3ba245dfa803ffc85d1e65bbb0361e80a7a9"
+    "implementer.md": "a75b64cae6e4978dc9b88fb02d155261ca08f73ae6612e26041a815bae518bfe",
+    "pr-reviewer.md": "126ccb813fe04658378579400bc989319b1a90b9b2fac42889e93ae0e6fc4cca",
+    "scrum-master.md": "4a632b7b24082230537175d3b233a9a043fa8b6b703643a88e438e960aefdd9a",
+    "test-author.md": "20b73c396af5fed7cad2af1257220dab60406cf1bef29873af68c9a549d62026",
+    "verifier.md": "9888e09d7f2188749ce1db276b555fd02f8da452bcc030d37c2ca1c9b2467a6a"
   }
 }

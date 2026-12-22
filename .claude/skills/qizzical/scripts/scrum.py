@@ -78,6 +78,32 @@ with a label that starts with `upstream` (a human sends those), and label names 
 exist. A run that stops part way can be run again: labels, closes, and WP
 conversions are idempotent, and a comment that is already on the issue is not
 posted twice.
+
+Two more top-level lists trim the backlog beyond the existing issues. Both
+are optional, and "issues" is optional when one of them is given:
+
+    {"open": [
+      {"title": "Split the export out of WP-7", "body": "## Problem\n...",
+       "labels": ["bug", "priority:p2"]}
+     ],
+     "close_pr": [
+      {"pr": 88, "comment": "The work left the repo (scrum of 2026-12-13)."},
+      {"pr": 91, "comment": "Superseded by #95.", "force": true}
+     ]}
+
+"open" creates an issue for each entry. "title" and "body" are required;
+"labels" (a list) sets the labels at creation, so the priority comes with
+the issue. `apply` refuses an unknown label, a `status:*` label, and an
+`upstream*` label, as for the "issues" entries. An open issue with the same
+title counts as done: a rerun opens no duplicate. The body gets the footer.
+
+"close_pr" closes each pull request after it posts "comment" (with the
+marker and the footer) on it. It never merges and never reopens: a PR
+that is closed or merged is left alone. A PR that is not a draft, or that
+has a review in progress (a live `claim:review` on its head, see
+.claude/skills/qizzical/docs/process.md section 3.4), is skipped with the
+reason, unless its entry holds "force": true. A comment that is already
+on the PR is not posted twice.
 """
 import argparse
 import json
@@ -88,6 +114,7 @@ import urllib.parse
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import closure  # noqa: E402
 import ghlib  # noqa: E402
 import owned  # noqa: E402
 
@@ -140,9 +167,9 @@ PR_REF = re.compile(r"\b(?:PR|pull request)\s+#\d+", re.I)
 STATUSES = ("blocked", "ready", "in-progress", "in-review", "escalated")
 
 
-def fetch_issues():
-    """Every issue (open and closed). Pull requests are dropped."""
-    return [i for i in ghlib.pages("issues?state=all") if "pull_request" not in i]
+def fetch_issues(state="all"):
+    """Every issue, or only the `open` ones. Pull requests are dropped."""
+    return [i for i in ghlib.pages(f"issues?state={state}") if "pull_request" not in i]
 
 
 def fetch_open_prs():
@@ -355,10 +382,6 @@ def open_pr_of(row, prs):
         if tid and ghlib.title_id(p["title"]) == tid:
             return p["number"]
     return None
-
-
-def in_open_pr(row, prs):
-    return open_pr_of(row, prs) is not None
 
 
 def status_of(row):
@@ -699,6 +722,163 @@ def validate(entries, known_labels):
     return errs
 
 
+OPEN_KEYS = {"title", "body", "labels"}
+CLOSE_PR_KEYS = {"pr", "comment", "force"}
+
+
+def validate_open(entries, known_labels):
+    """Errors in the plan's "open" list (issues to create)."""
+    if not isinstance(entries, list):
+        return ["open must be a list"]
+    errs = []
+    known = set(known_labels) | {v[0] for v in OWN_LABELS}
+    titles = set()
+    for k, e in enumerate(entries, 1):
+        if not isinstance(e, dict):
+            errs.append(f"open {k}: an entry must be an object")
+            continue
+        title = e.get("title")
+        where = f"open {k} ({title!r})" if isinstance(title, str) else f"open {k}"
+        extra = set(e) - OPEN_KEYS
+        if extra:
+            errs.append(f"{where}: unknown keys {sorted(extra)}")
+        if not isinstance(title, str) or not title.strip():
+            errs.append(f"{where}: needs a title")
+        elif title.strip() in titles:
+            errs.append(f"{where}: listed twice; merge the entries")
+        else:
+            titles.add(title.strip())
+        if not isinstance(e.get("body"), str) or not e["body"].strip():
+            errs.append(f"{where}: needs a body")
+        labels = e.get("labels", [])
+        if not isinstance(labels, list) or not all(isinstance(l, str) for l in labels):
+            errs.append(f"{where}: labels must be a list of label names")
+            continue
+        for lab in labels:
+            if lab.startswith("status:"):
+                errs.append(f"{where}: {lab} belongs to /qizzical")
+            elif lab.startswith("upstream"):
+                errs.append(f"{where}: {lab} is a human's label")
+            elif lab not in known:
+                errs.append(f"{where}: no label named {lab!r}")
+        if len([l for l in labels if l in {v[0] for v in PRIORITY.values()}]) > 1:
+            errs.append(f"{where}: more than one priority label")
+    return errs
+
+
+def validate_close_pr(entries):
+    """Errors in the plan's "close_pr" list (pull requests to close)."""
+    if not isinstance(entries, list):
+        return ["close_pr must be a list"]
+    errs = []
+    seen = set()
+    for e in entries:
+        if not isinstance(e, dict) or not isinstance(e.get("pr"), int) \
+                or isinstance(e.get("pr"), bool):
+            errs.append(f"close_pr entry without an integer 'pr': {e}")
+            continue
+        n = e["pr"]
+        if n in seen:
+            errs.append(f"PR #{n}: listed twice; merge the entries")
+        seen.add(n)
+        extra = set(e) - CLOSE_PR_KEYS
+        if extra:
+            errs.append(f"PR #{n}: unknown keys {sorted(extra)}")
+        if not isinstance(e.get("comment"), str) or not e["comment"].strip():
+            errs.append(f"PR #{n}: needs a comment")
+        if "force" in e and not isinstance(e["force"], bool):
+            errs.append(f"PR #{n}: force must be true or false")
+    return errs
+
+
+def now_stamp():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def review_in_progress(comments, head, now):
+    """The live `claim:review` comment on `head`, or None. A verdict after
+    the claim ends it, and so does age (ghlib.CLAIM_HOURS), as in
+    orchestrate-next.py."""
+    c = ghlib.latest_claim(comments, head)
+    if c is None or c["kind"] != "review":
+        return None
+    latest, _ = ghlib.verdicts(comments)
+    last = max((v["created_at"] for v in latest.values()), default=None)
+    if last and c["created_at"] < last:
+        return None
+    if now and ghlib.hours_between(c["created_at"], now) > ghlib.CLAIM_HOURS:
+        return None
+    return c
+
+
+def close_pr_skip(pr, comments, entry, now):
+    """Why `apply` must not close this open PR, or None. "force" overrides."""
+    if entry.get("force") is True:
+        return None
+    why = []
+    if not pr.get("draft"):
+        why.append("not a draft")
+    claim = review_in_progress(comments, pr["head"]["sha"], now)
+    if claim:
+        why.append(f"a review is in progress (claim of {claim['created_at']})")
+    return "; ".join(why) or None
+
+
+def pr_comment(text):
+    return MARKER + "\n" + text.strip() + FOOTER
+
+
+def issue_body(text):
+    body = text.strip()
+    return body if body.endswith(FOOTER.strip()) else body + FOOTER
+
+
+def apply_open(entries, open_titles, dry_run):
+    """Create the issues of the plan's "open" list. `open_titles` is
+    {title: number} of the open issues; a title in it is not opened again."""
+    for e in entries:
+        title = e["title"].strip()
+        labels = list(e.get("labels", []))
+        if title in open_titles:
+            print(f"open {title[:60]!r}: #{open_titles[title]} is open with this title; no change")
+            continue
+        print(f"open {title[:60]!r}" + (f" labels {','.join(labels)}" if labels else "")
+              + (" (dry run)" if dry_run else ""))
+        if dry_run:
+            continue
+        made = ghlib.api("issues", "POST",
+                         {"title": title, "body": issue_body(e["body"]), "labels": labels})
+        open_titles[title] = made["number"]
+        print(f"opened #{made['number']}: {title[:60]}")
+
+
+def apply_close_pr(entries, prs, comments, dry_run, now):
+    """Close the PRs of the plan's "close_pr" list. `prs` and `comments` are
+    {number: pull request} and {number: [comment]}. Never merges, never
+    reopens."""
+    for e in entries:
+        n = e["pr"]
+        pr = prs[n]
+        if pr.get("merged_at") or pr["state"] != "open":
+            print(f"PR #{n}: already {'merged' if pr.get('merged_at') else 'closed'}; no change")
+            continue
+        skip = close_pr_skip(pr, comments[n], e, now)
+        if skip:
+            print(f"PR #{n}: skip: {skip} (give \"force\": true to close it)"
+                  + (" (dry run)" if dry_run else ""))
+            continue
+        body = pr_comment(e["comment"])
+        post = not any(c.get("body") == body for c in comments[n])
+        print(f"PR #{n}: " + ("comment; " if post else "") + "close, no merge"
+              + (" (forced)" if e.get("force") else "") + (" (dry run)" if dry_run else ""))
+        if dry_run:
+            continue
+        if post:
+            ghlib.api(f"issues/{n}/comments", "POST", {"body": body})
+        ghlib.api(f"pulls/{n}", "PATCH", {"state": "closed"})
+        print(f"closed PR #{n}")
+
+
 def wp_change(issue, wp, number):
     """The new title and body for a WP conversion, or None if the issue is
     already a WP."""
@@ -736,9 +916,23 @@ def l2_labels(want, entry):
 def cmd_apply(args):
     with open(args.plan) as f:
         plan = json.load(f)
-    entries = plan["issues"]
+    entries = plan.get("issues", [])
+    opens = plan.get("open", [])
+    close_prs = plan.get("close_pr", [])
 
-    errs = validate(entries, [l["name"] for l in ghlib.pages("labels")])
+    known_labels = [l["name"] for l in ghlib.pages("labels")]
+    errs = validate(entries, known_labels)
+    errs += validate_open(opens, known_labels)
+    errs += validate_close_pr(close_prs)
+    prs, pr_comments = {}, {}
+    if not errs:
+        for e in close_prs:
+            pr = ghlib.api(f"pulls/{e['pr']}", missing_ok=True)
+            if pr is None:
+                errs.append(f"PR #{e['pr']}: no such pull request")
+                continue
+            prs[e["pr"]] = pr
+            pr_comments[e["pr"]] = ghlib.pages(f"issues/{e['pr']}/comments")
     issues = {}
     for e in entries:
         if isinstance(e.get("issue"), int):
@@ -760,7 +954,8 @@ def cmd_apply(args):
     closing = [e["issue"] for e in entries
                if e.get("close") and issues[e["issue"]]["state"] == "open"]
     everything = (fetch_issues()
-                  if closing or any("wp" in e or "blocked_by" in e for e in entries) else [])
+                  if closing or opens
+                  or any("wp" in e or "blocked_by" in e for e in entries) else [])
     close_links = fetch_links(everything) if closing else {}
     by_num = {i["number"]: i for i in everything}
     by_id = id_index(everything)
@@ -816,6 +1011,13 @@ def cmd_apply(args):
             actions.append("comment")
         if e.get("close") and issue["state"] == "open":
             actions.append("close " + e["close"])
+        # Warn only: closure of Owned files (existing tests, charter, shared files).
+        body = conv[1] if conv else (issue.get("body") or "")
+        if (conv or "wp" in have) and issue["state"] == "open" and not e.get("close"):
+            owned_text = ghlib.section(body, "Owned files") or ""
+            for w in (closure.missing_tests(owned_text) + closure.charter(owned_text)
+                      + closure.shared(owned_text)):
+                print(w.replace("closure: ", f"closure: #{n} ", 1))
         if e.get("close") and issue["state"] == "open":
             # Warn only: a close is never refused (the same lines in a dry run and a real run).
             for w in close_warnings(n, everything, close_links, set(closing)):
@@ -843,6 +1045,13 @@ def cmd_apply(args):
         if e.get("close") and issue["state"] == "open":
             ghlib.api(f"issues/{n}", "PATCH",
                 {"state": "closed", "state_reason": e["close"]})
+
+    open_titles = {}
+    for i in reversed(everything):
+        if i["state"] == "open":
+            open_titles[i["title"].strip()] = i["number"]
+    apply_open(opens, open_titles, args.dry_run)
+    apply_close_pr(close_prs, prs, pr_comments, args.dry_run, now_stamp())
 
 
 def main():

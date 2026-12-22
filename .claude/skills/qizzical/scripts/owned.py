@@ -140,11 +140,12 @@ def owns(path, patterns, mentions_tests):
 
 # ---- 1. owned files ------------------------------------------------------
 
-def check_owned(files, issue_body, pr_body=None):
+def check_owned(files, issue_body, pr_body=None, new=()):
     """(findings, lines to judge). A file outside the Owned files is no
     finding when the PR body lists it under `## Extra files` (an implementer
     may change a file it needs and say why there); the reviewer judges the
-    reason. The guard still holds tests, `protected` and `contract` files."""
+    reason. A test file in `new` (the files that the PR adds) is free, as in the
+    guard. The guard still holds tests, `protected` and `contract` files."""
     text = ghlib.section(issue_body, "Owned files")
     if text is None:
         return ["owned: the issue has no 'Owned files' section"], []
@@ -153,6 +154,8 @@ def check_owned(files, issue_body, pr_body=None):
     extra = parse(extra_text)[0] if extra_text else []
     findings, unlisted, declared = [], [], []
     for f in files:
+        if f in new and TEST_FILE.search(f):
+            continue
         if f in DEPS_FILES and f not in text:
             findings.append(f"owned: {f} changed, but the section does not name it")
         elif f not in DEPS_FILES and owns(f, patterns, tests) is None:
@@ -163,8 +166,3 @@ def check_owned(files, issue_body, pr_body=None):
             else:
                 findings.append(f"owned: {f} is not in the owned files")
     return findings, (prose + unlisted if unlisted else []) + declared
-
-
-def check_range(files, issue_body):
-    """(findings, prose) of the owned check for a list of changed files."""
-    return check_owned(files, issue_body)

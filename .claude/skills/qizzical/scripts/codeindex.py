@@ -23,12 +23,13 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import config  # noqa: E402
 
-CTAGS_NAMES = ("ctags", "universal-ctags")
+CTAGS_NAMES = ("ctags", "universal-ctags", "ctags-universal")
 
 
 def _run(args, cwd=None, stdin=None):
@@ -112,6 +113,7 @@ def ensure(top, cmd):
     if not _stale(top, tags, files):
         return tags
     os.makedirs(os.path.dirname(tags), exist_ok=True)
+    started = time.time_ns()
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(tags), prefix="tags.")
     os.close(fd)
     rc, _ = _run([cmd, "-f", tmp, "--tag-relative=no", "--fields=+nKsSZ", "--excmd=number",
@@ -119,6 +121,9 @@ def ensure(top, cmd):
     if rc != 0:
         os.unlink(tmp)
         return None
+    # Stamp the tags file with the build start, not its end: a file saved
+    # while ctags runs is then newer than the tags file and rebuilds next time.
+    os.utime(tmp, ns=(started, started))
     os.replace(tmp, tags)
     with open(tags + ".files", "w", encoding="utf-8") as f:
         f.write("".join(n + "\n" for n in files))

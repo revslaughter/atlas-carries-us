@@ -14,6 +14,11 @@ sections 3.4 and 6.4).
    files" section, and comments `Scope granted: <paths>. <reason>` on the
    issue, with the quote.
 
+4. Re-runs the CI job `protected-paths` when it failed before the last scope
+   grant on that issue: the job read the old Owned files, so it stays red
+   without a re-run. When the re-run is not possible, the approval stays
+   recorded, and `qizzical next` prints `rerun-guard`.
+
 --grant-only (needs --paths) records the scope grant and the PR comment but
 adds no label: use it when the answer grants a file but does not approve the
 merge. --issue N records a grant-only scope grant on issue N when there is no
@@ -179,6 +184,17 @@ def plan(pr_num, quote, raw_paths, read_pr=None, read_issue=None, grant_only=Fal
     return writes + writes_after
 
 
+def rerun_guard(pr_num):
+    """Step 4. Returns the line to print, or "" when there is nothing to do.
+    The approval is on GitHub already, so a failure here is only reported."""
+    try:
+        pr = ghlib.api(f"pulls/{pr_num}")
+        state, text = ghlib.rerun_stale_guard(pr["head"]["sha"], ghlib.closing_lines(pr.get("body")))
+    except SystemExit as e:
+        return f"guard not checked: {e}"
+    return "" if state == "nothing" else text
+
+
 def main(argv=None, write=None):
     ap = argparse.ArgumentParser(prog="qizzical approve", description=__doc__.split("\n\n")[0])
     ap.add_argument("pr", nargs="?", help="the PR number (omit it with --issue)")
@@ -224,6 +240,10 @@ def main(argv=None, write=None):
     target = f"PR #{nums['PR']}" if "PR" in nums else f"issue #{nums['issue']}"
     what = "scope grant" if (a.grant_only or "PR" not in nums) else "approval"
     print(f"{target}: {what} recorded" + (" (dry run)" if a.dry_run else ""))
+    if "PR" in nums and not a.dry_run:
+        text = rerun_guard(nums["PR"])
+        if text:
+            print(f"{target}: {text}")
     return 0
 
 

@@ -20,10 +20,8 @@ instead of doing the same by hand.
 3. You can push `audit/*` tags and `docs/*` and `wp/*` branches, create
    issues and labels, and merge WP PRs.
 4. If the clone is shallow, run `git fetch --unshallow`.
-5. Run `.claude/skills/qizzical/scripts/audit.py lenses --tag audit/<name>`. It lists the
-   lenses of the lens file, then those of the repo's `audit-lenses` hooks
-   (marked `(hook)`; a hook lens that breaks the rules is dropped with a
-   warning). Give an auditor its lens and the tag, and nothing else from a hook.
+5. Run `.claude/skills/qizzical/scripts/audit.py lenses`. It lists the
+   lenses of the lens file. Give an auditor its lens and the tag.
    If it exits 1, tell the developer
    what it names, and stop. If it warns that a main file does not exist,
    the lens file does not fit this project: tell the developer, and stop.

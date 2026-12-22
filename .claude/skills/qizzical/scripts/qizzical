@@ -16,21 +16,32 @@
                               delete retired agents and old copies of the process
     qizzical decide PR fix|overrule --quote "<answer>"
                               record the developer's answer to an escalated PR
+    qizzical remark PR --quote "<remark>"
+                              record what the developer wants changed; the next fix round does it
+    qizzical cycle --since TIME [--end TIME]
+                              record this cycle's row in the measurement store (~/qizzical-data)
+    qizzical rerun-guard PR   re-run `protected-paths` when it failed before a scope grant
     qizzical <verb> ...       run a process script: next, gate, guard, scrum, snapshot,
-                              ci, l2, audit, tokens, digest, eval, body, after-merge, decisions
+                              ci, l2, audit, tokens, digest, body, after-merge, decisions
 
-`context` prints one `KEY value` line each. `INSTALL_BRANCH` replaces the update check for a branch install.
-`UPDATE_AVAILABLE` appears when the
-commit hash of `main` at the source differs from the installed VERSION. The
-launcher never updates by itself. Needs python3 and git.
+`context` prints one `KEY value` line each. `CYCLE_START` is the time now: a cycle keeps the first one
+and passes it to `next --since`. `INSTALL_BRANCH` replaces the update check for a branch install.
+`INSTALL_MISSING` and `INSTALL_CHANGED` appear when the agents' worktrees do not get the install
+that this checkout has. `UPDATE_AVAILABLE` appears when the
+source has a newer version than the installed VERSION: the latest release tag
+`vMAJOR.MINOR.PATCH` on the stable channel (the default; main until the first
+tag), the commit hash of `main` on the edge channel. The launcher never updates
+by itself. Needs python3 and git.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(os.path.abspath(__file__)).parent  # not resolve(): keep a linked install's path
@@ -40,9 +51,9 @@ CLONE = Path(os.environ.get("QIZZICAL_HOME", Path.home() / ".qizzical")) / "src"
 VERBS = {"next": "orchestrate-next.py", "gate": "merge-gate.py", "guard": "pr-guard.py",
          "scrum": "scrum.py", "snapshot": "scrum.py", "ci": "local-ci.py", "l2": "l2-precheck.py",
          "audit": "audit.py", "tokens": "token-report.py", "digest": "transcript-digest.py",
-         "eval": "review-eval.py", "body": "pr-body.py", "after-merge": "after-merge.py",
+         "body": "pr-body.py", "after-merge": "after-merge.py",
          "decisions": "decisions.py", "approve": "approve.py", "claim": "claim.py",
-         "cleanup": "cleanup.py", "lessons": "lessons.py"}
+         "cleanup": "cleanup.py", "lessons": "lessons.py", "rerun-guard": "rerun-guard.py"}
 
 
 def run(*cmd: str, cwd: Path | None = None, timeout: int = 20) -> tuple[int, str]:
@@ -59,10 +70,13 @@ def run(*cmd: str, cwd: Path | None = None, timeout: int = 20) -> tuple[int, str
 
 
 def installed() -> dict:
-    """The installed version and source: {"version": ..., "url": ...}."""
+    """The installed version and source: {"version", "url", "branch", "channel"}.
+
+    An install without a channel predates the channels; it moves to stable."""
     v = (SKILL / "VERSION").read_text().strip() if (SKILL / "VERSION").exists() else ""
     src = json.loads((SKILL / ".source").read_text()) if (SKILL / ".source").exists() else {}
-    return {"version": v, "url": src.get("url", ""), "branch": src.get("branch", "")}
+    return {"version": v, "url": src.get("url", ""), "branch": src.get("branch", ""),
+            "channel": src.get("channel", "stable")}
 
 
 def remote_main(url: str) -> str:
@@ -73,16 +87,62 @@ def remote_main(url: str) -> str:
     return out.split()[0] if rc == 0 and out else ""
 
 
+TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+def remote_tag(url: str) -> str:
+    """The highest `vMAJOR.MINOR.PATCH` tag at the source, or "" (no tag yet, offline, no url)."""
+    if not url:
+        return ""
+    rc, out = run("git", "ls-remote", "--tags", "--refs", url)
+    if rc:
+        return ""
+    tags = [ln.split("refs/tags/", 1)[1] for ln in out.splitlines() if "refs/tags/" in ln]
+    best = max(((tuple(int(x) for x in m.groups()), t) for t in tags if (m := TAG_RE.match(t))), default=None)
+    return best[1] if best else ""
+
+
+def remote_latest(me: dict) -> str:
+    """The version an update would install: the latest tag on stable (main until the first tag), main on edge."""
+    return (me["channel"] == "stable" and remote_tag(me["url"])) or remote_main(me["url"])
+
+
 def linked() -> bool:
     """True when the skill folder is a link to a source tree (this repo's own dogfood)."""
     return SKILL.is_symlink()
+
+
+def install_gap(root: Path = ROOT) -> tuple[str, str]:
+    """What a new worktree does not get of this install: (kind, text), or ("", "").
+
+    An implementer works in a worktree of `origin/main`. "MISSING": a part is not in git, or is
+    not on origin/main. "CHANGED": the parts are there, with uncommitted changes here."""
+    skill = ".claude/skills/qizzical" + ("" if linked() else "/SKILL.md")
+    parts = [skill, ".claude/agents", ".qizzical/agentic.json"]
+    if run("git", "rev-parse", "--git-dir", cwd=root)[0]:
+        return "", ""
+    loose = [p for p in parts if not run("git", "ls-files", "--", p, cwd=root)[1]]
+    if loose:
+        return "MISSING", f"not in git: {', '.join(loose)}. Commit and push the install to main"
+    if run("git", "rev-parse", "-q", "--verify", "origin/main", cwd=root)[0] == 0:
+        away = [p for p in parts if run("git", "cat-file", "-e", f"origin/main:{p}", cwd=root)[0]]
+        if away:
+            return "MISSING", f"not on origin/main: {', '.join(away)}. Push or merge the install to main"
+    rc, out = run("git", "status", "--porcelain", "--untracked-files=all", "--", ".claude/skills/qizzical",
+                  ".claude/agents", ".qizzical/agentic.json", cwd=root)
+    files = [ln for ln in out.splitlines() if "__pycache__" not in ln] if rc == 0 else []
+    if files:
+        return "CHANGED", f"{len(files)} file(s) of the install have uncommitted changes. Commit and push them to main"
+    return "", ""
 
 
 def context() -> int:
     me = installed()
     print(f"VERSION {me['version'] or 'unknown'}")
     print(f"SOURCE {me['url'] or 'unknown'}")
-    latest = "" if linked() else remote_main(me["url"])
+    print(f"CHANNEL {me['channel']}")
+    print(f"CYCLE_START {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}")
+    latest = "" if linked() or me["branch"] else remote_latest(me)
     if linked():
         print(f"UPDATE_CHECK linked to {SKILL.resolve()} (no update needed)")
     elif me["branch"]:
@@ -91,11 +151,15 @@ def context() -> int:
     elif not latest:
         print("UPDATE_CHECK unavailable (the source did not answer)")
     elif latest != me["version"]:
-        print(f"UPDATE_AVAILABLE {latest} (installed {me['version'][:12]}). Ask the developer before you update.")
+        print(f"UPDATE_AVAILABLE {latest} (installed {me['version'][:12]}, {me['channel']} channel). "
+              "Ask the developer before you update.")
     else:
         print("UPDATE_CHECK current")
     cfg = ROOT / ".qizzical" / "agentic.json"
     print(f"SETTINGS {'present' if cfg.exists() else 'MISSING: run the install, or create .qizzical/agentic.json'}")
+    kind, text = install_gap()
+    if kind:
+        print(f"INSTALL_{kind} {text}: the agents work in worktrees, which do not get this.")
     print(f"GH {'ok' if run('gh', 'api', 'rate_limit', '--jq', '.resources.core.limit')[0] == 0 else 'NOT LOGGED IN: run gh auth login'}")
     rc, branch = run("git", "branch", "--show-current", cwd=ROOT)
     print(f"BRANCH {branch if rc == 0 else 'unknown'}")
@@ -131,6 +195,8 @@ def doctor(fix: bool) -> int:
             data = {}
         line(bool(data.get("checks")) or None, "`checks` set (commands run before each push)",
              "list your test and lint commands in .qizzical/agentic.json")
+        if "run_limit" in data:
+            line(None, "`run_limit` in .qizzical/agentic.json", "its name is now `cycle_limit`; rename the key")
         line(bool(data.get("rules_files")), "`rules_files` set", "name the files that every agent reads")
     for rel, what in ((".github/workflows/qizzical.yml", "CI workflow (the guard)"),
                       (".github/pull_request_template.md", "PR template")):
@@ -140,6 +206,8 @@ def doctor(fix: bool) -> int:
     for msg in workflow_check.check(ROOT):
         line(False, f"CI workflow (the guard): {msg}",
              f"your workflow is older than the template; copy the job from {workflow_check.TEMPLATE} in the qizzical clone")
+    kind, text = install_gap()
+    line(None if kind else True, "the agents' worktrees get this install", text)
     sys.path.insert(0, str(HERE))
     import codeindex  # noqa: E402
     ckind, ctext = codeindex.state()
@@ -151,14 +219,6 @@ def doctor(fix: bool) -> int:
     line(bool(agents and "<!-- qizzical:start -->" in agents.read_text()), "qizzical section in AGENTS.md or CLAUDE.md", "run the install")
     gi = ROOT / ".gitignore"
     line(gi.exists() and ".claude/worktrees/" in gi.read_text().splitlines(), ".gitignore holds .claude/worktrees/", "run the install")
-    sys.path.insert(0, str(HERE))
-    import hooks  # noqa: E402
-    for point in hooks.POINTS:
-        runnable, skipped = hooks.discover(point)
-        for path in runnable:
-            line(True, f"hook {point}/{os.path.basename(path)}")
-        for name in skipped:
-            line(None, f"hook {point}/{name} has no executable bit, so it does not run", f"chmod +x .qizzical/hooks/{point}/{name}")
     if login:
         sys.path.insert(0, str(HERE))
         import scrum  # noqa: E402
@@ -171,6 +231,27 @@ def doctor(fix: bool) -> int:
              "run `qizzical doctor --fix`")
     print(f"\n{bad} problem(s)." if bad else "\nReady.")
     return 1 if bad else 0
+
+
+def cycle(rest: list[str]) -> int:
+    """Record one cycle with the `qizzical` package. The package does not ship in an install:
+    it runs from the linked source tree, or from the clone that the install came from."""
+    if not rest or rest[0] != "--since" or len(rest) not in (2, 4) or (len(rest) == 4 and rest[2] != "--end"):
+        print("usage: qizzical cycle --since TIME [--end TIME]", file=sys.stderr)
+        return 2
+    src = SKILL.resolve().parent if linked() else CLONE
+    if not (src / "qizzical" / "baseline" / "cycle.py").exists():
+        print(f"cycle: not recorded: no qizzical source in {src}. GitHub keeps the data: run the same command "
+              "later, with --end, on the machine that holds the store.", file=sys.stderr)
+        return 1
+    sys.path.insert(0, str(HERE))
+    import config  # noqa: E402
+    import ghlib  # noqa: E402
+    cmd = [sys.executable, "-m", "qizzical.baseline.cycle", "--repo", ghlib.REPO, "--start", *rest[1:]]
+    if os.path.exists(config.PATH):
+        cmd += ["--settings", config.PATH]
+    version = "" if linked() else installed()["version"]
+    return subprocess.run(cmd + (["--process-version", version] if version else []), cwd=src).returncode
 
 
 def update() -> int:
@@ -187,14 +268,16 @@ def update() -> int:
         if rc:
             print(f"qizzical: clone failed: {out}", file=sys.stderr)
             return 1
-    for cmd in (("git", "fetch", "-q", "origin", "main"), ("git", "checkout", "-q", "main"),
+    for cmd in (("git", "fetch", "-q", "--tags", "origin", "main"), ("git", "checkout", "-q", "main"),
                 ("git", "merge", "-q", "--ff-only", "origin/main")):
         rc, out = run(*cmd, cwd=CLONE, timeout=120)
         if rc:
             print(f"qizzical: `{' '.join(cmd)}` failed in {CLONE}: {out}\n"
                   "qizzical: fix the clone by hand, or delete it and run update again.", file=sys.stderr)
             return 1
-    return subprocess.run([sys.executable, str(CLONE / "install.py"), str(ROOT), "--update"]).returncode
+    # the developer agreed before `update` ran (reference/start.md), so the installer does not ask again
+    flags = ["--update", "--yes"] + (["--edge"] if me["channel"] == "edge" else [])
+    return subprocess.run([sys.executable, str(CLONE / "install.py"), str(ROOT), *flags]).returncode
 
 
 def issue(n: str) -> int:
@@ -297,8 +380,10 @@ def main(argv: list[str]) -> int:
         return ready(rest)
     if verb == "gate":
         return gate(rest)
-    if verb == "decide":
-        return run_script("claim.py", ["decide", *rest])
+    if verb == "cycle":
+        return cycle(rest)
+    if verb in ("decide", "remark"):
+        return run_script("claim.py", [verb, *rest])
     if verb in VERBS:
         extra = ["snapshot"] if verb == "snapshot" else []
         return subprocess.run([sys.executable, str(HERE / VERBS[verb]), *extra, *rest], cwd=ROOT).returncode
