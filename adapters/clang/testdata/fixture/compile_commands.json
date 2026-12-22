@@ -1,0 +1,32 @@
+[
+  {
+    "directory": ".",
+    "arguments": ["c++", "-std=c++17", "-Iinclude", "-DLENDING_WITH_AUDIT=1", "-Wall", "-o", "app/lendctl.o", "-c", "app/lendctl.cc"],
+    "file": "app/lendctl.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++17 -Iinclude -DLENDING_WITH_AUDIT=1 -MD -MF src/book.d -o src/book.o -c src/book.cc",
+    "file": "src/book.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++17 -Iinclude -DLENDING_WITH_AUDIT=1 -o src/library.o -c src/library.cc",
+    "file": "src/library.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++17 -Iinclude -DLENDING_WITH_AUDIT=1 -o src/store/memory_store.o -c src/store/memory_store.cc",
+    "file": "src/store/memory_store.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++17 -Iinclude -Itests -o tests/library_test.o -c tests/library_test.cc",
+    "file": "tests/library_test.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++17 -Iinclude -Itests -o tests/store_test.o -c tests/store_test.cc",
+    "file": "tests/store_test.cc"
+  }
+]

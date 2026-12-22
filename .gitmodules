@@ -48,3 +48,6 @@
 	url = https://github.com/pallets/flask
 	shallow = true
 	update = none
+[submodule "corpus/cpp/fmt"]
+	path = corpus/cpp/fmt
+	url = https://github.com/fmtlib/fmt
