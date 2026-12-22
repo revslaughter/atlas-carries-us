@@ -322,7 +322,9 @@ struct TokenFile {
       if i > from {
         let p = tokens[i - 1]
         let gap = p.endLine != t.line || p.column + p.text.utf8.count < t.column
-        if gap && !(p.kind == .punct && ["(", "[", "."].contains(p.text)) && !(t.kind == .punct && [")", "]", ",", ".", ":"].contains(t.text)) {
+        if gap && !(p.kind == .punct && ["(", "[", "."].contains(p.text))
+          && !(t.kind == .punct && [")", "]", ",", ".", ":"].contains(t.text))
+        {
           out += " "
         }
       }

@@ -231,8 +231,10 @@ final class FactTests: XCTestCase {
     let tests = try XCTUnwrap(try fixtureDoc()["tests"])
     let borrow = (tests[core + "Library.borrow(_:for:)"]?.array ?? []).compactMap { $0["name"]?.string }
     XCTAssertTrue(borrow.contains("LendingCoreTests.LibraryTests/testBorrow"))
-    let check = (tests[core + "Policy.check(_:for:)"]?.array ?? []).compactMap { $0["name"]?.string }
-    XCTAssertTrue(check.contains("LendingCoreTests.PolicyTests/bookOnLoanFails()"))
+    let reason = (tests[core + "Policy.reason(_:_:)"]?.array ?? []).compactMap { $0["name"]?.string }
+    XCTAssertTrue(reason.contains("LendingCoreTests.PolicyTests/bookOnLoanFails()"))
+    let find = (tests[core + "MemoryStore.find(_:)"]?.array ?? []).compactMap { $0["name"]?.string }
+    XCTAssertTrue(find.contains("LendingCoreTests/storeFindsSavedBook()"))
     let helper = (tests[core + "Book.init(id:title:)"]?.array ?? []).compactMap { $0["name"]?.string }
     XCTAssertFalse(helper.contains { $0.hasSuffix("testHelper(_:)") }, "a test method with parameters is no test")
   }

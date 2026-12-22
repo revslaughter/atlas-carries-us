@@ -105,7 +105,8 @@ final class Extractor {
   /// Runs every step and returns the document.
   func run() throws -> JSON {
     for plugin in request.plugins where !knownPlugins.contains(plugin.name) {
-      throw AdapterError(description: "unknown entry-point plugin \(plugin.name); the Swift adapter knows \(knownPlugins.joined(separator: ", "))")
+      throw AdapterError(
+        description: "unknown entry-point plugin \(plugin.name); the Swift adapter knows \(knownPlugins.joined(separator: ", "))")
     }
     let swift = request.options["swift"]?.string ?? "swift"
     package = try describePackage(swift: swift, root: root)
@@ -187,7 +188,8 @@ final class Extractor {
       var mod = ObjectBuilder()
       mod.set("id", id)
       mod.set("kind", "module")
-      mod.set("languageKind", target.type == "executable" ? "executable module" : target.type == "macro" ? "macro module" : "library module")
+      mod.set(
+        "languageKind", target.type == "executable" ? "executable module" : target.type == "macro" ? "macro module" : "library module")
       mod.set("name", target.module)
       mod.set("path", repoPath(target.path))
       mod.set("parent", pkgID)
@@ -487,7 +489,8 @@ final class Extractor {
       let nameAt = frags.firstIndex(where: { $0.kind == "identifier" })
     else { return nil }
     let marker = sym.kind == "type_alias" && sym.languageKind == "typealias" ? "=" : ":"
-    guard sym.languageKind != "case", let sep = frags[(nameAt + 1)...].firstIndex(where: { $0.kind == "text" && $0.spelling.contains(marker) })
+    guard sym.languageKind != "case",
+      let sep = frags[(nameAt + 1)...].firstIndex(where: { $0.kind == "text" && $0.spelling.contains(marker) })
     else { return nil }
     var parts = Array(frags[sep...])
     if let first = parts.first, let range = first.spelling.range(of: marker) {
@@ -669,14 +672,17 @@ final class Extractor {
       loc.set("line", .int(sym.line))
       loc.set("endLine", .int(endLine))
       o.set("location", loc.json)
-      let raw = sym.graph?.docComment.map { $0.lines.map(\.text).joined(separator: "\n") }
+      let raw =
+        sym.graph?.docComment.map { $0.lines.map(\.text).joined(separator: "\n") }
         ?? (sym.graph == nil ? docAbove(sym.file, line: sym.line) : nil)
       let deprecated = deprecation(sym)
       if raw != nil || deprecated != nil {
         let context = sym.isType ? sym.path : Array(sym.path.dropLast())
-        o.set("doc", normalizeDoc(raw ?? "", deprecated: deprecated) { [self] in
-          resolveLink($0, module: sym.module, context: context)
-        })
+        o.set(
+          "doc",
+          normalizeDoc(raw ?? "", deprecated: deprecated) { [self] in
+            resolveLink($0, module: sym.module, context: context)
+          })
       }
       if sym.isType, let tp = typeParams(sym) { o.set("typeParams", tp) }
       if let (sig, params, results) = signature(sym) {
@@ -805,7 +811,8 @@ final class Extractor {
     var found: [String: TestUse] = [:]
     for file in files.values.sorted(by: { $0.path < $1.path }) where file.isTest {
       for occ in file.occurrences where !occ.has(Role.implicit) {
-        let isXCTest = occ.has(Role.definition) && occ.symbol.kind == IndexKind.instanceMethod
+        let isXCTest =
+          occ.has(Role.definition) && occ.symbol.kind == IndexKind.instanceMethod
           && occ.symbol.properties & IndexKind.unitTest != 0 && occ.symbol.name.hasSuffix("()")
         let isSwiftTesting = occ.symbol.kind == IndexKind.macro && occ.symbol.usr.hasPrefix("s:7Testing4Test")
         if isXCTest {
@@ -859,16 +866,20 @@ final class Extractor {
   func document(symbols symbolJSON: [JSON], entryPoints: [JSON]) -> JSON {
     for target in mapTargets {
       if let doc = moduleDoc(target) {
-        containers["swift:mod:" + target.module]?.set("doc", normalizeDoc(doc, deprecated: nil) { [self] in
-          resolveLink($0, module: target.module, context: [])
-        })
+        containers["swift:mod:" + target.module]?.set(
+          "doc",
+          normalizeDoc(doc, deprecated: nil) { [self] in
+            resolveLink($0, module: target.module, context: [])
+          })
       }
     }
     for file in files.values where !file.isTest {
       if let doc = fileDoc(file) {
-        containers[file.containerID]?.set("doc", normalizeDoc(doc, deprecated: nil) { [self] in
-          resolveLink($0, module: file.target.module, context: [])
-        })
+        containers[file.containerID]?.set(
+          "doc",
+          normalizeDoc(doc, deprecated: nil) { [self] in
+            resolveLink($0, module: file.target.module, context: [])
+          })
       }
     }
     for (unit, names) in externalImports {
@@ -913,12 +924,19 @@ final class Extractor {
     doc.set("edges", .array(edgeJSON))
     doc.set("entryPoints", array: entryPoints)
     if !tests.isEmpty {
-      doc.set("tests", .object(tests.keys.sorted().map { key in
-        let uses = tests[key]!.sorted { ($0.path, $0.line, $0.name) < ($1.path, $1.line, $1.name) }
-        return (key, .array(uses.map { u in
-          .object([("name", .string(u.name)), ("location", .object([("path", .string(u.path)), ("line", .int(u.line))]))])
-        }))
-      }))
+      doc.set(
+        "tests",
+        .object(
+          tests.keys.sorted().map { key in
+            let uses = tests[key]!.sorted { ($0.path, $0.line, $0.name) < ($1.path, $1.line, $1.name) }
+            return (
+              key,
+              .array(
+                uses.map { u in
+                  .object([("name", .string(u.name)), ("location", .object([("path", .string(u.path)), ("line", .int(u.line))]))])
+                })
+            )
+          }))
     }
     return doc.json
   }

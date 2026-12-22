@@ -40,7 +40,8 @@ struct Request {
   /// Reads a request from its JSON.
   init(json: JSON) throws {
     guard json["protocol"]?.int == 1 else {
-      throw AdapterError(description: "the request speaks protocol \(json["protocol"].map { "\($0)" } ?? "none"); this adapter speaks protocol 1 only")
+      throw AdapterError(
+        description: "the request speaks protocol \(json["protocol"].map { "\($0)" } ?? "none"); this adapter speaks protocol 1 only")
     }
     guard let root = json["root"]?.string else {
       throw AdapterError(description: "the request names no root; give the folder to read in root")
@@ -130,8 +131,10 @@ final class Sym {
   var nameIndex: Int?
 
   /// Makes a symbol.
-  init(usr: String, kind: String, languageKind: String, name: String, module: String, path: [String], file: SourceFile,
-       line: Int, column: Int, exported: Bool, graph: GraphSymbol?, access: String) {
+  init(
+    usr: String, kind: String, languageKind: String, name: String, module: String, path: [String], file: SourceFile,
+    line: Int, column: Int, exported: Bool, graph: GraphSymbol?, access: String
+  ) {
     self.usr = usr
     self.kind = kind
     self.languageKind = languageKind

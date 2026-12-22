@@ -1,0 +1,124 @@
+# Atlas Carries Us config for swift-argument-parser (Apache License 2.0
+# with the Runtime Library Exception, by Apple and the Swift project
+# authors), at commit 6a52f32. The code sits in the submodule
+# corpus/swift/swift-argument-parser:
+#
+#   git submodule update --init --checkout --depth 1 corpus/swift/swift-argument-parser
+#   acu extract -c examples/swift-argument-parser/atlas.yaml -o out/swift-argument-parser.json
+#   acu serve -d out/swift-argument-parser.json
+#
+# The Swift adapter compiles the package once with swift build, into
+# .build/acu inside the submodule. The count snapshot holds the map that
+# the pinned toolchain makes on Linux (adapters/swift/Dockerfile); on macOS
+# two more tools build, so the counts differ there.
+version: 1
+project:
+  name: swift-argument-parser
+  repo: apple/swift-argument-parser
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    swift-argument-parser turns the properties of a Swift type into a
+    command-line interface. A program declares a command as a type that
+    conforms to ParsableCommand, marks its properties with Option, Argument
+    and Flag, and lists its subcommands. The library parses the arguments,
+    fills the properties, prints help and errors, and writes shell
+    completion scripts.
+
+    This map covers the commit 6a52f32 of swift-argument-parser, by Apple
+    and the Swift project authors under the Apache License 2.0 with the
+    Runtime Library Exception. It holds the library, the examples and the
+    two tools that write a manual and a DocC reference. The tests do not
+    appear, except under "Tests that use it".
+languages:
+  - adapter: swift
+    root: ../../corpus/swift/swift-argument-parser
+entryPoints:
+  - plugin: argument-parser
+  - plugin: swift-main
+regions:
+  - id: examples
+    name: Examples and tools
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Examples/**", "Tools/**"]
+    description: >-
+      Small command-line programs built with the library. The examples show
+      one feature each; the two tools read a command's description and
+      write a manual page or a DocC reference.
+    readingTip: Open the entry points to see each command and subcommand.
+  - id: declare
+    name: Declaring commands
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/ArgumentParser/Parsable Types", "Sources/ArgumentParser/Parsable Properties"]
+    description: >-
+      What a program writes: the protocols ParsableCommand and
+      ParsableArguments, the CommandConfiguration, and the property
+      wrappers Option, Argument, Flag and OptionGroup.
+    readingTip: Start with ParsableCommand.
+  - id: parse
+    name: Parsing
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/ArgumentParser/Parsing", "Sources/ArgumentParser/Validators"]
+    description: >-
+      CommandParser splits the arguments, finds the subcommand, and fills
+      each property. The validators check a command's declaration.
+  - id: output
+    name: Help and completions
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Sources/ArgumentParser/Usage", "Sources/ArgumentParser/Completions"]
+    description: The help screens, the error messages, and the completion scripts for bash, zsh and fish.
+  - id: support
+    name: Shared parts
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "Sources/ArgumentParser/Utilities"
+      - "Sources/ArgumentParserToolInfo"
+      - "Sources/ArgumentParserTestHelpers"
+    description: >-
+      Helpers for the rest of the library, the description of a command as
+      data that the tools read, and the helpers of the tests.
+layout:
+  rows:
+    - [examples]
+    - [declare, output]
+    - [parse, support]
+tour:
+  - title: A library and its users
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The examples and the tools sit on top and use the library. A program
+      declares its commands with the types in "Declaring commands". The
+      parser reads the arguments, and the help and completions part writes
+      what a person sees.
+  - title: One subcommand
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "math stats average" }
+    text: >-
+      Math lists Statistics among its subcommands. Statistics sets the
+      commandName stats and lists Average, which takes its name from its
+      type name. Average's run prints the mean, the median or the mode of
+      the values.
+  - title: The way in
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: "swift:ArgumentParser#ParsableCommand.main()" }
+    text: >-
+      @main on a root command calls main(), which calls main(_:) with no
+      arguments. main(_:) parses the command line with parseAsRoot, then
+      calls run on the command that it gets back. An error ends the program
+      through exit(withError:).
+  - title: The parser
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: symbol, id: "swift:ArgumentParser#CommandParser" }
+    text: >-
+      parseAsRoot makes a CommandParser for the root command. Its
+      initializer builds a Tree of command types from each configuration's
+      subcommands. descendingParse then walks down that tree as it reads
+      the arguments.
+  - title: A property wrapper
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: symbol, id: "swift:ArgumentParser#Option" }
+    text: >-
+      @Option on a property of a command makes it a named option, such as
+      --kind on Average. Argument marks a positional value, and Flag a
+      switch with no value.

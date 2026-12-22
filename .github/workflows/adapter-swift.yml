@@ -1,0 +1,19 @@
+# Checks the Swift adapter in its own toolchain image.
+name: Adapter swift
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/swift/**", "examples/lending-swift/**", "examples/swift-argument-parser/**", "corpus/swift/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/swift/**", "examples/lending-swift/**", "examples/swift-argument-parser/**", "corpus/swift/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: swift

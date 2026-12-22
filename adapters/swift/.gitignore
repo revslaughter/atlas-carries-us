@@ -1,3 +1,5 @@
-# Build outputs of the adapter, and of the fixture that its tests build.
+# SwiftPM's build output: the adapter's own build, and the fixture's build
+# for symbol graphs and the index store (.build/acu).
 .build/
-testdata/fixture/.build/
+.swiftpm/
+Package.resolved

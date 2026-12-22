@@ -38,9 +38,12 @@ public protocol RouteCollection {
 
 /// Adds a path prefix to every route of an outer builder.
 public final class GroupedRoutes: RoutesBuilder {
+  /// The builder that receives the routes.
   let outer: RoutesBuilder
+  /// The path segments before each route's own path.
   let prefix: [String]
 
+  /// Makes a builder that adds `prefix` before each route of `outer`.
   init(outer: RoutesBuilder, prefix: [String]) {
     self.outer = outer
     self.prefix = prefix

@@ -19,7 +19,9 @@ final class DocTests: XCTestCase {
 
   /// Callouts leave the description and fill their fields.
   func testCalloutsFillFields() {
-    let doc = normalizeDoc("Does a thing.\n\n- Parameter x: The input.\n- Returns: The output.\n- Note: Be careful.", deprecated: nil) { _ in nil }
+    let doc = normalizeDoc("Does a thing.\n\n- Parameter x: The input.\n- Returns: The output.\n- Note: Be careful.", deprecated: nil) {
+      _ in nil
+    }
     XCTAssertEqual(doc["params"]?["x"]?.string, "The input.")
     XCTAssertEqual(doc["returns"]?.string, "The output.")
     XCTAssertEqual(doc["tags"]?.array?.first?["name"]?.string, "Note")

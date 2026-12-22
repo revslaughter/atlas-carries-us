@@ -35,3 +35,15 @@ func reset(_ req: Request) throws -> Response {
   shared = Library(store: MemoryStore())
   return Response(body: "reset")
 }
+
+/// Registers the statistics route. A proxy in front of the server mounts
+/// it under /v2, which no code here shows; the plugin's prefixes option
+/// adds it.
+func mountAdmin(_ routes: RoutesBuilder) {
+  routes.get("admin", "stats", use: stats)
+}
+
+/// Tells how many stores the server made.
+func stats(_ req: Request) throws -> Response {
+  Response(body: "\(MemoryStore.made)")
+}

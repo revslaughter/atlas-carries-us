@@ -49,7 +49,10 @@ func runProcess(_ program: String, _ arguments: [String], in directory: String? 
   do {
     try process.run()
   } catch {
-    throw AdapterError(description: "cannot start \(program) (\(error.localizedDescription)); install the Swift toolchain, or name its swift program in the option swift")
+    throw AdapterError(
+      description:
+        "cannot start \(program) (\(error.localizedDescription)); install the Swift toolchain, or name its swift program in the option swift"
+    )
   }
   process.waitUntilExit()
   try out.close()
@@ -93,18 +96,22 @@ struct PackageInfo {
 func describePackage(swift: String, root: String) throws -> PackageInfo {
   let result = try runProcess(swift, ["package", "--package-path", root, "describe", "--type", "json"])
   guard result.status == 0, let start = result.stdout.firstIndex(of: "{") else {
-    throw AdapterError(description: "swift package describe failed in \(root):\n\(tail(result.stderr + result.stdout))\nCheck that the folder holds a Package.swift that this toolchain reads")
+    throw AdapterError(
+      description:
+        "swift package describe failed in \(root):\n\(tail(result.stderr + result.stdout))\nCheck that the folder holds a Package.swift that this toolchain reads"
+    )
   }
   let json = try JSON.parse(Data(result.stdout[start...].utf8))
   var targets: [Target] = []
   for t in json["targets"]?.array ?? [] {
-    targets.append(Target(
-      name: t["name"]?.string ?? "",
-      module: t["c99name"]?.string ?? t["name"]?.string ?? "",
-      path: t["path"]?.string ?? "",
-      type: t["type"]?.string ?? "",
-      sources: (t["sources"]?.array ?? []).compactMap(\.string),
-      isSwift: t["module_type"]?.string == "SwiftTarget"))
+    targets.append(
+      Target(
+        name: t["name"]?.string ?? "",
+        module: t["c99name"]?.string ?? t["name"]?.string ?? "",
+        path: t["path"]?.string ?? "",
+        type: t["type"]?.string ?? "",
+        sources: (t["sources"]?.array ?? []).compactMap(\.string),
+        isSwift: t["module_type"]?.string == "SwiftTarget"))
   }
   targets.sort { $0.name < $1.name }
   return PackageInfo(name: json["name"]?.string ?? "package", targets: targets)
@@ -131,7 +138,10 @@ func buildPackage(swift: String, root: String, scratch: String, modules: [Target
   while index < runs.count {
     let result = try runProcess(swift, runs[index])
     guard result.status == 0 else {
-      throw AdapterError(description: "swift build failed in \(root):\n\(tail(result.stdout + "\n" + result.stderr))\nFix the build, or map a package that this toolchain builds (see docs/adapters/swift.md, Limits)")
+      throw AdapterError(
+        description:
+          "swift build failed in \(root):\n\(tail(result.stdout + "\n" + result.stderr))\nFix the build, or map a package that this toolchain builds (see docs/adapters/swift.md, Limits)"
+      )
     }
     if index == 0 {
       for target in modules where !FileManager.default.fileExists(atPath: graphs + "/" + target.module + ".symbols.json") {
@@ -164,7 +174,8 @@ func findIndexStore(scratch: String) throws -> String {
   }
   walk(scratch, depth: 6)
   guard let store = found.first else {
-    throw AdapterError(description: "the build in \(scratch) wrote no index store; run without skipBuild, or with a toolchain that indexes while it builds")
+    throw AdapterError(
+      description: "the build in \(scratch) wrote no index store; run without skipBuild, or with a toolchain that indexes while it builds")
   }
   return store
 }

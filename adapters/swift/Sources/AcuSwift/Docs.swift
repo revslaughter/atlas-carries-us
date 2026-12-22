@@ -128,11 +128,11 @@ func inlineMarkdown(_ text: String, resolve: LinkResolver) -> String {
       flush()
       out += "[" + escapeInline(url) + "](" + url + ")"
       i = end + 1
-    } else if (c == "*" || c == "_"), i + 1 < chars.count, chars[i + 1] == c, let end = find([c, c], from: i + 2), end > i + 2 {
+    } else if c == "*" || c == "_", i + 1 < chars.count, chars[i + 1] == c, let end = find([c, c], from: i + 2), end > i + 2 {
       flush()
       out += "**" + inlineMarkdown(String(chars[(i + 2)..<end]), resolve: resolve) + "**"
       i = end + 2
-    } else if (c == "*" || c == "_"), i + 1 < chars.count, chars[i + 1] != " ", c == "*" || i == 0 || !chars[i - 1].isLetter,
+    } else if c == "*" || c == "_", i + 1 < chars.count, chars[i + 1] != " ", c == "*" || i == 0 || !chars[i - 1].isLetter,
       let end = find([c], from: i + 1), end > i + 1, chars[end - 1] != " ",
       c == "*" || end + 1 == chars.count || !chars[end + 1].isLetter
     {
@@ -160,7 +160,9 @@ func linkLabel(_ target: String) -> String {
 func stripDisambiguation(_ component: String) -> String {
   guard let dash = component.lastIndex(of: "-"), dash != component.startIndex else { return component }
   let suffix = component[component.index(after: dash)...]
-  if suffix.hasPrefix("swift.") || (suffix.count <= 6 && suffix.allSatisfy { $0.isLetter || $0.isNumber } && !component[..<dash].hasSuffix("(")) {
+  if suffix.hasPrefix("swift.")
+    || (suffix.count <= 6 && suffix.allSatisfy { $0.isLetter || $0.isNumber } && !component[..<dash].hasSuffix("("))
+  {
     if component[..<dash].contains(where: { $0.isLetter || $0 == ")" }) {
       return String(component[..<dash])
     }
@@ -308,7 +310,8 @@ private func blocks(_ lines: [String], resolve: LinkResolver) -> (blocks: [JSON]
       endParagraph()
       let level = trimmed.prefix { $0 == "#" }.count
       let text = trimmed.dropFirst(level).trimmingCharacters(in: .whitespaces)
-      out.append(.object([("type", .string("heading")), ("level", .int(min(level, 6))), ("text", .string(inlineMarkdown(text, resolve: resolve)))]))
+      out.append(
+        .object([("type", .string("heading")), ("level", .int(min(level, 6))), ("text", .string(inlineMarkdown(text, resolve: resolve)))]))
       i += 1
     } else if trimmed.hasPrefix(">") {
       endParagraph()
@@ -336,10 +339,11 @@ private func blocks(_ lines: [String], resolve: LinkResolver) -> (blocks: [JSON]
         }
         i += 1
       }
-      out.append(.object([
-        ("type", .string("list")), ("ordered", .bool(first.ordered)),
-        ("items", .array(items.map { .string(inlineMarkdown($0, resolve: resolve)) })),
-      ]))
+      out.append(
+        .object([
+          ("type", .string("list")), ("ordered", .bool(first.ordered)),
+          ("items", .array(items.map { .string(inlineMarkdown($0, resolve: resolve)) })),
+        ]))
     } else if trimmed.hasPrefix("@") && (trimmed.hasSuffix("{") || trimmed.hasSuffix(")") || trimmed.hasSuffix("}")) {
       // A DocC directive, such as @Metadata { ... }, holds no prose.
       endParagraph()

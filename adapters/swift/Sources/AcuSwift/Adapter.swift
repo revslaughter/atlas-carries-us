@@ -58,7 +58,8 @@ public func runAdapter(arguments: [String]) -> Int32 {
         i += 1
         continue
       }
-      guard ["--root", "--repo-root", "--include", "--exclude", "--tests", "--plugin", "--out"].contains(flag), i + 1 < arguments.count else {
+      guard ["--root", "--repo-root", "--include", "--exclude", "--tests", "--plugin", "--out"].contains(flag), i + 1 < arguments.count
+      else {
         say("the flag \(flag) is unknown or lacks its value; run \(adapterName) -help for the flags")
         return 2
       }

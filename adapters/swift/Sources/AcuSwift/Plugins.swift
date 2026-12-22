@@ -99,7 +99,9 @@ extension Extractor {
     var i = open + 1
     while i < close {
       let t = tf.tokens[i]
-      if t.kind == .identifier, let colon = tf[safe: i + 1], colon.kind == .punct, colon.text == ":", tf.tokens[i - 1].text == "(" || tf.tokens[i - 1].text == "," {
+      if t.kind == .identifier, let colon = tf[safe: i + 1], colon.kind == .punct, colon.text == ":",
+        tf.tokens[i - 1].text == "(" || tf.tokens[i - 1].text == ","
+      {
         break
       }
       if t.kind == .string, let v = t.value { out.append(v) }
