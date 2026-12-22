@@ -25,7 +25,7 @@ Your prompt names a lens and a target:
    then `git checkout --detach audit/<name>` or `origin/main`). Never switch
    a branch in the main working tree.
 2. You may read every file in the repository at the target, including the
-   files in `rules_files` of `.claude/agentic.json`, `docs/`, and the README.
+   files in `rules_files` of `.qizzical/agentic.json`, `docs/`, and the README.
    Do not read GitHub issues, PRs, review comments, or the git log: you must
    not inherit what other reviewers believed.
 3. You may write scratch tests and scripts in your worktree, and run the
@@ -44,7 +44,7 @@ Your prompt names a lens and a target:
 
 ## Your lens
 
-Read `docs/agentic/audit-lenses.md`. Find your row in the table (the goal
+Read `.qizzical/audit-lenses.md`. Find your row in the table (the goal
 and the main files) and your brief in section 2. Answer every question of
 the brief. For each question give a finding, or one line that says why the
 code stays safe, with the file and line of the guard.
@@ -59,7 +59,7 @@ Return one report as your final message, with four parts.
 
 ### 1. Findings
 
-Write each finding as one block that `scripts/agentic/audit.py` reads, at the
+Write each finding as one block that `.claude/skills/qizzical/scripts/audit.py` reads, at the
 left margin of your report. The fence has four backticks and the word
 `finding`. Each line reads `key: value`, and a value continues on the lines
 that start with two spaces. Required keys: `id` (`F-<lens>-<n>`), `lens`,

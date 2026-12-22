@@ -1,0 +1,2 @@
+// Names the Gradle project of the fixture's web layer.
+rootProject.name = 'lending-web'

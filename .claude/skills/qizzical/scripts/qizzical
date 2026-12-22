@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""The qizzical launcher: project context, updates, and the process scripts.
+
+    qizzical context          what the skill needs at the start of a run
+    qizzical doctor [--fix]   check the tools, settings, labels and files; --fix creates the labels
+    qizzical update           pull the qizzical clone and reinstall (the skill asks you first)
+    qizzical issue N [PR]     print an issue (title, labels, body, comments) through `gh api`
+    qizzical ready PR...      mark draft PRs ready for review, by the method that works
+    qizzical approve PR --quote "<answer>" [--paths a,b]
+                              record the developer's answer: quote comment, human-approved, scope grant
+    qizzical claim KIND REF   claim work before an agent starts it (start, review, fix,
+                              decision, release); `next` prints the exact claim
+    qizzical lessons tally|check
+                              what reviews keep finding, against .qizzical/lessons.md
+    qizzical cleanup [--dry-run]
+                              delete retired agents and old copies of the process
+    qizzical decide PR fix|overrule --quote "<answer>"
+                              record the developer's answer to an escalated PR
+    qizzical <verb> ...       run a process script: next, gate, guard, scrum, snapshot,
+                              ci, l2, audit, tokens, digest, eval, body, after-merge, decisions
+
+`context` prints one `KEY value` line each. `INSTALL_BRANCH` replaces the update check for a branch install.
+`UPDATE_AVAILABLE` appears when the
+commit hash of `main` at the source differs from the installed VERSION. The
+launcher never updates by itself. Needs python3 and git.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(os.path.abspath(__file__)).parent  # not resolve(): keep a linked install's path
+SKILL = HERE.parent
+ROOT = SKILL.parent.parent.parent
+CLONE = Path(os.environ.get("QIZZICAL_HOME", Path.home() / ".qizzical")) / "src"
+VERBS = {"next": "orchestrate-next.py", "gate": "merge-gate.py", "guard": "pr-guard.py",
+         "scrum": "scrum.py", "snapshot": "scrum.py", "ci": "local-ci.py", "l2": "l2-precheck.py",
+         "audit": "audit.py", "tokens": "token-report.py", "digest": "transcript-digest.py",
+         "eval": "review-eval.py", "body": "pr-body.py", "after-merge": "after-merge.py",
+         "decisions": "decisions.py", "approve": "approve.py", "claim": "claim.py",
+         "cleanup": "cleanup.py", "lessons": "lessons.py"}
+
+
+def run(*cmd: str, cwd: Path | None = None, timeout: int = 20) -> tuple[int, str]:
+    """Return code and output. On success the output is stdout only: `gh` writes hints to
+    stderr (for example "use gh event listen"), and a caller that compares or parses the
+    output must not see them (#75). On failure stderr is added, so the error keeps its text."""
+    try:
+        r = subprocess.run(list(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e)
+    if r.returncode == 0:
+        return 0, r.stdout.strip()
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def installed() -> dict:
+    """The installed version and source: {"version": ..., "url": ...}."""
+    v = (SKILL / "VERSION").read_text().strip() if (SKILL / "VERSION").exists() else ""
+    src = json.loads((SKILL / ".source").read_text()) if (SKILL / ".source").exists() else {}
+    return {"version": v, "url": src.get("url", ""), "branch": src.get("branch", "")}
+
+
+def remote_main(url: str) -> str:
+    """The commit hash of `main` at the source, or "" when it cannot be read (offline, no url)."""
+    if not url:
+        return ""
+    rc, out = run("git", "ls-remote", url, "refs/heads/main")
+    return out.split()[0] if rc == 0 and out else ""
+
+
+def linked() -> bool:
+    """True when the skill folder is a link to a source tree (this repo's own dogfood)."""
+    return SKILL.is_symlink()
+
+
+def context() -> int:
+    me = installed()
+    print(f"VERSION {me['version'] or 'unknown'}")
+    print(f"SOURCE {me['url'] or 'unknown'}")
+    latest = "" if linked() else remote_main(me["url"])
+    if linked():
+        print(f"UPDATE_CHECK linked to {SKILL.resolve()} (no update needed)")
+    elif me["branch"]:
+        print(f"INSTALL_BRANCH {me['branch']} (installed {me['version'][:12]}). This install is from a branch, "
+              "not main; an update would replace it with main. No update is offered. Ask the developer.")
+    elif not latest:
+        print("UPDATE_CHECK unavailable (the source did not answer)")
+    elif latest != me["version"]:
+        print(f"UPDATE_AVAILABLE {latest} (installed {me['version'][:12]}). Ask the developer before you update.")
+    else:
+        print("UPDATE_CHECK current")
+    cfg = ROOT / ".qizzical" / "agentic.json"
+    print(f"SETTINGS {'present' if cfg.exists() else 'MISSING: run the install, or create .qizzical/agentic.json'}")
+    print(f"GH {'ok' if run('gh', 'api', 'rate_limit', '--jq', '.resources.core.limit')[0] == 0 else 'NOT LOGGED IN: run gh auth login'}")
+    rc, branch = run("git", "branch", "--show-current", cwd=ROOT)
+    print(f"BRANCH {branch if rc == 0 else 'unknown'}")
+    print(f"INDEX {'acu on PATH' if shutil.which('acu') else 'not installed (search and symbol commands arrive later)'}")
+    return 0
+
+
+def doctor(fix: bool) -> int:
+    """Check what the toolkit needs. Exit 1 when something it cannot do without is missing."""
+    bad = 0
+
+    def line(ok: bool | None, what: str, hint: str = "") -> None:
+        nonlocal bad
+        bad += ok is False
+        print(f"{'ok  ' if ok else 'MISS' if ok is False else 'warn'} {what}" + (f"  -> {hint}" if hint and not ok else ""))
+
+    line(sys.version_info >= (3, 9), f"python3 {sys.version_info[0]}.{sys.version_info[1]} (3.9 or later)", "install python3 3.9+")
+    line(bool(shutil.which("git")), "git", "install git")
+    line(bool(shutil.which("gh")), "gh", "install the GitHub CLI")
+    login = run("gh", "api", "rate_limit")[0] == 0 if shutil.which("gh") else False
+    line(login, "gh logged in", "run gh auth login")
+    if login:
+        rc, out = run("gh", "api", "repos/{owner}/{repo}", "--jq", ".permissions.push")
+        line(out.strip() == "true" if rc == 0 else False, "push access to the repo", "the gh login needs write access")
+    line(True if shutil.which("claude") else None, "claude on PATH", "you run /qizzical inside Claude Code")
+    cfg = ROOT / ".qizzical" / "agentic.json"
+    line(cfg.exists(), ".qizzical/agentic.json", "run the install")
+    if cfg.exists():
+        try:
+            data = json.loads(cfg.read_text())
+        except ValueError as e:
+            line(False, f".qizzical/agentic.json parses ({e})", "fix the JSON")
+            data = {}
+        line(bool(data.get("checks")) or None, "`checks` set (commands run before each push)",
+             "list your test and lint commands in .qizzical/agentic.json")
+        line(bool(data.get("rules_files")), "`rules_files` set", "name the files that every agent reads")
+    for rel, what in ((".github/workflows/qizzical.yml", "CI workflow (the guard)"),
+                      (".github/pull_request_template.md", "PR template")):
+        line((ROOT / rel).exists(), what, "run the install")
+    sys.path.insert(0, str(HERE))
+    import workflow_check  # noqa: E402
+    for msg in workflow_check.check(ROOT):
+        line(False, f"CI workflow (the guard): {msg}",
+             f"your workflow is older than the template; copy the job from {workflow_check.TEMPLATE} in the qizzical clone")
+    sys.path.insert(0, str(HERE))
+    import codeindex  # noqa: E402
+    ckind, ctext = codeindex.state()
+    if ckind in ("absent", "off"):
+        print(f"note {ctext} (optional; not a problem)")
+    else:
+        line(True if ckind == "ready" else None, ctext)
+    agents = next((ROOT / n for n in ("AGENTS.md", "CLAUDE.md") if (ROOT / n).exists()), None)
+    line(bool(agents and "<!-- qizzical:start -->" in agents.read_text()), "qizzical section in AGENTS.md or CLAUDE.md", "run the install")
+    gi = ROOT / ".gitignore"
+    line(gi.exists() and ".claude/worktrees/" in gi.read_text().splitlines(), ".gitignore holds .claude/worktrees/", "run the install")
+    sys.path.insert(0, str(HERE))
+    import hooks  # noqa: E402
+    for point in hooks.POINTS:
+        runnable, skipped = hooks.discover(point)
+        for path in runnable:
+            line(True, f"hook {point}/{os.path.basename(path)}")
+        for name in skipped:
+            line(None, f"hook {point}/{name} has no executable bit, so it does not run", f"chmod +x .qizzical/hooks/{point}/{name}")
+    if login:
+        sys.path.insert(0, str(HERE))
+        import scrum  # noqa: E402
+        have = {lb["name"] for lb in scrum.ghlib.pages("labels")}
+        missing = [n for n, _, _ in scrum.OWN_LABELS + scrum.PROCESS_LABELS if n not in have]
+        if missing and fix:
+            subprocess.run([sys.executable, str(HERE / "scrum.py"), "labels"], cwd=ROOT)
+            missing = []
+        line(not missing, "labels of the process" + (f" (missing: {', '.join(missing[:6])}{'...' if len(missing) > 6 else ''})" if missing else ""),
+             "run `qizzical doctor --fix`")
+    print(f"\n{bad} problem(s)." if bad else "\nReady.")
+    return 1 if bad else 0
+
+
+def update() -> int:
+    if linked():
+        print(f"qizzical: the skill is a link to {SKILL.resolve()}; pull that tree instead.", file=sys.stderr)
+        return 2
+    me = installed()
+    if not me["url"]:
+        print("qizzical: no source url recorded. Reinstall from a clone of the qizzical repo.", file=sys.stderr)
+        return 2
+    if not (CLONE / ".git").exists():
+        CLONE.parent.mkdir(parents=True, exist_ok=True)
+        rc, out = run("git", "clone", "-q", me["url"], str(CLONE), timeout=300)
+        if rc:
+            print(f"qizzical: clone failed: {out}", file=sys.stderr)
+            return 1
+    for cmd in (("git", "fetch", "-q", "origin", "main"), ("git", "checkout", "-q", "main"),
+                ("git", "merge", "-q", "--ff-only", "origin/main")):
+        rc, out = run(*cmd, cwd=CLONE, timeout=120)
+        if rc:
+            print(f"qizzical: `{' '.join(cmd)}` failed in {CLONE}: {out}\n"
+                  "qizzical: fix the clone by hand, or delete it and run update again.", file=sys.stderr)
+            return 1
+    return subprocess.run([sys.executable, str(CLONE / "install.py"), str(ROOT), "--update"]).returncode
+
+
+def issue(n: str) -> int:
+    """Print one issue or PR with its comments. `gh issue view` needs GraphQL, which some
+    sessions refuse; `gh api` always works."""
+    rc, out = run("gh", "api", f"repos/{{owner}}/{{repo}}/issues/{n}", timeout=60)
+    if rc:
+        print(f"qizzical: cannot read #{n}: {out[-300:]}", file=sys.stderr)
+        return 1
+    d = json.loads(out)
+    print(f"#{d['number']} {d['title']}  [{d['state']}]")
+    print("labels: " + ", ".join(lb["name"] for lb in d.get("labels", [])))
+    print("\n" + (d.get("body") or "(no body)"))
+    rc, out = run("gh", "api", "--paginate", f"repos/{{owner}}/{{repo}}/issues/{n}/comments?per_page=100", timeout=60)
+    for c in (json.loads(out) if rc == 0 and out.startswith("[") else []):
+        print(f"\n--- {c['user']['login']} {c['created_at']}\n{c.get('body') or ''}")
+    return 0
+
+
+def ready(prs: list[str]) -> int:
+    """Mark draft PRs ready. `PATCH draft=false` does nothing. `gh pr ready` uses GraphQL, which
+    cloud sessions block; the REST route `ccr/ready_for_review` is the fallback. Success is
+    reported only when the PR reads back as not a draft. A PR that is not a draft is skipped."""
+    bad = 0
+    pr = "repos/{owner}/{repo}/pulls/%s"
+    for n in (p.lstrip("#") for p in prs):
+        rc, out = run("gh", "api", pr % n, "--jq", ".draft", timeout=60)
+        if rc:
+            print(f"qizzical: cannot read PR #{n}: {out[-200:]}", file=sys.stderr)
+            bad += 1
+            continue
+        if out.strip() != "true":
+            print(f"#{n} is already ready")
+            continue
+        rc, out = run("gh", "pr", "ready", n, timeout=60)
+        if rc:
+            rc, out = run("gh", "api", "-X", "POST", pr % n + "/ccr/ready_for_review", timeout=60)
+        if rc == 0:
+            rc2, out2 = run("gh", "api", pr % n, "--jq", ".draft", timeout=60)
+            if rc2 or out2.strip() != "false":
+                rc, out = 1, "PR still reads as a draft"
+        if rc:
+            print(f"qizzical: cannot mark #{n} ready: {out[-200:]}", file=sys.stderr)
+            bad += 1
+        else:
+            print(f"#{n} marked ready")
+    return 1 if bad else 0
+
+
+def run_script(name: str, args: list[str]) -> int:
+    """Run a process script of this directory with the output going straight through."""
+    return subprocess.run([sys.executable, str(HERE / name), *args], cwd=ROOT).returncode
+
+
+def gate(rest: list[str], runner=run_script) -> int:
+    """`gate PR [--merge]`: run merge-gate.py. After exit 0 with --merge, run `after-merge.py PR`.
+    A failure of after-merge gives a `qizzical:` message and a non-zero exit; the merge stays."""
+    code = runner("merge-gate.py", rest)
+    if code != 0 or "--merge" not in rest:
+        return code
+    pr, local_ci, skip = None, None, False
+    for i, a in enumerate(rest):
+        if skip:
+            skip = False
+        elif a == "--local-ci":
+            local_ci, skip = (rest[i + 1] if i + 1 < len(rest) else None), True
+        elif a.startswith("--local-ci="):
+            local_ci = a.split("=", 1)[1]
+        elif a.isdigit() and pr is None:
+            pr = a
+    if pr is None:
+        print("qizzical: merged, but no PR number in the arguments, so after-merge did not run.", file=sys.stderr)
+        return 1
+    sys.stdout.flush()
+    after = runner("after-merge.py", [pr] + (["--local-ci", local_ci] if local_ci else []))
+    if after != 0:
+        print(f"qizzical: PR #{pr} is merged, but after-merge.py failed (exit {after}). "
+              f"Run `qizzical after-merge {pr}` again.", file=sys.stderr)
+        return after
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    verb, rest = argv[0], argv[1:]
+    if verb == "context":
+        return context()
+    if verb == "update":
+        return update()
+    if verb == "doctor":
+        return doctor("--fix" in rest)
+    if verb == "issue" and rest:
+        return issue(rest[0])
+    if verb == "ready":
+        if not rest:
+            print("usage: qizzical ready PR...", file=sys.stderr)
+            return 2
+        return ready(rest)
+    if verb == "gate":
+        return gate(rest)
+    if verb == "decide":
+        return run_script("claim.py", ["decide", *rest])
+    if verb in VERBS:
+        extra = ["snapshot"] if verb == "snapshot" else []
+        return subprocess.run([sys.executable, str(HERE / VERBS[verb]), *extra, *rest], cwd=ROOT).returncode
+    print(f"qizzical: unknown command '{verb}'. Run `qizzical --help`.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

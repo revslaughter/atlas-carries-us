@@ -65,6 +65,25 @@ from the nightly that `NIGHTLY` in `adapters/rust/src/toolchain.rs` names.
 Install it with
 `rustup toolchain install nightly-2026-11-01 --profile minimal --component rust-src,rust-analyzer`.
 
+## Run the checks in Docker
+
+Docker is installed on each machine the developer uses, but it is not always
+running. Before you run the checks locally, check it:
+
+1. Run `docker info`. If it fails, start the docker daemon. If that fails,
+   tell the developer to start it. Do not run the checks outside Docker to get around it.
+3. Build the pinned toolchain image once per Dockerfile change:
+   `docker build --target toolchain -t acu-toolchain .` (add
+   `--build-arg REGISTRY=mirror.gcr.io` on a pull limit; see "Working in a
+   restricted network", item 1).
+4. Run the quick checks in it, with the working tree mounted:
+   `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh --quick`.
+
+Use the image when the local tools differ from the pinned versions. For
+example, a local Go or Rust nightly that differs from the `Dockerfile` fails
+checks that pass in CI. Name the tool versions in your report when you use
+the image.
+
 ## Dogfood the map server
 
 `.mcp.json` registers this project's own map as the MCP server `atlas`:
@@ -96,36 +115,6 @@ to find your way in this code while you change it.
    `claude mcp add --scope local atlas -- ./target/release/acu mcp`.
 7. Another client takes the same command. `acu agent-snippet` prints an
    entry with absolute paths for it.
-
-## How agents build this project
-
-Each work package (WP) is one GitHub issue, one branch, and one PR. The
-rules are in `docs/agentic/process.md`. The settings are in
-`.claude/agentic.json`.
-
-1. To run the build, start a session on sonnet at effort low, then run
-   `/orchestrate`. Run `/scrum` first when the backlog needs priorities.
-2. Before any push, run each command of the `checks` setting.
-3. PRs follow `docs/agentic/pull-requests.md`. A PR that closes an issue
-   leads with `Closes #N`, and uses no other closing keyword.
-4. GitHub holds the state. `scripts/agentic/scrum.py snapshot` prints it.
-   This file holds no status.
-5. Each correction of the orchestrator becomes a rule once, with a row in
-   `docs/agentic/corrections.md`. Each `/scrum` reviews the orchestrator's
-   own decisions (`/decisions` between meetings). The coach reads each run and opens one `QI`
-   issue with proposals.
-6. Before you merge a change to a reviewer agent, run the reviewer eval
-   (`docs/agentic/review-eval.md`) and give both scores in the PR.
-7. In a story-first epic (`docs/agentic/process.md` section 8), the tests
-   are the spec. Do not change a protected path (`epic_protected`). When
-   your tests pass, add your own WP ID, and no other, to the test gate
-   file (`docs/agentic/testgate.md`).
-8. The adversarial audit (`/audit`, `docs/agentic/adversarial-review.md`)
-   runs between waves, on opus, on a frozen `main`. Auditors and verifiers
-   never push, comment, or open a PR. While an audit holds the merge freeze
-   (an open issue with the label `audit:freeze`), merge nothing: the merge
-   gate fails. Edit `docs/agentic/audit-lenses.md` to fit the project before
-   the first audit.
 
 ## Rules
 
@@ -203,3 +192,37 @@ Ask the maintainer before you:
    fetches them from crates.io on a first run.
 5. The Python adapter needs only `python3` (3.12 or later; the image pins 3.13)
    at run time. It makes no network call and installs nothing.
+
+<!-- qizzical:start -->
+## How agents build this project
+
+Each work package (WP) is one GitHub issue, one branch, and one PR. The
+rules are in `.claude/skills/qizzical/docs/process.md`. The settings are in
+`.qizzical/agentic.json`.
+
+1. To run the build, start Claude Code in the repo on the cheapest model at low
+   effort, then run `/qizzical`. It asks what to do, and offers a scrum first.
+2. Before any push, run each command of the `checks` setting.
+3. PRs follow `.claude/skills/qizzical/docs/pull-requests.md`. A PR that closes an issue
+   leads with `Closes #N`, and uses no other closing keyword.
+4. GitHub holds the state. `.claude/skills/qizzical/scripts/scrum.py snapshot` prints it.
+   This file holds no status.
+5. Each correction of the orchestrator becomes a rule once, with a row in
+   `.qizzical/corrections.md`. Each `/qizzical scrum` reviews the orchestrator's
+   own decisions (`/qizzical decisions` between meetings). The coach reads each run and opens one `QI`
+   issue with proposals.
+6. Before you merge a change to a reviewer agent, run the reviewer eval
+   (`.claude/skills/qizzical/docs/review-eval.md`) and give both scores in the PR.
+   The rule starts when `.qizzical/review-eval-cases.json` holds 5 cases;
+   until then the PR says "no eval cases" and nothing blocks on it.
+7. In a story-first epic (`.claude/skills/qizzical/docs/process.md` section 8), the tests
+   are the spec. Do not change a protected path (`epic_protected`). When
+   your tests pass, add your own WP ID, and no other, to the test gate
+   file (`.claude/skills/qizzical/docs/testgate.md`).
+8. The adversarial audit (`/qizzical audit`, `.claude/skills/qizzical/docs/adversarial-review.md`)
+   runs between waves, on opus, on a frozen `main`. Auditors and verifiers
+   never push, comment, or open a PR. While an audit holds the merge freeze
+   (an open issue with the label `audit:freeze`), merge nothing: the merge
+   gate fails. Edit `.qizzical/audit-lenses.md` to fit the project before
+   the first audit.
+<!-- qizzical:end -->

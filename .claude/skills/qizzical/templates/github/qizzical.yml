@@ -1,0 +1,83 @@
+# The checks of the qizzical skill (.claude/skills/qizzical/docs/process.md).
+# Copy the jobs into your own CI workflow, or keep this file as it is.
+name: qizzical
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  # A push to main gives the base head its own check runs, so the
+  # orchestrator can tell a check that was already red on main from one
+  # that a PR broke (ghlib.ci_of).
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  protected-paths:
+    # A draft runs no CI (section 4.11). The implementer and the
+    # orchestrator run the same guard on the draft with --pr.
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check paths and tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        # The guard and its settings run from the base commit, so a PR
+        # cannot change the guard that checks it. The first PR that adds
+        # the guard runs its own copy: the base has none yet. HEAD is
+        # GitHub's merge of the PR into the base, so its first parent is
+        # the true base.
+        run: |
+          if [ "$(git rev-list --parents -n 1 "$HEAD" | wc -w)" -eq 3 ]; then
+            BASE=$(git rev-parse "$HEAD^1")
+          fi
+          guard=.claude/skills/qizzical/scripts/pr-guard.py
+          if git cat-file -e "$BASE:.claude/skills/qizzical/scripts/pr-guard.py" 2>/dev/null; then
+            git worktree add -q --detach "$RUNNER_TEMP/guard" "$BASE"
+            guard="$RUNNER_TEMP/guard/.claude/skills/qizzical/scripts/pr-guard.py"
+          fi
+          python3 "$guard" --base "$BASE" --head "$HEAD" --base-ref "$BASE_REF" --head-ref "$HEAD_REF"
+
+  scripts:
+    if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # The installer writes no tests into the scripts folder, so this step
+      # byte-compiles every script there (no __pycache__ is written). A
+      # syntax error fails the job. "qizzical doctor" is left out: it needs gh.
+      - name: Compile the qizzical scripts
+        run: |
+          python3 -B - <<'PY'
+          import pathlib, sys
+          d = pathlib.Path(".claude/skills/qizzical/scripts")
+          files = sorted(p for p in d.iterdir() if p.is_file() and (p.suffix == ".py" or p.name == "qizzical"))
+          if not files:
+              sys.exit(f"no scripts in {d}")
+          for p in files:
+              compile(p.read_text(), str(p), "exec")
+          print(f"compiled {len(files)} scripts")
+          PY
+      # The installer replaces the lines between the two markers with one
+      # step per command of "checks" in .qizzical/agentic.json.
+      # qizzical:checks:start
+      - name: Run the checks
+        run: echo "The checks setting in .qizzical/agentic.json is not set. Add the test commands there, and this job runs them."
+      # qizzical:checks:end

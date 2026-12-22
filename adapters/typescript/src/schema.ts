@@ -78,7 +78,7 @@ export interface Doc {
   /** The comment as written, without comment markers. */
   raw: string;
   /** The comment style: "tsdoc" when it uses a tag that only TSDoc defines, else "jsdoc". */
-  format: "jsdoc" | "tsdoc";
+  format: "jsdoc" | "tsdoc" | "javadoc";
   /** The first sentence, in the inline subset. The map draws it on every box. */
   summary: string;
   /** The whole comment as a list of blocks. */

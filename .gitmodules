@@ -51,3 +51,8 @@
 [submodule "corpus/cpp/fmt"]
 	path = corpus/cpp/fmt
 	url = https://github.com/fmtlib/fmt
+[submodule "corpus/java/spring-petclinic"]
+	path = corpus/java/spring-petclinic
+	url = https://github.com/spring-projects/spring-petclinic
+	shallow = true
+	update = none

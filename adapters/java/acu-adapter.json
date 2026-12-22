@@ -1,0 +1,14 @@
+{
+  "$comment": "The Java adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "java",
+  "title": "Java",
+  "plugins": ["java-main", "jaxrs", "spring-mvc"],
+  "program": "acu-adapter-java",
+  "dev": {
+    "marker": "pom.xml",
+    "built": "target/acu-adapter-java.jar",
+    "build": "mvn -B -q -f adapters/java/pom.xml -DskipTests package",
+    "command": ["java", "-jar", "{dir}/target/acu-adapter-java.jar"]
+  },
+  "hint": "a launcher named acu-adapter-java that runs java -jar on acu-adapter-java.jar, built with mvn -f adapters/java/pom.xml package; it needs a JDK 25"
+}
