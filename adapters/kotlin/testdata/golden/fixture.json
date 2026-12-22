@@ -1,0 +1,5993 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-kotlin",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "kotlin"
+    ],
+    "adapters": [
+      {
+        "name": "kotlin",
+        "version": "0.1.0",
+        "language": "kotlin",
+        "root": ".",
+        "notes": [
+          "Without the project's dependencies on the class path (the options classpath or classpathFile), edges to framework and library types drop out; edges between the project's own types stay.",
+          "Calls from Kotlin into the project's Java code resolve, but make no edge: the Java adapter maps the Java code.",
+          "Compiler plugins (kotlinx.serialization, Compose, Parcelize) and annotation processors (kapt, KSP) do not run, so the members that they generate do not appear.",
+          "Source sets of other platforms than the JVM stay out.",
+          "A call through an interface or a base class points at that type's member; the viewer follows implements, extends and overrides edges.",
+          "Calls in a property's initializer, delegate and accessors count for the property; calls in an init block count for the constructors, and make no edge in a class without an explicit constructor.",
+          "Reflection, dependency injection and proxies hide what code runs; the map shows only the calls that the code writes.",
+          "A function's ID holds its parameter types only when an overload shares its name, so adding an overload changes the ID of the function that had none.",
+          "Lambdas, local functions, anonymous objects and local classes make no symbols; their calls count for the member around them.",
+          "The session could not resolve 3 names; give the project's dependencies with the option classpath or classpathFile to see edges to them.",
+          "Compiler plugins and annotation processors stay off, so the members that these annotations generate do not appear: kotlinx.serialization.Serializable.",
+          "These packages span two or more projects; each sits under the project of its first file: org.example.lending.report (lending-cli, lending-report).",
+          "These source sets of other platforms than the JVM stay out: lending-core (jsMain).",
+          "4 actual declarations link to their expect declarations with implements edges.",
+          "These files hold syntax errors, so parts of them may be missing: lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "kt:file:lending-cli/src/main/kotlin/Quick.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Quick.kt",
+      "path": "lending-cli/src/main/kotlin/Quick.kt",
+      "parent": "kt:pkg:(default)",
+      "language": "kotlin",
+      "doc": {
+        "raw": "A file in the default package: a quick count of a new library's stock.",
+        "format": "plain",
+        "summary": "A file in the default package: a quick count of a new library's stock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A file in the default package: a quick count of a new library's stock."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendCtl.kt",
+      "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+      "parent": "kt:pkg:org.example.lending.cli",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The command line of the library.",
+        "format": "plain",
+        "summary": "The command line of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The command line of the library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-cli/src/main/kotlin/org/example/lending/report/ConsoleReport.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "ConsoleReport.kt",
+      "path": "lending-cli/src/main/kotlin/org/example/lending/report/ConsoleReport.kt",
+      "parent": "kt:pkg:org.example.lending.report",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The report for a terminal: the command line's part of the report package.",
+        "format": "plain",
+        "summary": "The report for a terminal: the command line's part of the report package.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The report for a terminal: the command line's part of the report package."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Book.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "parent": "kt:pkg:org.example.lending",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The books of the library and how a reader names them.",
+        "format": "plain",
+        "summary": "The books of the library and how a reader names them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books of the library and how a reader names them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "parent": "kt:pkg:org.example.lending",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The library: the rules for lending a book and giving it back.",
+        "format": "plain",
+        "summary": "The library: the rules for lending a book and giving it back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library: the rules for lending a book and giving it back."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Loan.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+      "parent": "kt:pkg:org.example.lending",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The loans of the library: open ones, and closed ones with their end.",
+        "format": "plain",
+        "summary": "The loans of the library: open ones, and closed ones with their end.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans of the library: open ones, and closed ones with their end."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Status.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+      "parent": "kt:pkg:org.example.lending",
+      "language": "kotlin",
+      "doc": {
+        "raw": "Where a book sits.",
+        "format": "plain",
+        "summary": "Where a book sits.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where a book sits."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Draft.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt",
+      "parent": "kt:pkg:org.example.lending.drafts",
+      "language": "kotlin",
+      "doc": {
+        "raw": "A file with a syntax error: the adapter maps what it can and names the file\nin a note.",
+        "format": "plain",
+        "summary": "A file with a syntax error: the adapter maps what it can and names the file in a note.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A file with a syntax error: the adapter maps what it can and names the file in a note."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Store.kt",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "parent": "kt:pkg:org.example.lending.store",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The storage contract and a store in memory.",
+        "format": "plain",
+        "summary": "The storage contract and a store in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The storage contract and a store in memory."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Platform.kt",
+      "path": "lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+      "parent": "kt:pkg:org.example.lending",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The JVM's side of the platform declarations.",
+        "format": "plain",
+        "summary": "The JVM's side of the platform declarations.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The JVM's side of the platform declarations."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Report.kt",
+      "path": "lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+      "parent": "kt:pkg:org.example.lending.report",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The report contract, shared by the report package's two projects.",
+        "format": "plain",
+        "summary": "The report contract, shared by the report package's two projects.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The report contract, shared by the report package's two projects."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookController.kt",
+      "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+      "parent": "kt:pkg:org.example.lending.web",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The library's HTTP API with Spring MVC.",
+        "format": "plain",
+        "summary": "The library's HTTP API with Spring MVC.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's HTTP API with Spring MVC."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Server.kt",
+      "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "parent": "kt:pkg:org.example.lending.web",
+      "language": "kotlin",
+      "doc": {
+        "raw": "The library's HTTP server with Ktor: one routing block and the routes of\nthe books in their own function.",
+        "format": "plain",
+        "summary": "The library's HTTP server with Ktor: one routing block and the routes of the books in their own function.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's HTTP server with Ktor: one routing block and the routes of the books in their own function."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:mod:lending-cli",
+      "kind": "module",
+      "languageKind": "Gradle project",
+      "name": "lending-cli",
+      "path": "lending-cli",
+      "language": "kotlin"
+    },
+    {
+      "id": "kt:mod:lending-core",
+      "kind": "module",
+      "languageKind": "Gradle project",
+      "name": "lending-core",
+      "path": "lending-core",
+      "language": "kotlin"
+    },
+    {
+      "id": "kt:mod:lending-report",
+      "kind": "module",
+      "languageKind": "Maven project",
+      "name": "lending-report",
+      "path": "lending-report",
+      "language": "kotlin"
+    },
+    {
+      "id": "kt:mod:lending-web",
+      "kind": "module",
+      "languageKind": "Gradle project",
+      "name": "lending-web",
+      "path": "lending-web",
+      "language": "kotlin"
+    },
+    {
+      "id": "kt:pkg:(default)",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "(default)",
+      "path": "lending-cli/src/main/kotlin",
+      "parent": "kt:mod:lending-cli",
+      "language": "kotlin",
+      "unit": true
+    },
+    {
+      "id": "kt:pkg:org.example.lending",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending",
+      "parent": "kt:mod:lending-core",
+      "language": "kotlin",
+      "unit": true,
+      "externalImports": [
+        "kotlinx.serialization"
+      ]
+    },
+    {
+      "id": "kt:pkg:org.example.lending.cli",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.cli",
+      "path": "lending-cli/src/main/kotlin/org/example/lending/cli",
+      "parent": "kt:mod:lending-cli",
+      "language": "kotlin",
+      "unit": true
+    },
+    {
+      "id": "kt:pkg:org.example.lending.drafts",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.drafts",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/drafts",
+      "parent": "kt:mod:lending-core",
+      "language": "kotlin",
+      "unit": true
+    },
+    {
+      "id": "kt:pkg:org.example.lending.report",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.report",
+      "path": "lending-cli/src/main/kotlin/org/example/lending/report",
+      "parent": "kt:mod:lending-cli",
+      "language": "kotlin",
+      "unit": true
+    },
+    {
+      "id": "kt:pkg:org.example.lending.store",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.store",
+      "path": "lending-core/src/commonMain/kotlin/org/example/lending/store",
+      "parent": "kt:mod:lending-core",
+      "language": "kotlin",
+      "unit": true
+    },
+    {
+      "id": "kt:pkg:org.example.lending.web",
+      "kind": "package",
+      "languageKind": "package",
+      "name": "org.example.lending.web",
+      "path": "lending-web/src/main/kotlin/org/example/lending/web",
+      "parent": "kt:mod:lending-web",
+      "language": "kotlin",
+      "unit": true,
+      "externalImports": [
+        "io.ktor.http",
+        "io.ktor.server.application",
+        "io.ktor.server.routing",
+        "org.springframework.web.bind.annotation"
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "id": "kt:(default)#main",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "kt:file:lending-cli/src/main/kotlin/Quick.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/Quick.kt",
+        "line": 4,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "Prints how many books a new library holds.",
+        "format": "markdown",
+        "summary": "Prints how many books a new library holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints how many books a new library holds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "fun main()"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Audited",
+      "kind": "class",
+      "languageKind": "annotation class",
+      "name": "Audited",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 40,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "Marks code that the library audits.",
+        "format": "markdown",
+        "summary": "Marks code that the library audits.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks code that the library audits."
+          }
+        ]
+      },
+      "modifiers": [
+        "annotation"
+      ],
+      "annotations": [
+        "@Target(AnnotationTarget.FUNCTION)"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Audited.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Audited",
+      "parent": "kt:org.example.lending#Audited",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 41,
+        "endLine": 41
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "reason",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "Audited(val reason: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Audited.reason",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "reason",
+      "parent": "kt:org.example.lending#Audited",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 41,
+        "endLine": 41
+      },
+      "type": {
+        "text": "String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Book",
+      "kind": "class",
+      "languageKind": "data class",
+      "name": "Book",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 18,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "A book of the library.\n\nEach book has one [id] and one [title]. See [Library.borrow] for how a\nreader takes one home.\n\n@property id the shelf mark\n@property title the title, as printed on the cover\n@constructor Makes a book that nobody has borrowed.\n@param status where the book is now",
+        "format": "markdown",
+        "summary": "A book of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book of the library."
+          },
+          {
+            "type": "paragraph",
+            "text": "Each book has one [`id`](sym:kt:org.example.lending#Book.id) and one [`title`](sym:kt:org.example.lending#Book.title). See [`Library.borrow`](sym:kt:org.example.lending#Library.borrow) for how a reader takes one home."
+          }
+        ],
+        "params": {
+          "status": "where the book is now"
+        }
+      },
+      "modifiers": [
+        "data"
+      ],
+      "annotations": [
+        "@Serializable"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Book.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Book",
+      "parent": "kt:org.example.lending#Book",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "@constructor Makes a book that nobody has borrowed.\n@param status where the book is now",
+        "format": "markdown",
+        "summary": "Makes a book that nobody has borrowed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a book that nobody has borrowed."
+          }
+        ],
+        "params": {
+          "status": "where the book is now"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          },
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "status",
+            "type": "Status",
+            "refs": [
+              "kt:org.example.lending#Status"
+            ],
+            "optional": true,
+            "default": "Status.ON_SHELF"
+          }
+        ],
+        "results": [],
+        "text": "Book(val id: BookId, val title: String, var status: Status = Status.ON_SHELF)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Book.id",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "id",
+      "parent": "kt:org.example.lending#Book",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "the shelf mark",
+        "format": "markdown",
+        "summary": "the shelf mark",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "the shelf mark"
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "kt:org.example.lending#BookId"
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Book.label",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "label",
+      "parent": "kt:org.example.lending#Book",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Returns the book's title and its status.",
+        "format": "markdown",
+        "summary": "Returns the book's title and its status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the book's title and its status."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "override fun label(): String"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Book.shout",
+      "kind": "function",
+      "languageKind": "extension function",
+      "name": "shout",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 35,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Names a book for a reader.\n\n@receiver the book to name\n@return the title in capitals\n@sample org.example.lending.samples.shout",
+        "format": "markdown",
+        "summary": "Names a book for a reader.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names a book for a reader."
+          }
+        ],
+        "returns": "the title in capitals",
+        "params": {
+          "this": "the book to name"
+        },
+        "examples": [
+          {
+            "title": "org.example.lending.samples.shout",
+            "code": "val book = Book(BookId(\"b1\"), \"Dune\")\nprintln(book.shout())",
+            "language": "kotlin"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "this",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "fun Book.shout(): String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Book.status",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "status",
+      "parent": "kt:org.example.lending#Book",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "where the book is now",
+        "format": "markdown",
+        "summary": "where the book is now",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "where the book is now"
+          }
+        ]
+      },
+      "type": {
+        "text": "Status",
+        "refs": [
+          "kt:org.example.lending#Status"
+        ]
+      },
+      "modifiers": [
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Book.title",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "title",
+      "parent": "kt:org.example.lending#Book",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "the title, as printed on the cover",
+        "format": "markdown",
+        "summary": "the title, as printed on the cover",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "the title, as printed on the cover"
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Book.words",
+      "kind": "property",
+      "languageKind": "extension property",
+      "name": "words",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 38,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "The number of words in a book's title.",
+        "format": "markdown",
+        "summary": "The number of words in a book's title.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number of words in a book's title."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#BookId",
+      "kind": "class",
+      "languageKind": "value class",
+      "name": "BookId",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 25,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "A shelf mark, kept apart from other strings by its own type.",
+        "format": "markdown",
+        "summary": "A shelf mark, kept apart from other strings by its own type.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A shelf mark, kept apart from other strings by its own type."
+          }
+        ]
+      },
+      "modifiers": [
+        "value"
+      ],
+      "annotations": [
+        "@JvmInline"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#BookId.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "BookId",
+      "parent": "kt:org.example.lending#BookId",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 26,
+        "endLine": 26
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "value",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "BookId(val value: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#BookId.value",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "value",
+      "parent": "kt:org.example.lending#BookId",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 26,
+        "endLine": 26
+      },
+      "type": {
+        "text": "String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Clock",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Clock",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 132,
+        "endLine": 135
+      },
+      "doc": {
+        "raw": "Tells the time on each platform.",
+        "format": "markdown",
+        "summary": "Tells the time on each platform.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the time on each platform."
+          }
+        ]
+      },
+      "modifiers": [
+        "expect"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Clock.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Clock",
+      "parent": "kt:org.example.lending#Clock",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 132,
+        "endLine": 132
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "Clock()"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Clock.<init>@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Clock",
+      "parent": "kt:org.example.lending#Clock@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+        "line": 9,
+        "endLine": 9
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "actual constructor()"
+      },
+      "modifiers": [
+        "actual"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Clock.now",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "now",
+      "parent": "kt:org.example.lending#Clock",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 134,
+        "endLine": 134
+      },
+      "doc": {
+        "raw": "Returns the time in milliseconds.",
+        "format": "markdown",
+        "summary": "Returns the time in milliseconds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the time in milliseconds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Long"
+          }
+        ],
+        "text": "fun now(): Long"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Clock.now@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:11",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "now",
+      "parent": "kt:org.example.lending#Clock@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Returns the time in milliseconds.",
+        "format": "markdown",
+        "summary": "Returns the time in milliseconds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the time in milliseconds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Long"
+          }
+        ],
+        "text": "actual fun now(): Long"
+      },
+      "modifiers": [
+        "actual"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Clock@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Clock",
+      "parent": "kt:file:lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+        "line": 9,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Tells the time with the JVM's clock.",
+        "format": "markdown",
+        "summary": "Tells the time with the JVM's clock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the time with the JVM's clock."
+          }
+        ]
+      },
+      "modifiers": [
+        "actual"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Labelled",
+      "kind": "interface",
+      "languageKind": "fun interface",
+      "name": "Labelled",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 6,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Something with a label for a reader.",
+        "format": "markdown",
+        "summary": "Something with a label for a reader.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Something with a label for a reader."
+          }
+        ]
+      },
+      "modifiers": [
+        "fun"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Labelled.label",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "label",
+      "parent": "kt:org.example.lending#Labelled",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "Returns the label.",
+        "format": "markdown",
+        "summary": "Returns the label.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "fun label(): String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Ledger",
+      "kind": "class",
+      "languageKind": "sealed class",
+      "name": "Ledger",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 18,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "The library's record of every loan.",
+        "format": "markdown",
+        "summary": "The library's record of every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's record of every loan."
+          }
+        ]
+      },
+      "modifiers": [
+        "sealed"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.InMemory",
+      "kind": "class",
+      "languageKind": "object",
+      "name": "InMemory",
+      "parent": "kt:org.example.lending#Ledger",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 20,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "The ledger that keeps loans in memory.",
+        "format": "markdown",
+        "summary": "The ledger that keeps loans in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ledger that keeps loans in memory."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.InMemory.loans",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "loans",
+      "parent": "kt:org.example.lending#Ledger.InMemory",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 21,
+        "endLine": 21
+      },
+      "type": {
+        "text": "MutableList<Loan>",
+        "refs": [
+          "kt:org.example.lending#Loan"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.InMemory.record",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "record",
+      "parent": "kt:org.example.lending#Ledger.InMemory",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 24,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Records one loan.",
+        "format": "markdown",
+        "summary": "Records one loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records one loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "kt:org.example.lending#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun record(loan: Loan)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.Nowhere",
+      "kind": "class",
+      "languageKind": "data object",
+      "name": "Nowhere",
+      "parent": "kt:org.example.lending#Ledger",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 30,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "The ledger that forgets every loan.",
+        "format": "markdown",
+        "summary": "The ledger that forgets every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ledger that forgets every loan."
+          }
+        ]
+      },
+      "modifiers": [
+        "data"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.Nowhere.record",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "record",
+      "parent": "kt:org.example.lending#Ledger.Nowhere",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 32,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "Forgets the loan.",
+        "format": "markdown",
+        "summary": "Forgets the loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Forgets the loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "kt:org.example.lending#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun record(loan: Loan)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Ledger.record",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "record",
+      "parent": "kt:org.example.lending#Ledger",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 36,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Records one loan.",
+        "format": "markdown",
+        "summary": "Records one loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records one loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "Loan",
+            "refs": [
+              "kt:org.example.lending#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "abstract fun record(loan: Loan)"
+      },
+      "modifiers": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#LendingException",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LendingException",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "The reason a loan fails, for a reader.",
+        "format": "markdown",
+        "summary": "The reason a loan fails, for a reader.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The reason a loan fails, for a reader."
+          }
+        ]
+      },
+      "satisfies": [
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#LendingException.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "LendingException",
+      "parent": "kt:org.example.lending#LendingException",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 8,
+        "endLine": 8
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "message",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "LendingException(message: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 29,
+        "endLine": 113
+      },
+      "doc": {
+        "raw": "Lends books to readers.\n\n## Rules\n\n1. A reader may borrow a book that sits on the shelf.\n2. A lent book comes back with [giveBack].\n\n> The library never lends a lost book.\n\n```kotlin\nval library = Library(MemoryStore())\nlibrary.borrow(BookId(\"b1\"), \"Ada\")\n```\n\n@param T the kind of reader\n@author The lending team\n@since 1.0",
+        "format": "markdown",
+        "summary": "Lends books to readers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to readers."
+          },
+          {
+            "type": "heading",
+            "level": 2,
+            "text": "Rules"
+          },
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "A reader may borrow a book that sits on the shelf.",
+              "A lent book comes back with [`giveBack`](sym:kt:org.example.lending#Library.giveBack)."
+            ]
+          },
+          {
+            "type": "quote",
+            "text": "The library never lends a lost book."
+          },
+          {
+            "type": "code",
+            "code": "val library = Library(MemoryStore())\nlibrary.borrow(BookId(\"b1\"), \"Ada\")",
+            "language": "kotlin"
+          }
+        ],
+        "since": "1.0",
+        "typeParams": {
+          "T": "the kind of reader"
+        },
+        "tags": [
+          {
+            "name": "author",
+            "text": "The lending team"
+          }
+        ]
+      },
+      "typeParams": "<T : Comparable<T>>",
+      "modifiers": [
+        "open"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Library",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 29,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "@param T the kind of reader",
+        "format": "markdown",
+        "summary": "",
+        "description": [],
+        "params": {
+          "T": "the kind of reader"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store",
+            "refs": [
+              "kt:org.example.lending.store#Store"
+            ]
+          },
+          {
+            "name": "ledger",
+            "type": "Ledger",
+            "refs": [
+              "kt:org.example.lending#Ledger"
+            ],
+            "optional": true,
+            "default": "Ledger.InMemory"
+          }
+        ],
+        "results": [],
+        "text": "Library(private val store: Store, val ledger: Ledger = Ledger.InMemory)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.<init>(Store,String)",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Library",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 48,
+        "endLine": 50
+      },
+      "doc": {
+        "raw": "Makes a library over a store with the in-memory ledger.",
+        "format": "markdown",
+        "summary": "Makes a library over a store with the in-memory ledger.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a library over a store with the in-memory ledger."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store",
+            "refs": [
+              "kt:org.example.lending.store#Store"
+            ]
+          },
+          {
+            "name": "name",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "constructor(store: Store, name: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.Factory",
+      "kind": "class",
+      "languageKind": "companion object",
+      "name": "Factory",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 100,
+        "endLine": 106
+      },
+      "doc": {
+        "raw": "A library with its readers' names as strings.",
+        "format": "markdown",
+        "summary": "A library with its readers' names as strings.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A library with its readers' names as strings."
+          }
+        ]
+      },
+      "modifiers": [
+        "companion"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.Factory.DEFAULT_LEDGER",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "DEFAULT_LEDGER",
+      "parent": "kt:org.example.lending#Library.Factory",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 102,
+        "endLine": 102
+      },
+      "doc": {
+        "raw": "The ledger that a new library uses.",
+        "format": "markdown",
+        "summary": "The ledger that a new library uses.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ledger that a new library uses."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"memory\"",
+      "modifiers": [
+        "const"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.Factory.open",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "open",
+      "parent": "kt:org.example.lending#Library.Factory",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 105,
+        "endLine": 105
+      },
+      "doc": {
+        "raw": "Opens a library over a store.",
+        "format": "markdown",
+        "summary": "Opens a library over a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a library over a store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store",
+            "refs": [
+              "kt:org.example.lending.store#Store"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "text": "fun open(store: Store): Library<String>"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.View",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "View",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 109,
+        "endLine": 112
+      },
+      "doc": {
+        "raw": "The library's view of one shelf.",
+        "format": "markdown",
+        "summary": "The library's view of one shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's view of one shelf."
+          }
+        ]
+      },
+      "modifiers": [
+        "inner"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.View.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "View",
+      "parent": "kt:org.example.lending#Library.View",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 109,
+        "endLine": 109
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "shelf",
+            "type": "Shelf",
+            "refs": [
+              "kt:org.example.lending#Book",
+              "kt:org.example.lending#Shelf"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "View(val shelf: Shelf)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.View.lent",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "lent",
+      "parent": "kt:org.example.lending#Library.View",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 111,
+        "endLine": 111
+      },
+      "doc": {
+        "raw": "Counts the lent books on the shelf.",
+        "format": "markdown",
+        "summary": "Counts the lent books on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the lent books on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "fun lent(): Int"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.View.shelf",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "shelf",
+      "parent": "kt:org.example.lending#Library.View",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 109,
+        "endLine": 109
+      },
+      "type": {
+        "text": "Shelf",
+        "refs": [
+          "kt:org.example.lending#Book",
+          "kt:org.example.lending#Shelf"
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.await",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "await",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 94,
+        "endLine": 94
+      },
+      "doc": {
+        "raw": "Waits for a book to come back.",
+        "format": "markdown",
+        "summary": "Waits for a book to come back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Waits for a book to come back."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "suspend fun await(id: BookId): Book?"
+      },
+      "modifiers": [
+        "suspend"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.borrow",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "borrow",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 61,
+        "endLine": 71
+      },
+      "doc": {
+        "raw": "Lends a book.\n\n@param id the book's shelf mark\n@param reader who borrows it\n@return the open loan\n@throws LendingException when the book is lent or lost\n@see Store.save",
+        "format": "markdown",
+        "summary": "Lends a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book."
+          }
+        ],
+        "returns": "the open loan",
+        "params": {
+          "id": "the book's shelf mark",
+          "reader": "who borrows it"
+        },
+        "throws": [
+          {
+            "type": "LendingException",
+            "text": "when the book is lent or lost"
+          }
+        ],
+        "seeAlso": [
+          "[`Store.save`](sym:kt:org.example.lending.store#Store.save)"
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          },
+          {
+            "name": "reader",
+            "type": "T"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan.Open",
+            "refs": [
+              "kt:org.example.lending#Loan.Open"
+            ]
+          }
+        ],
+        "text": "fun borrow(id: BookId, reader: T): Loan.Open"
+      },
+      "annotations": [
+        "@Audited(\"loans\")"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.countDown",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "countDown",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 91,
+        "endLine": 91
+      },
+      "doc": {
+        "raw": "Counts down the days of a loan.",
+        "format": "markdown",
+        "summary": "Counts down the days of a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts down the days of a loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "days",
+            "type": "Int"
+          }
+        ],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "tailrec fun countDown(days: Int): Int"
+      },
+      "modifiers": [
+        "tailrec"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.each",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "each",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 97,
+        "endLine": 97
+      },
+      "doc": {
+        "raw": "Runs some code with each book.",
+        "format": "markdown",
+        "summary": "Runs some code with each book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Runs some code with each book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "action",
+            "type": "(Book) -> Unit",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "inline fun each(action: (Book) -> Unit)"
+      },
+      "modifiers": [
+        "inline"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "find",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 74,
+        "endLine": 74
+      },
+      "doc": {
+        "raw": "Finds a book by its shelf mark.",
+        "format": "markdown",
+        "summary": "Finds a book by its shelf mark.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its shelf mark."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "fun find(id: BookId): Book?"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.find(String,Int)",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "find",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 77,
+        "endLine": 77
+      },
+      "doc": {
+        "raw": "Finds the books with a title.",
+        "format": "markdown",
+        "summary": "Finds the books with a title.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds the books with a title."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "title",
+            "type": "String"
+          },
+          {
+            "name": "limit",
+            "type": "Int",
+            "optional": true,
+            "default": "10"
+          }
+        ],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "fun find(title: String, limit: Int = 10): List<Book>"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.giveBack",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "giveBack",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 80,
+        "endLine": 82
+      },
+      "doc": {
+        "raw": "Takes a book back.",
+        "format": "markdown",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "ids",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ],
+            "rest": true
+          }
+        ],
+        "results": [],
+        "text": "open fun giveBack(vararg ids: BookId)"
+      },
+      "modifiers": [
+        "open"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.has",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "has",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 88,
+        "endLine": 88
+      },
+      "doc": {
+        "raw": "Reports whether a book sits on the shelf.",
+        "format": "markdown",
+        "summary": "Reports whether a book sits on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether a book sits on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Boolean"
+          }
+        ],
+        "text": "infix fun has(id: BookId): Boolean"
+      },
+      "modifiers": [
+        "infix"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.keen",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "keen",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 35,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "The reader who borrowed most.",
+        "format": "markdown",
+        "summary": "The reader who borrowed most.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The reader who borrowed most."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "lateinit",
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.lastAsked",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "lastAsked",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 41,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "The last book that someone asked for.",
+        "format": "markdown",
+        "summary": "The last book that someone asked for.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The last book that someone asked for."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.ledger",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "ledger",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 29,
+        "endLine": 29
+      },
+      "type": {
+        "text": "Ledger",
+        "refs": [
+          "kt:org.example.lending#Ledger"
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.loans",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "loans",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 31,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "How many loans ran since the start.",
+        "format": "markdown",
+        "summary": "How many loans ran since the start.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many loans ran since the start."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "modifiers": [
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.plus",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "plus",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 85,
+        "endLine": 85
+      },
+      "doc": {
+        "raw": "Joins two libraries' stock counts.",
+        "format": "markdown",
+        "summary": "Joins two libraries' stock counts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Joins two libraries' stock counts."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "other",
+            "type": "Library<T>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "operator fun plus(other: Library<T>): Int"
+      },
+      "modifiers": [
+        "operator"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Library.stock",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "stock",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 38,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "The books on the shelf, counted once on first use.",
+        "format": "markdown",
+        "summary": "The books on the shelf, counted once on first use.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books on the shelf, counted once on first use."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Library.store",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "store",
+      "parent": "kt:org.example.lending#Library",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 29,
+        "endLine": 29
+      },
+      "type": {
+        "text": "Store",
+        "refs": [
+          "kt:org.example.lending.store#Store"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan",
+      "kind": "interface",
+      "languageKind": "sealed interface",
+      "name": "Loan",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 6,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "One loan of one book to one reader.",
+        "format": "markdown",
+        "summary": "One loan of one book to one reader.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One loan of one book to one reader."
+          }
+        ]
+      },
+      "modifiers": [
+        "sealed"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Closed",
+      "kind": "class",
+      "languageKind": "data class",
+      "name": "Closed",
+      "parent": "kt:org.example.lending#Loan",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "A loan that ended.",
+        "format": "markdown",
+        "summary": "A loan that ended.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A loan that ended."
+          }
+        ]
+      },
+      "modifiers": [
+        "data"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Closed.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Closed",
+      "parent": "kt:org.example.lending#Loan.Closed",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          },
+          {
+            "name": "days",
+            "type": "Int"
+          }
+        ],
+        "results": [],
+        "text": "Closed(override val book: Book, val days: Int)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Closed.book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "book",
+      "parent": "kt:org.example.lending#Loan.Closed",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "type": {
+        "text": "Book",
+        "refs": [
+          "kt:org.example.lending#Book"
+        ]
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Closed.days",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "days",
+      "parent": "kt:org.example.lending#Loan.Closed",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "type": {
+        "text": "Int"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Open",
+      "kind": "class",
+      "languageKind": "data class",
+      "name": "Open",
+      "parent": "kt:org.example.lending#Loan",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "A loan that runs.",
+        "format": "markdown",
+        "summary": "A loan that runs.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A loan that runs."
+          }
+        ]
+      },
+      "modifiers": [
+        "data"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Open.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Open",
+      "parent": "kt:org.example.lending#Loan.Open",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          },
+          {
+            "name": "reader",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "Open(override val book: Book, val reader: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Open.book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "book",
+      "parent": "kt:org.example.lending#Loan.Open",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "type": {
+        "text": "Book",
+        "refs": [
+          "kt:org.example.lending#Book"
+        ]
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Loan.Open.reader",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "reader",
+      "parent": "kt:org.example.lending#Loan.Open",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "type": {
+        "text": "String"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Loan.book",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "book",
+      "parent": "kt:org.example.lending#Loan",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Loan.kt",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "The lent book.",
+        "format": "markdown",
+        "summary": "The lent book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The lent book."
+          }
+        ]
+      },
+      "type": {
+        "text": "Book",
+        "refs": [
+          "kt:org.example.lending#Book"
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Remember",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Remember",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 116,
+        "endLine": 126
+      },
+      "doc": {
+        "raw": "Remembers the last value that someone set.",
+        "format": "markdown",
+        "summary": "Remembers the last value that someone set.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Remembers the last value that someone set."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Remember.getValue",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "getValue",
+      "parent": "kt:org.example.lending#Remember",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 120,
+        "endLine": 120
+      },
+      "doc": {
+        "raw": "Returns the value.",
+        "format": "markdown",
+        "summary": "Returns the value.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the value."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "thisRef",
+            "type": "Any?"
+          },
+          {
+            "name": "property",
+            "type": "Any?"
+          }
+        ],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "operator fun getValue(thisRef: Any?, property: Any?): String"
+      },
+      "modifiers": [
+        "operator"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Remember.setValue",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "setValue",
+      "parent": "kt:org.example.lending#Remember",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 123,
+        "endLine": 125
+      },
+      "doc": {
+        "raw": "Sets the value.",
+        "format": "markdown",
+        "summary": "Sets the value.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Sets the value."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "thisRef",
+            "type": "Any?"
+          },
+          {
+            "name": "property",
+            "type": "Any?"
+          },
+          {
+            "name": "v",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "operator fun setValue(thisRef: Any?, property: Any?, v: String)"
+      },
+      "modifiers": [
+        "operator"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Remember.value",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "value",
+      "parent": "kt:org.example.lending#Remember",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 117,
+        "endLine": 117
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "private",
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Shelf",
+      "kind": "type_alias",
+      "languageKind": "typealias",
+      "name": "Shelf",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Book.kt",
+        "line": 42,
+        "endLine": 42
+      },
+      "doc": {
+        "raw": "A list of books, as the store keeps them.",
+        "format": "markdown",
+        "summary": "A list of books, as the store keeps them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A list of books, as the store keeps them."
+          }
+        ]
+      },
+      "type": {
+        "text": "List<Book>",
+        "refs": [
+          "kt:org.example.lending#Book"
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Status",
+      "kind": "enum",
+      "languageKind": "enum class",
+      "name": "Status",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 12,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Where a book is: on the shelf, lent, or lost.",
+        "format": "markdown",
+        "summary": "Where a book is: on the shelf, lent, or lost.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where a book is: on the shelf, lent, or lost."
+          }
+        ]
+      },
+      "modifiers": [
+        "enum"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Status.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "Status",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 12,
+        "endLine": 12
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "Status(private val text: String)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Status.LENT",
+      "kind": "constant",
+      "languageKind": "enum entry",
+      "name": "LENT",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "At a reader's home.",
+        "format": "markdown",
+        "summary": "At a reader's home.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "At a reader's home."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Status.LOST",
+      "kind": "constant",
+      "languageKind": "enum entry",
+      "name": "LOST",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 20,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Gone for good.",
+        "format": "markdown",
+        "summary": "Gone for good.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Gone for good."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Status.ON_SHELF",
+      "kind": "constant",
+      "languageKind": "enum entry",
+      "name": "ON_SHELF",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "On the shelf, ready to lend.",
+        "format": "markdown",
+        "summary": "On the shelf, ready to lend.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "On the shelf, ready to lend."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending#Status.label",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "label",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Returns the status's text.",
+        "format": "markdown",
+        "summary": "Returns the status's text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the status's text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "override fun label(): String"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#Status.text",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "text",
+      "parent": "kt:org.example.lending#Status",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Status.kt",
+        "line": 12,
+        "endLine": 12
+      },
+      "type": {
+        "text": "String"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#platformName",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "platformName",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 129,
+        "endLine": 129
+      },
+      "doc": {
+        "raw": "Says which platform runs the library.",
+        "format": "markdown",
+        "summary": "Says which platform runs the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says which platform runs the library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "expect fun platformName(): String"
+      },
+      "modifiers": [
+        "expect"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#platformName@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:6",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "platformName",
+      "parent": "kt:file:lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt",
+        "line": 6,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "Says that the JVM runs the library.",
+        "format": "markdown",
+        "summary": "Says that the JVM runs the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says that the JVM runs the library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "String"
+          }
+        ],
+        "text": "actual fun platformName(): String"
+      },
+      "modifiers": [
+        "actual"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending#sampleLibrary",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "sampleLibrary",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/Library.kt",
+        "line": 140,
+        "endLine": 141
+      },
+      "doc": {
+        "raw": "A library for tests and samples.",
+        "format": "markdown",
+        "summary": "A library for tests and samples.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A library for tests and samples."
+          }
+        ],
+        "deprecated": "Use Library.open"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store",
+            "refs": [
+              "kt:org.example.lending.store#Store"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "text": "fun sampleLibrary(store: Store): Library<String>"
+      },
+      "annotations": [
+        "@Deprecated(\"Use Library.open\")"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.cli#Admin",
+      "kind": "class",
+      "languageKind": "object",
+      "name": "Admin",
+      "parent": "kt:file:lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 21,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "The admin's tools.",
+        "format": "markdown",
+        "summary": "The admin's tools.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The admin's tools."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.cli#Admin.main",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "kt:org.example.lending.cli#Admin",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 23,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Clears the store.",
+        "format": "markdown",
+        "summary": "Clears the store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Clears the store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "args",
+            "type": "Array<String>"
+          }
+        ],
+        "results": [],
+        "text": "fun main(args: Array<String>)"
+      },
+      "annotations": [
+        "@JvmStatic"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.cli#Stocktake",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Stocktake",
+      "parent": "kt:file:lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 30,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "A tool that starts from a companion object.",
+        "format": "markdown",
+        "summary": "A tool that starts from a companion object.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A tool that starts from a companion object."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.cli#Stocktake.Companion",
+      "kind": "class",
+      "languageKind": "companion object",
+      "name": "Companion",
+      "parent": "kt:org.example.lending.cli#Stocktake",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 32,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Starts the tool.",
+        "format": "markdown",
+        "summary": "Starts the tool.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Starts the tool."
+          }
+        ]
+      },
+      "modifiers": [
+        "companion"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.cli#Stocktake.Companion.main",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "kt:org.example.lending.cli#Stocktake.Companion",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 34,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "Counts the stock.",
+        "format": "markdown",
+        "summary": "Counts the stock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the stock."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "args",
+            "type": "Array<String>"
+          }
+        ],
+        "results": [],
+        "text": "fun main(args: Array<String>)"
+      },
+      "annotations": [
+        "@JvmStatic"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.cli#main",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "kt:file:lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 13,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "Lends a book when the arguments say borrow, and prints a report.",
+        "format": "markdown",
+        "summary": "Lends a book when the arguments say borrow, and prints a report.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book when the arguments say borrow, and prints a report."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "args",
+            "type": "Array<String>"
+          }
+        ],
+        "results": [],
+        "text": "fun main(args: Array<String>)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.drafts#Draft",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Draft",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt",
+        "line": 7,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "A draft that never compiles.",
+        "format": "markdown",
+        "summary": "A draft that never compiles.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A draft that never compiles."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.drafts#Draft.broken",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "broken",
+      "parent": "kt:org.example.lending.drafts#Draft",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/drafts/Draft.kt",
+        "line": 9,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Returns nothing yet.",
+        "format": "markdown",
+        "summary": "Returns nothing yet.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns nothing yet."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Int"
+          }
+        ],
+        "text": "fun broken("
+      }
+    },
+    {
+      "id": "kt:org.example.lending.report#ConsoleReport",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "ConsoleReport",
+      "parent": "kt:file:lending-cli/src/main/kotlin/org/example/lending/report/ConsoleReport.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/report/ConsoleReport.kt",
+        "line": 8,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Prints a report to the terminal.",
+        "format": "markdown",
+        "summary": "Prints a report to the terminal.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints a report to the terminal."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.report#ConsoleReport.print",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "print",
+      "parent": "kt:org.example.lending.report#ConsoleReport",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/report/ConsoleReport.kt",
+        "line": 10,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Prints the stock and the loans.",
+        "format": "markdown",
+        "summary": "Prints the stock and the loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the stock and the loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun print(library: Library<String>)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.report#Report",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Report",
+      "parent": "kt:file:lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+        "line": 8,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Writes a report about a library.",
+        "format": "markdown",
+        "summary": "Writes a report about a library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a report about a library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.report#Report.print",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "print",
+      "parent": "kt:org.example.lending.report#Report",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "Writes the report.",
+        "format": "markdown",
+        "summary": "Writes the report.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes the report."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "fun print(library: Library<String>)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.report#SilentReport",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "SilentReport",
+      "parent": "kt:file:lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+        "line": 14,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "A report that writes nothing.",
+        "format": "markdown",
+        "summary": "A report that writes nothing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A report that writes nothing."
+          }
+        ]
+      },
+      "modifiers": [
+        "internal"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.report#SilentReport.print",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "print",
+      "parent": "kt:org.example.lending.report#SilentReport",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-report/src/main/kotlin/org/example/lending/report/Report.kt",
+        "line": 16,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "Writes nothing.",
+        "format": "markdown",
+        "summary": "Writes nothing.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes nothing."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun print(library: Library<String>)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#CountingStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "CountingStore",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 24,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "A store base that counts its writes.",
+        "format": "markdown",
+        "summary": "A store base that counts its writes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store base that counts its writes."
+          }
+        ]
+      },
+      "modifiers": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#CountingStore.put",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "put",
+      "parent": "kt:org.example.lending.store#CountingStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 35,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Writes one book.",
+        "format": "markdown",
+        "summary": "Writes one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "protected abstract fun put(book: Book)"
+      },
+      "modifiers": [
+        "protected",
+        "abstract"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#CountingStore.save",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "save",
+      "parent": "kt:org.example.lending.store#CountingStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 29,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "Writes one book and counts it.",
+        "format": "markdown",
+        "summary": "Writes one book and counts it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one book and counts it."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun save(book: Book)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#CountingStore.writes",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "writes",
+      "parent": "kt:org.example.lending.store#CountingStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "How many writes ran.",
+        "format": "markdown",
+        "summary": "How many writes ran.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many writes ran."
+          }
+        ]
+      },
+      "type": {
+        "text": "Int"
+      },
+      "modifiers": [
+        "protected",
+        "var"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#LoggingStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LoggingStore",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 55,
+        "endLine": 55
+      },
+      "doc": {
+        "raw": "A store that logs each call and passes it on.",
+        "format": "markdown",
+        "summary": "A store that logs each call and passes it on.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that logs each call and passes it on."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#LoggingStore.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "LoggingStore",
+      "parent": "kt:org.example.lending.store#LoggingStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 55,
+        "endLine": 55
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "inner",
+            "type": "Store",
+            "refs": [
+              "kt:org.example.lending.store#Store"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "LoggingStore(private val inner: Store)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#LoggingStore.inner",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "inner",
+      "parent": "kt:org.example.lending.store#LoggingStore",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 55,
+        "endLine": 55
+      },
+      "type": {
+        "text": "Store",
+        "refs": [
+          "kt:org.example.lending.store#Store"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 39,
+        "endLine": 52
+      },
+      "doc": {
+        "raw": "A store that keeps books in memory.",
+        "format": "markdown",
+        "summary": "A store that keeps books in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that keeps books in memory."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#MemoryStore.all",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "all",
+      "parent": "kt:org.example.lending.store#MemoryStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 51,
+        "endLine": 51
+      },
+      "doc": {
+        "raw": "Lists every book.",
+        "format": "markdown",
+        "summary": "Lists every book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "override fun all(): List<Book>"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#MemoryStore.books",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "books",
+      "parent": "kt:org.example.lending.store#MemoryStore",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 40,
+        "endLine": 40
+      },
+      "type": {
+        "text": "LinkedHashMap<BookId, Book>",
+        "refs": [
+          "kt:org.example.lending#Book",
+          "kt:org.example.lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#MemoryStore.get",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "get",
+      "parent": "kt:org.example.lending.store#MemoryStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 43,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "Reads one book.",
+        "format": "markdown",
+        "summary": "Reads one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reads one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "override fun get(id: BookId): Book?"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#MemoryStore.put",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "put",
+      "parent": "kt:org.example.lending.store#MemoryStore",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 46,
+        "endLine": 48
+      },
+      "doc": {
+        "raw": "Writes one book.",
+        "format": "markdown",
+        "summary": "Writes one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "override fun put(book: Book)"
+      },
+      "modifiers": [
+        "override"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#Store",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Store",
+      "parent": "kt:file:lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 9,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Keeps books. Every store follows this contract.",
+        "format": "markdown",
+        "summary": "Keeps books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books. Every store follows this contract."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#Store.all",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "all",
+      "parent": "kt:org.example.lending.store#Store",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Lists every book.",
+        "format": "markdown",
+        "summary": "Lists every book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List<Book>",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "fun all(): List<Book>"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#Store.get",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "get",
+      "parent": "kt:org.example.lending.store#Store",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Reads one book.",
+        "format": "markdown",
+        "summary": "Reads one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reads one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "kt:org.example.lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "operator fun get(id: BookId): Book?"
+      },
+      "modifiers": [
+        "operator"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.store#Store.open",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "open",
+      "parent": "kt:org.example.lending.store#Store",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Opens the store.",
+        "format": "markdown",
+        "summary": "Opens the store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens the store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "fun open()"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.store#Store.save",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "save",
+      "parent": "kt:org.example.lending.store#Store",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-core/src/commonMain/kotlin/org/example/lending/store/Store.kt",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Writes one book.",
+        "format": "markdown",
+        "summary": "Writes one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "fun save(book: Book)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.web#Application.module",
+      "kind": "function",
+      "languageKind": "extension function",
+      "name": "module",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 24,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "Sets up the routes of the server.",
+        "format": "markdown",
+        "summary": "Sets up the routes of the server.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Sets up the routes of the server."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "this",
+            "type": "Application"
+          }
+        ],
+        "results": [],
+        "text": "fun Application.module()"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "BookController",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 25,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Answers requests about books.",
+        "format": "markdown",
+        "summary": "Answers requests about books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers requests about books."
+          }
+        ]
+      },
+      "annotations": [
+        "@RestController",
+        "@RequestMapping(Paths.BOOKS)"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController.<init>",
+      "kind": "constructor",
+      "languageKind": "primary constructor",
+      "name": "BookController",
+      "parent": "kt:org.example.lending.web#BookController",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 27,
+        "endLine": 27
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "library",
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "BookController(private val library: Library<String>)"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController.giveBack",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "giveBack",
+      "parent": "kt:org.example.lending.web#BookController",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 37,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Takes one book back, by PUT or DELETE.",
+        "format": "markdown",
+        "summary": "Takes one book back, by PUT or DELETE.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes one book back, by PUT or DELETE."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [],
+        "text": "fun giveBack(@PathVariable id: String)"
+      },
+      "annotations": [
+        "@RequestMapping(value = [\"/{id}/return\", \"/{id}/back\"], method = [RequestMethod.PUT, RequestMethod.DELETE])"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController.lend",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "lend",
+      "parent": "kt:org.example.lending.web#BookController",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 33,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Lends one book.",
+        "format": "markdown",
+        "summary": "Lends one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan.Open",
+            "refs": [
+              "kt:org.example.lending#Loan.Open"
+            ]
+          }
+        ],
+        "text": "fun lend(@PathVariable id: String)"
+      },
+      "annotations": [
+        "@PostMapping(Paths.LOAN)"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController.library",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "library",
+      "parent": "kt:org.example.lending.web#BookController",
+      "language": "kotlin",
+      "exported": false,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 27,
+        "endLine": 27
+      },
+      "type": {
+        "text": "Library<String>",
+        "refs": [
+          "kt:org.example.lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#BookController.one",
+      "kind": "method",
+      "languageKind": "function",
+      "name": "one",
+      "parent": "kt:org.example.lending.web#BookController",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 29,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Returns one book.",
+        "format": "markdown",
+        "summary": "Returns one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "String"
+          }
+        ],
+        "results": [
+          {
+            "type": "Book?",
+            "refs": [
+              "kt:org.example.lending#Book"
+            ]
+          }
+        ],
+        "text": "fun one(@PathVariable id: String): Book?"
+      },
+      "annotations": [
+        "@GetMapping(\"/{id}\")"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#HEALTH",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "HEALTH",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "The path of the health check.",
+        "format": "markdown",
+        "summary": "The path of the health check.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The path of the health check."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"/health\"",
+      "modifiers": [
+        "const"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#Paths",
+      "kind": "class",
+      "languageKind": "object",
+      "name": "Paths",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 16,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "The paths of the API.",
+        "format": "markdown",
+        "summary": "The paths of the API.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The paths of the API."
+          }
+        ]
+      }
+    },
+    {
+      "id": "kt:org.example.lending.web#Paths.BOOKS",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "BOOKS",
+      "parent": "kt:org.example.lending.web#Paths",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 18,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "The root of the books.",
+        "format": "markdown",
+        "summary": "The root of the books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The root of the books."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"/books\"",
+      "modifiers": [
+        "const"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#Paths.LOAN",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "LOAN",
+      "parent": "kt:org.example.lending.web#Paths",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "One book's loan.",
+        "format": "markdown",
+        "summary": "One book's loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One book's loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "String"
+      },
+      "value": "\"/{id}/loan\"",
+      "modifiers": [
+        "const"
+      ]
+    },
+    {
+      "id": "kt:org.example.lending.web#Route.adminRoutes",
+      "kind": "function",
+      "languageKind": "extension function",
+      "name": "adminRoutes",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 52,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Serves the admin routes; no routing block calls it, so its routes start at the root.",
+        "format": "markdown",
+        "summary": "Serves the admin routes; no routing block calls it, so its routes start at the root.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the admin routes; no routing block calls it, so its routes start at the root."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "this",
+            "type": "Route"
+          }
+        ],
+        "results": [],
+        "text": "fun Route.adminRoutes()"
+      }
+    },
+    {
+      "id": "kt:org.example.lending.web#Route.bookRoutes",
+      "kind": "function",
+      "languageKind": "extension function",
+      "name": "bookRoutes",
+      "parent": "kt:file:lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+      "language": "kotlin",
+      "exported": true,
+      "location": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 43,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "Serves the books of a library under the current path.",
+        "format": "markdown",
+        "summary": "Serves the books of a library under the current path.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the books of a library under the current path."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "this",
+            "type": "Route"
+          },
+          {
+            "name": "library",
+            "type": "Library<String>",
+            "refs": [
+              "kt:org.example.lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "fun Route.bookRoutes(library: Library<String>)"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "kt:(default)#main",
+      "to": "kt:org.example.lending#Library.Factory.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 5
+    },
+    {
+      "from": "kt:org.example.lending#Book",
+      "to": "kt:org.example.lending#Labelled",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.<init>",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.<init>",
+      "to": "kt:org.example.lending#Status",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.id",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.label",
+      "to": "kt:org.example.lending#Status.label",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "kt:org.example.lending#Book.label",
+      "to": "kt:org.example.lending#Labelled.label",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.shout",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Book.status",
+      "to": "kt:org.example.lending#Status",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Clock.<init>@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "to": "kt:org.example.lending#Clock.<init>",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Clock.now@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:11",
+      "to": "kt:org.example.lending#Clock.now",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Clock@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:9",
+      "to": "kt:org.example.lending#Clock",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.InMemory",
+      "to": "kt:org.example.lending#Ledger",
+      "kind": "extends",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.InMemory.loans",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.InMemory.record",
+      "to": "kt:org.example.lending#Ledger.record",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.InMemory.record",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.Nowhere",
+      "to": "kt:org.example.lending#Ledger",
+      "kind": "extends",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.Nowhere.record",
+      "to": "kt:org.example.lending#Ledger.record",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.Nowhere.record",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Ledger.record",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "to": "kt:org.example.lending.store#Store.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "to": "kt:org.example.lending#Ledger",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.<init>(Store,String)",
+      "to": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 48
+    },
+    {
+      "from": "kt:org.example.lending#Library.<init>(Store,String)",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.Factory.open",
+      "to": "kt:org.example.lending#Library.<init>(Store,Ledger)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 105
+    },
+    {
+      "from": "kt:org.example.lending#Library.Factory.open",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.Factory.open",
+      "to": "kt:org.example.lending#Library",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.View.<init>",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.View.<init>",
+      "to": "kt:org.example.lending#Shelf",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.View.shelf",
+      "to": "kt:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.View.shelf",
+      "to": "kt:org.example.lending#Shelf",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.await",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 94
+    },
+    {
+      "from": "kt:org.example.lending#Library.await",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.await",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#LendingException.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 63,
+      "count": 2
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 63
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Book.shout",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Status.label",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending.store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 66
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Loan.Open.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 68
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Ledger.record",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 69
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.borrow",
+      "to": "kt:org.example.lending#Loan.Open",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.countDown",
+      "to": "kt:org.example.lending#Library.countDown",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 91
+    },
+    {
+      "from": "kt:org.example.lending#Library.each",
+      "to": "kt:org.example.lending.store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 97
+    },
+    {
+      "from": "kt:org.example.lending#Library.each",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.find(BookId)",
+      "to": "kt:org.example.lending.store#Store.get",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 74
+    },
+    {
+      "from": "kt:org.example.lending#Library.find(BookId)",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.find(BookId)",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.find(String,Int)",
+      "to": "kt:org.example.lending.store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 77
+    },
+    {
+      "from": "kt:org.example.lending#Library.find(String,Int)",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.giveBack",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 81
+    },
+    {
+      "from": "kt:org.example.lending#Library.giveBack",
+      "to": "kt:org.example.lending.store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 81
+    },
+    {
+      "from": "kt:org.example.lending#Library.giveBack",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.has",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 88
+    },
+    {
+      "from": "kt:org.example.lending#Library.has",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.lastAsked",
+      "to": "kt:org.example.lending#Remember.getValue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "kt:org.example.lending#Library.lastAsked",
+      "to": "kt:org.example.lending#Remember.setValue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "kt:org.example.lending#Library.ledger",
+      "to": "kt:org.example.lending#Ledger",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.plus",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Library.stock",
+      "to": "kt:org.example.lending.store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "kt:org.example.lending#Library.store",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Closed",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Closed.<init>",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Closed.book",
+      "to": "kt:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Open",
+      "to": "kt:org.example.lending#Loan",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Open.<init>",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.Open.book",
+      "to": "kt:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Loan.book",
+      "to": "kt:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Status",
+      "to": "kt:org.example.lending#Labelled",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#Status.LENT",
+      "to": "kt:org.example.lending#Status.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "kt:org.example.lending#Status.LOST",
+      "to": "kt:org.example.lending#Status.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "kt:org.example.lending#Status.ON_SHELF",
+      "to": "kt:org.example.lending#Status.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "kt:org.example.lending#Status.label",
+      "to": "kt:org.example.lending#Labelled.label",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#platformName@lending-core/src/jvmMain/kotlin/org/example/lending/Platform.kt:6",
+      "to": "kt:org.example.lending#platformName",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#sampleLibrary",
+      "to": "kt:org.example.lending#Library.Factory.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 141
+    },
+    {
+      "from": "kt:org.example.lending#sampleLibrary",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending#sampleLibrary",
+      "to": "kt:org.example.lending#Library",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.cli#Admin.main",
+      "to": "kt:org.example.lending.store#MemoryStore.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "kt:org.example.lending.cli#Stocktake.Companion.main",
+      "to": "kt:org.example.lending#Library.Factory.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "kt:org.example.lending.cli#main",
+      "to": "kt:org.example.lending#Library.Factory.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "kt:org.example.lending.cli#main",
+      "to": "kt:org.example.lending#BookId.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "kt:org.example.lending.cli#main",
+      "to": "kt:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "kt:org.example.lending.cli#main",
+      "to": "kt:org.example.lending.report#ConsoleReport.print",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "kt:org.example.lending.cli#main",
+      "to": "kt:org.example.lending#platformName",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "kt:org.example.lending.report#ConsoleReport",
+      "to": "kt:org.example.lending.report#Report",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#ConsoleReport.print",
+      "to": "kt:org.example.lending.report#Report.print",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#ConsoleReport.print",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#Report.print",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#SilentReport",
+      "to": "kt:org.example.lending.report#Report",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#SilentReport.print",
+      "to": "kt:org.example.lending.report#Report.print",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.report#SilentReport.print",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#CountingStore",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#CountingStore.put",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#CountingStore.save",
+      "to": "kt:org.example.lending.store#CountingStore.put",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "kt:org.example.lending.store#CountingStore.save",
+      "to": "kt:org.example.lending.store#Store.save",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#CountingStore.save",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#LoggingStore",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "implements",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#LoggingStore.<init>",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#LoggingStore.inner",
+      "to": "kt:org.example.lending.store#Store",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore",
+      "to": "kt:org.example.lending.store#CountingStore",
+      "kind": "extends",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.all",
+      "to": "kt:org.example.lending.store#Store.all",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.all",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.books",
+      "to": "kt:org.example.lending#Book",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.books",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.get",
+      "to": "kt:org.example.lending.store#Store.get",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.get",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.get",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.put",
+      "to": "kt:org.example.lending.store#CountingStore.put",
+      "kind": "overrides",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#MemoryStore.put",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#Store.all",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#Store.get",
+      "to": "kt:org.example.lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#Store.get",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.store#Store.save",
+      "to": "kt:org.example.lending#Book",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.web#Application.module",
+      "to": "kt:org.example.lending#Library.Factory.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "kt:org.example.lending.web#Application.module",
+      "to": "kt:org.example.lending.web#Route.bookRoutes",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.<init>",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.giveBack",
+      "to": "kt:org.example.lending#BookId.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.giveBack",
+      "to": "kt:org.example.lending#Library.giveBack",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.lend",
+      "to": "kt:org.example.lending#BookId.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.lend",
+      "to": "kt:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.lend",
+      "to": "kt:org.example.lending#Loan.Open",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.library",
+      "to": "kt:org.example.lending#Library",
+      "kind": "field_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.one",
+      "to": "kt:org.example.lending#BookId.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.one",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "kt:org.example.lending.web#BookController.one",
+      "to": "kt:org.example.lending#Book",
+      "kind": "return_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:org.example.lending.web#Route.bookRoutes",
+      "to": "kt:org.example.lending#BookId.<init>",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 46,
+      "count": 2
+    },
+    {
+      "from": "kt:org.example.lending.web#Route.bookRoutes",
+      "to": "kt:org.example.lending#Library.find(BookId)",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "kt:org.example.lending.web#Route.bookRoutes",
+      "to": "kt:org.example.lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 47
+    },
+    {
+      "from": "kt:org.example.lending.web#Route.bookRoutes",
+      "to": "kt:org.example.lending#Library",
+      "kind": "param_type",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:(default)",
+      "to": "kt:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:(default)",
+      "to": "kt:pkg:org.example.lending.store",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending",
+      "to": "kt:pkg:org.example.lending.store",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.cli",
+      "to": "kt:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.cli",
+      "to": "kt:pkg:org.example.lending.report",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.cli",
+      "to": "kt:pkg:org.example.lending.store",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.report",
+      "to": "kt:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.store",
+      "to": "kt:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.web",
+      "to": "kt:pkg:org.example.lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "kt:pkg:org.example.lending.web",
+      "to": "kt:pkg:org.example.lending.store",
+      "kind": "imports",
+      "confidence": "exact"
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:Admin",
+      "kind": "cli",
+      "name": "Admin",
+      "handler": "kt:org.example.lending.cli#Admin.main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 24
+      },
+      "plugin": "kotlin-main"
+    },
+    {
+      "id": "cli:LendCtl",
+      "kind": "cli",
+      "name": "LendCtl",
+      "handler": "kt:org.example.lending.cli#main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 13
+      },
+      "plugin": "kotlin-main"
+    },
+    {
+      "id": "cli:QuickKt",
+      "kind": "cli",
+      "name": "QuickKt",
+      "handler": "kt:(default)#main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/kotlin/Quick.kt",
+        "line": 4
+      },
+      "plugin": "kotlin-main"
+    },
+    {
+      "id": "cli:Stocktake",
+      "kind": "cli",
+      "name": "Stocktake",
+      "handler": "kt:org.example.lending.cli#Stocktake.Companion.main",
+      "registeredAt": {
+        "path": "lending-cli/src/main/kotlin/org/example/lending/cli/LendCtl.kt",
+        "line": 35
+      },
+      "plugin": "kotlin-main"
+    },
+    {
+      "id": "http:DELETE /books/{id}/back",
+      "kind": "http",
+      "name": "DELETE /books/{id}/back",
+      "method": "DELETE",
+      "path": "/books/{id}/back",
+      "handler": "kt:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 38
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:DELETE /books/{id}/return",
+      "kind": "http",
+      "name": "DELETE /books/{id}/return",
+      "method": "DELETE",
+      "path": "/books/{id}/return",
+      "handler": "kt:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 38
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:DELETE /cache",
+      "kind": "http",
+      "name": "DELETE /cache",
+      "method": "DELETE",
+      "path": "/cache",
+      "handler": "kt:org.example.lending.web#Route.adminRoutes",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Route.adminRoutes",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 53
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:GET /about",
+      "kind": "http",
+      "name": "GET /about",
+      "method": "GET",
+      "path": "/about",
+      "handler": "kt:org.example.lending.web#Application.module",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Application.module",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 36
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:GET /api/books",
+      "kind": "http",
+      "name": "GET /api/books",
+      "method": "GET",
+      "path": "/api/books",
+      "handler": "kt:org.example.lending.web#Route.bookRoutes",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Route.bookRoutes",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 45
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:GET /api/books/{id}",
+      "kind": "http",
+      "name": "GET /api/books/{id}",
+      "method": "GET",
+      "path": "/api/books/{id}",
+      "handler": "kt:org.example.lending.web#Route.bookRoutes",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Route.bookRoutes",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 46
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:GET /books/{id}",
+      "kind": "http",
+      "name": "GET /books/{id}",
+      "method": "GET",
+      "path": "/books/{id}",
+      "handler": "kt:org.example.lending.web#BookController.one",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 30
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:GET /health",
+      "kind": "http",
+      "name": "GET /health",
+      "method": "GET",
+      "path": "/health",
+      "handler": "kt:org.example.lending.web#Application.module",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Application.module",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 27
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:POST /api/books/{id}/loan",
+      "kind": "http",
+      "name": "POST /api/books/{id}/loan",
+      "method": "POST",
+      "path": "/api/books/{id}/loan",
+      "handler": "kt:org.example.lending.web#Route.bookRoutes",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Route.bookRoutes",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 47
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:POST /api/loans",
+      "kind": "http",
+      "name": "POST /api/loans",
+      "method": "POST",
+      "path": "/api/loans",
+      "handler": "kt:org.example.lending.web#Application.module",
+      "inline": true,
+      "registrar": "kt:org.example.lending.web#Application.module",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/Server.kt",
+        "line": 31
+      },
+      "plugin": "ktor"
+    },
+    {
+      "id": "http:POST /books/{id}/loan",
+      "kind": "http",
+      "name": "POST /books/{id}/loan",
+      "method": "POST",
+      "path": "/books/{id}/loan",
+      "handler": "kt:org.example.lending.web#BookController.lend",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 34
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:PUT /books/{id}/back",
+      "kind": "http",
+      "name": "PUT /books/{id}/back",
+      "method": "PUT",
+      "path": "/books/{id}/back",
+      "handler": "kt:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 38
+      },
+      "plugin": "spring-mvc"
+    },
+    {
+      "id": "http:PUT /books/{id}/return",
+      "kind": "http",
+      "name": "PUT /books/{id}/return",
+      "method": "PUT",
+      "path": "/books/{id}/return",
+      "handler": "kt:org.example.lending.web#BookController.giveBack",
+      "registeredAt": {
+        "path": "lending-web/src/main/kotlin/org/example/lending/web/BookController.kt",
+        "line": 38
+      },
+      "plugin": "spring-mvc"
+    }
+  ],
+  "tests": {
+    "kt:org.example.lending#Book": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      }
+    ],
+    "kt:org.example.lending#Book.<init>": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      }
+    ],
+    "kt:org.example.lending#Book.status": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#BookId": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      }
+    ],
+    "kt:org.example.lending#BookId.<init>": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      }
+    ],
+    "kt:org.example.lending#Clock": [
+      {
+        "name": "ClockSpec > tells the time",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 35,
+          "endLine": 37
+        }
+      }
+    ],
+    "kt:org.example.lending#Clock.<init>": [
+      {
+        "name": "ClockSpec > tells the time",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 35,
+          "endLine": 37
+        }
+      }
+    ],
+    "kt:org.example.lending#Clock.now": [
+      {
+        "name": "ClockSpec > tells the time",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 35,
+          "endLine": 37
+        }
+      }
+    ],
+    "kt:org.example.lending#Library": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#Library.<init>(Store,Ledger)": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#Library.Factory": [
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "kt:org.example.lending#Library.Factory.open": [
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "kt:org.example.lending#Library.borrow": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#Loan.Open.book": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#Status": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending#Status.LENT": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      }
+    ],
+    "kt:org.example.lending.store#CountingStore.save": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      }
+    ],
+    "kt:org.example.lending.store#LoggingStore": [
+      {
+        "name": "LoggingSpec > a logging store > passes reads on",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 27,
+          "endLine": 29
+        }
+      }
+    ],
+    "kt:org.example.lending.store#LoggingStore.<init>": [
+      {
+        "name": "LoggingSpec > a logging store > passes reads on",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 27,
+          "endLine": 29
+        }
+      }
+    ],
+    "kt:org.example.lending.store#MemoryStore": [
+      {
+        "name": "LibraryTest.lendsAFreeBook",
+        "location": {
+          "path": "lending-core/src/commonTest/kotlin/org/example/lending/LibraryTest.kt",
+          "line": 13,
+          "endLine": 19
+        }
+      },
+      {
+        "name": "StoreSpec > an empty store > lists no books",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 15,
+          "endLine": 17
+        }
+      },
+      {
+        "name": "StoreSpec > keeps a book",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 19,
+          "endLine": 21
+        }
+      },
+      {
+        "name": "LoggingSpec > a logging store > passes reads on",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 27,
+          "endLine": 29
+        }
+      },
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "kt:org.example.lending.store#MemoryStore.all": [
+      {
+        "name": "StoreSpec > an empty store > lists no books",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 15,
+          "endLine": 17
+        }
+      }
+    ],
+    "kt:org.example.lending.store#Store.all": [
+      {
+        "name": "LoggingSpec > a logging store > passes reads on",
+        "location": {
+          "path": "lending-core/src/jvmTest/kotlin/org/example/lending/StoreSpec.kt",
+          "line": 27,
+          "endLine": 29
+        }
+      }
+    ],
+    "kt:org.example.lending.web#BookController": [
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "kt:org.example.lending.web#BookController.<init>": [
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ],
+    "kt:org.example.lending.web#BookController.one": [
+      {
+        "name": "BookControllerTest.Reading.unknownBookGivesNothing",
+        "location": {
+          "path": "lending-web/src/test/kotlin/org/example/lending/web/BookControllerTest.kt",
+          "line": 17,
+          "endLine": 20
+        }
+      }
+    ]
+  }
+}
