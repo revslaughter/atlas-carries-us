@@ -53,6 +53,11 @@ final class Main
             self::say('the request speaks protocol ' . json_encode($request['protocol'] ?? null) . '; this adapter speaks protocol 1 only');
             return 2;
         }
+        $root = (string) ($request['root'] ?? '.');
+        if (!is_dir($root)) {
+            self::say("the root $root is no folder; pass the folder that holds the code");
+            return 1;
+        }
         try {
             $doc = Extract::run($request);
         } catch (UnknownPlugin $e) {
