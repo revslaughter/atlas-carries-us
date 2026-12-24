@@ -1,0 +1,22 @@
+{
+  "$comment": "The Luau adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "luau",
+  "title": "Luau",
+  "plugins": ["roblox-loop", "roblox-remote", "roblox-script"],
+  "program": "acu-adapter-luau",
+  "dev": {
+    "marker": "Cargo.toml",
+    "command": [
+      "cargo",
+      "run",
+      "--quiet",
+      "--release",
+      "-p",
+      "acu-adapter-luau",
+      "--manifest-path",
+      "{dir}/Cargo.toml",
+      "--"
+    ]
+  },
+  "hint": "cargo install --path adapters/luau from a checkout"
+}

@@ -53,3 +53,8 @@
 	url = https://github.com/spring-projects/spring-petclinic
 	shallow = true
 	update = none
+[submodule "corpus/luau/rbxutil"]
+	path = corpus/luau/rbxutil
+	url = https://github.com/Sleitnick/RbxUtil
+	shallow = true
+	update = none

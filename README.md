@@ -482,6 +482,7 @@ issue #2.
 | `adapters/typescript/` | The TypeScript adapter. |
 | `adapters/rust/` | The Rust adapter. |
 | `adapters/python/` | The Python adapter. |
+| `adapters/luau/` | The Luau adapter, for Roblox. |
 | `cli/` | `acu`, the command (Rust). It embeds the built viewer. |
 | `viewer/` | The viewer: TypeScript, one canvas plus a docs panel, no framework. |
 | `examples/` | Configs for the test fixtures and for the public corpus. |

@@ -17,6 +17,7 @@ map.
 | `adapters/typescript/` | TypeScript | Reads TypeScript and JavaScript with the compiler API; writes the data format. |
 | `adapters/rust/` | Rust | Reads Rust with rustdoc JSON and rust-analyzer's SCIP index; writes the data format. |
 | `adapters/python/` | Python | Reads Python with `ast` and its own resolver; writes the data format. Standard library only. |
+| `adapters/luau/` | Rust | Reads Luau (Roblox) with `full_moon`, its own resolver and Moonwave; writes the data format. |
 | `cli/` | Rust | `acu`: runs adapters, applies `atlas.yaml`, builds and serves the site, hosts the MCP server (`cli/src/mcp/`, [`docs/mcp.md`](docs/mcp.md)) and the studio's API (`cli/src/studio/`, [`docs/studio.md`](docs/studio.md)). |
 | `viewer/` | TypeScript | The static viewer: one canvas and a docs panel. |
 | `examples/`, `corpus/` | YAML, submodules | Configs, and public projects for tests. |
@@ -43,6 +44,8 @@ Read `docs/schema.md` before a change that touches data. Read
 | Rewrite the Rust golden file | `UPDATE_GOLDEN=1 cargo test -p acu-adapter-rust`, then read the diff |
 | Python adapter tests | `python3 -m unittest discover -s adapters/python/tests` |
 | Rewrite the Python golden file | `UPDATE_GOLDEN=1 python3 -m unittest discover -s adapters/python/tests`, then read the diff |
+| Luau adapter tests | `cargo test -p acu-adapter-luau` |
+| Rewrite the Luau golden file | `UPDATE_GOLDEN=1 cargo test -p acu-adapter-luau`, then read the diff |
 | Format TypeScript and friends | `npm run format` |
 | acu and Rust adapter checks | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
 | Map an example | `cargo run -- extract -c examples/chi/atlas.yaml -o out/chi.json` |
