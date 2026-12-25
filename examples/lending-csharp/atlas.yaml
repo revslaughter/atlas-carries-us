@@ -1,0 +1,69 @@
+# Config for the C# adapter's test fixture: an invented lending library.
+# adapters/csharp/check.sh maps it and compares the count snapshot, so
+# both plugins of the C# adapter run in every check of the adapter.
+version: 1
+project:
+  name: Lending library in C# (fixture)
+  repo: revslaughter/atlas-carries-us
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    An invented lending library that exercises every feature of the C#
+    adapter. It serves the library over HTTP with ASP.NET Core minimal APIs
+    and one MVC controller, and from a shell with the lendctl command. The
+    Lending project holds the rules, and Lending.Store the storage contract.
+
+    The fixture never builds, so it restores none of its packages.
+languages:
+  - adapter: csharp
+    root: ../../adapters/csharp/testdata/fixture
+entryPoints:
+  - plugin: aspnetcore
+  - plugin: csharp-main
+regions:
+  - id: entry
+    name: HTTP and command line
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["src/Lending.Web", "src/Lending.Web/**", "src/Lending.Cli"]
+    description: Minimal APIs, a controller and a command, each a way into the rules.
+    readingTip: Open the entry points to see each route and command.
+  - id: rules
+    name: Lending rules
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["src/Lending", "src/Lending/Domain"]
+    description: The Library class applies the rules; Lending.Domain holds the books, members and loans.
+  - id: storage
+    name: Storage
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["src/Lending/Store"]
+    description: One storage interface, an abstract base and a store in memory.
+layout:
+  rows:
+    - [entry]
+    - [rules, storage]
+tour:
+  - title: Three layers
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The web and command-line code sits on top. It calls the lending rules,
+      which reach books through the storage contract.
+  - title: A loan
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: "cs:Lending#Library.Borrow" }
+    text: >-
+      Borrow finds the book through IStore, then calls the second Borrow
+      overload, which saves the book and records the loan. Roslyn resolves
+      the call to Find on the interface, so the edge counts as exact.
+  - title: A route
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "GET /api/books/{id:int}" }
+    text: >-
+      MapBooks declares the group /books, but Program passes it the group
+      /api, so the route's path takes both prefixes.
+  - title: A command
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "lendctl" }
+    text: >-
+      The project names its assembly lendctl. Main reads the first argument
+      and hands borrow to Commands.Borrow, which calls the library.

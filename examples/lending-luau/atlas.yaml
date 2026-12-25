@@ -1,0 +1,54 @@
+# Config for the Luau adapter's test fixture: an invented lending library in
+# a Rojo project. adapters/luau/check.sh maps it, so all three plugins run in
+# every check.
+version: 1
+project:
+  name: Lending library in Luau (fixture)
+  descriptionDrafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+  repo: revslaughter/atlas-carries-us
+  links: github
+  description: |
+    An invented lending library that exercises every feature of the Luau
+    adapter. A server script answers each request for a book, and a client
+    script shows the answer. The shared modules hold the rules and the
+    stores, with Moonwave comments on their public parts.
+languages:
+  - adapter: luau
+    root: ../../adapters/luau/testdata/fixture
+entryPoints:
+  - plugin: roblox-script
+  - plugin: roblox-remote
+  - plugin: roblox-loop
+regions:
+  - id: scripts
+    name: Scripts
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    paths: ["src/server", "src/client"]
+    description: The desk on the server, and the client that shows its answers.
+    readingTip: Open the entry points to see each remote and loop.
+  - id: rules
+    name: Lending rules
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    paths: ["src/shared", "src/shared/data"]
+    description: The Library applies the rules to a store.
+  - id: storage
+    name: Storage
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    paths: ["src/shared/store"]
+    description: A store in memory, and a subclass that prints each search.
+  - id: other
+    name: Packages
+    default: true
+layout:
+  rows:
+    - [scripts]
+    - [rules]
+    - [storage, other]
+tour:
+  - title: From a request to a loan
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    open: { view: symbol, name: Library.borrow }
+    text: >-
+      The desk script calls Library.borrow for each request. The Library
+      finds the book in its store, checks the loans, and records the day on
+      which the loan ends.

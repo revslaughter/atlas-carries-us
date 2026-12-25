@@ -1,0 +1,32 @@
+{
+  "containers": {
+    "directory": 6,
+    "file": 10,
+    "module": 1
+  },
+  "symbols": {
+    "class": 3,
+    "constant": 1,
+    "constructor": 2,
+    "field": 15,
+    "function": 9,
+    "method": 8,
+    "namespace": 4,
+    "struct": 4,
+    "type_alias": 3,
+    "variable": 4
+  },
+  "edges": {
+    "calls": 16,
+    "extends": 5,
+    "field_type": 1,
+    "imports": 6,
+    "overrides": 1,
+    "param_type": 4,
+    "return_type": 4
+  },
+  "entryPoints": 6,
+  "symbolsWithTests": 5,
+  "regions": 4,
+  "tourSteps": 1
+}

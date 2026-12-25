@@ -21,6 +21,14 @@ script wins; fix this file.
    unblocked start.
 6. Bias to action: an agent that can finish the work does, and says what it
    did. A finding that is not a defect becomes a follow-up issue, not a block.
+7. A **cycle** is one pass of qizzical: it starts at its scrum and ends when
+   its coach run starts. A WP belongs to the cycle in which it merged
+   (`start <= merge time < end`). At the end of a run, `qizzical cycle` stores one
+   aggregate row per cycle in the `cycles` table of the store, with rates per
+   WP; a lagged measure (escaped defects) is revisable through a new row that
+   supersedes the first, and the first value stays. A cycle is not an agent
+   run (a row of the `runs` table: one session or turn), and it is not
+   `cycle_time` (hours from issue creation to merge, per WP).
 
 ---
 
@@ -82,7 +90,7 @@ always by a script or in a fixed form:
 
 1. A review verdict: `<!-- review:L1|L2|D verdict=approve|changes|escalate -->` (only the delegate, D, escalates) on the
    first line. The latest of each layer counts; a push makes it stale,
-   except an orchestrator merge commit that changes only `deps_files`. An
+   except a merge commit that changes only `deps_files`. An
    escaped marker (`&lt;!--`) fails the gate.
 2. A claim: `<!-- claim:review|fix|decision|release head=SHA -->`
    (`claim.py`). It stops `next` from starting the same work twice.
@@ -102,8 +110,10 @@ blocked ──deps merged──► ready ──claim start──► in-progress 
 ### 4.1 Scheduling
 
 `next` starts ready WPs in order (priority, then wave, then number), at most
-`limit` implementers at once and `run_limit` WPs in one run. It counts the
-running ones from the claims. An escalated WP holds no slot.
+`limit` implementers at once (concurrency) and `cycle_limit` WPs in one cycle
+(volume). It counts both from GitHub: the running ones from the claims, and the
+cycle's from the `status:in-progress` labels since the cycle started. An
+escalated WP holds no `limit` slot, and counts toward `cycle_limit`.
 
 ### 4.2 Implementation
 
@@ -139,7 +149,9 @@ an L1 review that asks for it adds it. Nobody removes it during a run.
    or 3 fix rounds without a pass gives `escalate`: the developer decides.
    The orchestrator records the answer with `qizzical decide PR fix` (one
    more fix round) or `qizzical decide PR overrule` (merge as it is).
-3. A haiku WP that still gets `changes` after its first round moves to
+3. A developer remark in chat is recorded with `qizzical remark PR`. The next
+   fix round does what it asks. When none is due, `next` starts one.
+4. A haiku WP that still gets `changes` after its first round moves to
    sonnet (4.8).
 
 ### 4.6 Merge gate
@@ -148,7 +160,9 @@ an L1 review that asks for it adds it. Nobody removes it during a run.
 
 0. The PR is open and not a draft.
 1. CI is green; or the PR is docs-only; or CI is out of minutes and a local
-   run passed (4.10).
+   run passed (4.10). A `protected-paths` job that failed before the last
+   scope grant needs a re-run: `qizzical approve` does it, else `next` prints
+   `rerun-guard`.
 2. Without `needs-L2`: the latest L1 verdict approves.
 3. The latest L2 verdict approves when there is one or the label asks for
    it. A developer overrule passes gates 2 and 3.
@@ -218,12 +232,9 @@ conflict in owned code goes back to the implementer.
 
 ### 6.2 Dependency files
 
-A conflict in a `deps_files` file is expected: the orchestrator takes either
-side, regenerates it, runs the `checks`, and commits. The verdict stays.
-`.claude/skills/qizzical/scripts/resolve-deps.py PR` does the merge, the push and the
-checks of the tree. The repair and the proof come from the repo's
-`resolve-conflict` hook (`hooks.md`). A repo with no such hook sends the
-conflict to the implementer.
+A conflict in a `deps_files` file is expected. It goes to the implementer like
+any other. A merge of `main` that resolves only `deps_files` keeps the review
+verdict (3.4).
 
 ### 6.3 Contract changes
 
@@ -336,7 +347,8 @@ skips, contract files) are in the docstring of the script.
    and removes no ID, unless the issue body names that ID (section 8.3,
    rule 4).
 3. **owned.** A path of `epic_protected` counts as a test file: a WP PR
-   changes it only when the issue's **Owned files** lists it.
+   changes it only when the issue's **Owned files** lists it. On a PR into
+   `main`, a new test file is free (section 6.4).
 4. **skip.** The gate's own skip (a line that holds the `testgate_skip`
    text) is not a test skip.
 
@@ -382,6 +394,13 @@ Each loop ends in a change, not a note. A rule that fails twice becomes a
 script or a gate. Every rule should name when it retires; delete a rule that
 no run triggered for a month.
 
+Scripts grow the same way. The docstring of each new script has a line
+`Caller:` (what runs it: a step of a runbook, another script, CI) and a line
+`Remove:` (a date, and what keeps it past that date). `test_script_headers.py`
+checks both. The coach of qizzical itself removes a script when its date has
+passed, or when nothing called it for a month. A fallback, such as
+`local-ci.py`, can stay unused: its `Remove:` line says so.
+
 ### 9.1 Corrections
 
 A developer message that says the orchestrator did something wrong is a
@@ -415,16 +434,23 @@ check each PR against them. A lesson that the defect outlives becomes a
 check; a lesson with no new finding expires after 90 days. At most 15. The developer merges or closes it: the loop ends in
 a decision, not a backlog.
 
+Each coach change is an experiment. The coach writes one entry per change in
+`.qizzical/experiments.md`: `## <exp id>` and the lines Change, Prediction,
+Measure, Baseline, Decision rule, Kill criterion, Review by (date) and
+Decision. The PR body repeats the prediction, measure and kill criterion.
+`experiments.py list|due|check` reads the ledger.
+
+The review of experiments is the Control step and the stop condition against
+process growth. The coach starts each cycle with `experiments.py due`: for
+each open experiment past its Review by date it keeps or retires the change
+and says which. A retirement deletes the check or line, and counts against
+the cap of three changes. Rules enter only with a way out.
+
 QI is about the code base, not the tool that builds it. In a host repository
 the coach never edits `.claude/skills/qizzical/` or `.claude/agents/` (the
 install owns them); it lists findings about qizzical under `## For qizzical`.
 In the qizzical repository itself the process is the code base, and the
 coach may change `skill/`.
-
-### 9.4 Changing the reviewer
-
-AGENTS.md rule 6: a change to `pr-reviewer.md` gives the review-eval scores
-before and after (`review-eval.md`), once the eval has 5 cases.
 
 ---
 

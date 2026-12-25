@@ -14,9 +14,7 @@
 prints each lens with its auditor model and the model of its verifier. It
 exits 1 and names each fault when the file breaks its rules. It also warns
 about each main file (a path in backticks) that does not exist in this
-checkout: the file then does not fit the project. It also adds the lenses of
-the `audit-lenses` hooks (docs/hooks.md), numbered after those of the file,
-unless --file names a file. `labels` creates the audit
+checkout: the file then does not fit the project. `labels` creates the audit
 labels that do not exist, one `audit:lens-N` for each lens.
 
 A report holds one machine-readable block per finding (section 6.1 of the
@@ -40,6 +38,10 @@ closes the issue and exits 1 when no open freeze has that name (a misspelled
 name must not leave the freeze open). `status` lists the open freezes. A
 script cannot stop a merge that a person makes on github.com.
 Tests: .claude/skills/qizzical/scripts/test_audit.py (no network).
+
+Caller: `/qizzical audit` (reference/audit.md).
+Remove: 2027-01-31, with the audit's docs and agents, unless one audit has
+completed in some repo by then.
 """
 import argparse
 import glob
@@ -51,7 +53,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ghlib  # noqa: E402
-import hooks  # noqa: E402
 from config import ROOT, STATE  # noqa: E402
 
 LENS_FILE = os.path.join(STATE, "audit-lenses.md")
@@ -161,45 +162,8 @@ def missing_paths(lens, root=ROOT):
     return out
 
 
-def hook_lenses(first_number, tag="", root=None, state=None):
-    """([lens dict], [warning text]) from the `audit-lenses` hooks (docs/hooks.md).
-    The lenses are numbered from `first_number`. A lens that breaks the rules of
-    the lens file (a name, a goal, a model of `MODELS`, at least one question)
-    is dropped with a warning."""
-    root = root or hooks.git_root()
-    commit = ghlib.git("rev-parse", "HEAD", cwd=root, check=False).stdout.strip()
-    raw, warnings = hooks.audit_lenses({"tag": tag, "commit": commit}, root, state)
-    out, n = [], first_number
-    for i, lens in enumerate(raw, 1):
-        name, goal, model = (str(lens.get(k) or "").strip() for k in ("name", "goal", "model"))
-        questions = [str(q).strip() for q in lens.get("questions") or [] if str(q).strip()]
-        files = [str(f).strip().strip("`") for f in lens.get("files") or [] if str(f).strip()]
-        why = ("has no name" if not name else "has no goal" if not goal
-               else f"has the model {model!r}; use {' or '.join(MODELS)}" if model not in MODELS
-               else "has no question" if not questions else "")
-        if why:
-            warnings.append(f"hook lens {i} {why}, so it was dropped")
-            continue
-        out.append({"n": n, "name": name, "goal": goal, "files": files, "model": model,
-                    "verifier": VERIFIER[model], "questions": questions, "source": "hook"})
-        n += 1
-    return out, warnings
-
-
-def load_lenses(path=None, tag="", warn=None):
-    """The lenses of the lens file, then those of the `audit-lenses` hooks.
-    With `path` (--file), the file only. `warn(text)` receives each hook
-    warning (default: standard error)."""
-    lenses = load_lens_file(path)
-    if path is None:
-        extra, warnings = hook_lenses(max([x["n"] for x in lenses] or [0]) + 1, tag)
-        for w in warnings:
-            (warn or (lambda s: print(f"audit: warning: {s}", file=sys.stderr)))(w)
-        lenses += extra
-    return lenses
-
-
-def load_lens_file(path=None):
+def load_lenses(path=None):
+    """The lenses of the lens file, checked. ValueError names each fault."""
     path = path or LENS_FILE
     try:
         with open(path, encoding="utf-8") as fh:
@@ -398,7 +362,7 @@ def gh_create(title, body, lbls):
 # ---- the commands ----------------------------------------------------------
 
 def cmd_lenses(args):
-    lenses = load_lenses(args.file, args.tag)
+    lenses = load_lenses(args.file)
     for lens in lenses:
         lens["missing"] = missing_paths(lens, ROOT)
     if args.json:
@@ -408,8 +372,7 @@ def cmd_lenses(args):
     print(f"{len(lenses)} lenses")
     for lens in lenses:
         print(f"{lens['n']}  {lens['model']} (verifier {lens['verifier']})  "
-              f"{lens['name']}: {lens['goal']}  [{len(lens['questions'])} questions]"
-              + ("  (hook)" if lens.get("source") == "hook" else ""))
+              f"{lens['name']}: {lens['goal']}  [{len(lens['questions'])} questions]")
         for p in lens["missing"]:
             print(f"   warning: lens {lens['n']}: no such file or folder: {p}")
     if any(lens["missing"] for lens in lenses):
@@ -529,7 +492,6 @@ def main(argv=None):
     n = sub.add_parser("lenses", help="check and print the lens file")
     n.add_argument("--json", action="store_true")
     n.add_argument("--file", help=f"the lens file (default {os.path.relpath(LENS_FILE, ROOT)})")
-    n.add_argument("--tag", default="", help="the audit tag, passed to the audit-lenses hooks")
     n.set_defaults(fn=cmd_lenses)
     b = sub.add_parser("labels", help="create the audit labels that do not exist")
     b.set_defaults(fn=cmd_labels)

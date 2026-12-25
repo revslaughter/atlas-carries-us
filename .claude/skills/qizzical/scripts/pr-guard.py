@@ -14,9 +14,12 @@ until the settings `epic_protected` and `testgate_file` name something.
     1. owned    On a WP PR (the leading `Closes #N` names a `wp` issue), a
                 test file (`test_files`) changes only when the issue's
                 "Owned files" lists it, lists the file it tests, or names
-                tests and the PR changes the file it tests. A `protected`
+                tests and the PR changes the file it tests. A test file that
+                the PR adds is free (process section 6.4). A `protected`
                 file changes only when the section lists it by path. A file
-                of `epic_protected` counts as a test file here.
+                of `epic_protected` counts as a test file here. On a PR into
+                an `epic/*` branch, a new test file of `epic_protected` is
+                not free: there the tests are the spec.
     2. skip     No added line in a test file adds a test skip (`skips`),
                 unless the issue body names that line's call. A line that
                 holds the `testgate_skip` text (the gate's own skip,
@@ -41,10 +44,6 @@ those. A PR from an `epic/*` branch into `main` skips every rule: each of
 its commits passed the guard on its PR into the epic, and the developer
 merges the epic (section 8.6), except for rule 6, which holds on every PR.
 
-The `check-diff` hooks of the repo (docs/hooks.md) run after the rules, on
-every PR except an `epic/*` branch into `main`. A hook finding of severity
-`block`, or a hook that fails, fails the guard. A `note` prints and does not
-fail it.
 The exit code is 0 when every rule holds and
 1 when one fails.
 """
@@ -55,7 +54,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghlib  # noqa: E402
-import hooks  # noqa: E402
 import owned  # noqa: E402
 from config import SETTINGS  # noqa: E402
 
@@ -68,6 +66,12 @@ TEST_FILE = owned.TEST_FILE
 GATE_FILE = SETTINGS["testgate_file"]
 GATE_SKIP = SETTINGS["testgate_skip"]
 TITLE_ID = re.compile(r"^\s*\[([^\]]+)\]")
+
+
+def judges(path):
+    """True when rule 1 judges this file on a WP PR. l2-precheck.py leaves
+    these files to the guard and checks the rest."""
+    return any(p.search(path) for p in (PROTECTED, TEST_FILE, EPIC_PROTECTED))
 
 
 def parse_diff(text):
@@ -90,7 +94,10 @@ def parse_diff(text):
     return files
 
 
-def rule_owned(files, issue_body):
+def rule_owned(files, issue_body, new=(), epic=False):
+    """Rule 1. `new` are the files that the PR adds, and `epic` says that the
+    PR goes into an epic branch. A moved test is no way around the rule: its
+    old path counts as deleted."""
     text = ghlib.section(issue_body, "Owned files") or ""
     patterns, _, tests = owned.parse(text)
     out = []
@@ -99,6 +106,8 @@ def rule_owned(files, issue_body):
             if not any(owned.match(f, p) for p in patterns if "/" in p):
                 out.append(f"owned: {f} changes, but the WP does not list it by path")
         elif TEST_FILE.search(f) or EPIC_PROTECTED.search(f):
+            if f in new and TEST_FILE.search(f) and not (epic and EPIC_PROTECTED.search(f)):
+                continue
             if owned.owns(f, patterns, tests):
                 continue
             twin = owned.partner(f)
@@ -167,18 +176,19 @@ def rule_bytecode(files, deleted=()):
             if f and f not in deleted and (f.endswith(".pyc") or "__pycache__" in f.split("/"))]
 
 
-def check(diff, wp_body, issue_labels=None, base_ref="", head_ref="", title=None, deleted=()):
+def check(diff, wp_body, issue_labels=None, base_ref="", head_ref="", title=None, deleted=(), new=()):
     """All findings. `wp_body` is the body of the WP issue, or None.
     `issue_labels` are the labels of the issue that the PR closes, or None
     when it closes none. `base_ref` and `head_ref` are the branch names,
-    and `title` is the PR title."""
+    and `title` is the PR title. `deleted` and `new` are the files that the
+    PR deletes and adds."""
     files = set(diff)
     if head_ref.startswith("epic/") and base_ref == "main":
         return rule_bytecode(files, deleted)
     out = rule_bytecode(files, deleted)
     out += rule_epic(files, base_ref, head_ref)
     if wp_body is not None:
-        out += rule_owned(files, wp_body)
+        out += rule_owned(files, wp_body, new, base_ref.startswith("epic/"))
         out += rule_testgate(diff, wp_body, title)
     out += rule_skip(diff, wp_body)
     if issue_labels is not None:
@@ -199,6 +209,32 @@ def closed_issue(body):
     return issue.get("body") or "", labels
 
 
+def examine(base, head, base_ref, head_ref, body, title=None):
+    """(changed files, findings, True for a WP PR) of the range base...head.
+    `body` is the PR body: its leading Closes line names the issue."""
+    # --no-renames: a moved file reads as a delete and an add, so the old
+    # path of a protected file still counts.
+    rng = f"{base}...{head}"
+
+    def names(*flags):
+        return ghlib.git("diff", "--name-only", "--no-renames", *flags, rng).stdout.splitlines()
+
+    diff = parse_diff(ghlib.git("diff", "-U0", "--no-color", "--no-renames", rng).stdout)
+    for f in names():
+        diff.setdefault(f, {"added": [], "removed": []})
+    wp_body, issue_labels = closed_issue(body)
+    findings = check(diff, wp_body, issue_labels, base_ref, head_ref, title,
+                     set(names("--diff-filter=D")), set(names("--diff-filter=A")))
+    return diff, findings, wp_body is not None
+
+
+def examine_pr(pr):
+    """`examine` for a pull request (the REST object)."""
+    ghlib.git("fetch", "-q", "origin", pr["base"]["ref"], f"pull/{pr['number']}/head")
+    return examine(pr["base"]["sha"], pr["head"]["sha"], pr["base"]["ref"], pr["head"]["ref"],
+                   pr["body"], pr["title"])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pr", type=int)
@@ -210,47 +246,16 @@ def main():
     args = ap.parse_args()
 
     if args.pr:
-        pr = ghlib.api(f"pulls/{args.pr}")
-        ghlib.git("fetch", "-q", "origin", pr["base"]["ref"], f"pull/{args.pr}/head")
-        base, head = pr["base"]["sha"], pr["head"]["sha"]
-        base_ref, head_ref, body = pr["base"]["ref"], pr["head"]["ref"], pr["body"]
-        title = pr["title"]
+        diff, findings, is_wp = examine_pr(ghlib.api(f"pulls/{args.pr}"))
+    elif args.base and args.head and args.base_ref is not None and args.head_ref is not None:
+        diff, findings, is_wp = examine(args.base, args.head, args.base_ref, args.head_ref,
+                                        os.environ.get("PR_BODY", ""), args.title or os.environ.get("PR_TITLE"))
     else:
-        base, head = args.base, args.head
-        base_ref, head_ref = args.base_ref, args.head_ref
-        body = os.environ.get("PR_BODY", "")
-        title = args.title or os.environ.get("PR_TITLE")
-    if not (base and head and base_ref is not None and head_ref is not None):
         ap.error("give --pr, or all of --base, --head, --base-ref, --head-ref")
-
-    # --no-renames: a moved file reads as a delete and an add, so the old
-    # path of a protected file still counts.
-    rng = f"{base}...{head}"
-    diff = parse_diff(ghlib.git("diff", "-U0", "--no-color", "--no-renames", rng).stdout)
-    for f in ghlib.git("diff", "--name-only", "--no-renames", rng).stdout.split():
-        diff.setdefault(f, {"added": [], "removed": []})
-    deleted = set(ghlib.git("diff", "--name-only", "--no-renames", "--diff-filter=D", rng).stdout.split())
-    wp_body, issue_labels = closed_issue(body)
-    if wp_body is None:
+    if not is_wp:
         print("Not a WP PR: the owned-files rule does not apply.")
-    findings = check(diff, wp_body, issue_labels, base_ref, head_ref, title, deleted)
-    notes = []
-    if not (head_ref.startswith("epic/") and base_ref == "main"):
-        lead = ghlib.closing_lines(body)
-        status = {}
-        for line in ghlib.git("diff", "--name-status", "--no-renames", rng).stdout.splitlines():
-            code, _, path = line.partition("\t")
-            status[path] = {"A": "added", "D": "deleted"}.get(code[:1], "modified")
-        payload = {"base": base, "head": head, "base_ref": base_ref, "head_ref": head_ref,
-                   "files": [{"path": f, "status": status.get(f, "modified")} for f in sorted(diff)],
-                   "pr": args.pr, "issue": int(lead[0]) if lead else None,
-                   "issue_body": wp_body, "labels": sorted(issue_labels or [])}
-        blocks, notes = hooks.check_diff(payload, hooks.git_root())
-        findings += blocks
     for f in findings:
         print(f"::error::{f}" if os.environ.get("GITHUB_ACTIONS") else f"FAIL {f}")
-    for n in notes:
-        print(f"::notice::{n}" if os.environ.get("GITHUB_ACTIONS") else f"NOTE {n}")
     print(f"pr-guard: {'PASS' if not findings else 'FAIL'} ({len(diff)} files)")
     sys.exit(1 if findings else 0)
 

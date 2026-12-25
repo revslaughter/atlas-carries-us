@@ -4,8 +4,8 @@
     .claude/skills/qizzical/scripts/review-layers.py --since DATE [--json | --summary] [--by-layer] [--sample N --seed S]
 
 Reads the merged PRs since DATE (YYYY-MM-DD, or YYYY-MM-DDTHH:MM in UTC for a
-run that began at a time of day) and their `review:L1` and `review:L2`
-comments through `gh api` (REST only, as .claude/skills/qizzical/scripts/ghlib.py does). It parses
+run that began at a time of day) and their `review:L1`, `review:L2` and
+`review:D` (the delegate) comments through `gh api` (REST only, as .claude/skills/qizzical/scripts/ghlib.py does). It parses
 the findings in the format of .claude/agents/pr-reviewer.md
 (`N. [blocking:<category>] path:line - text`; the category is optional) and counts `blocking` and `nit` for each
 layer, PR, and round (the Nth comment of that layer on the PR). It marks each
@@ -37,13 +37,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghlib  # noqa: E402
+import records  # noqa: E402
 import scrum  # noqa: E402
 
-# The marker may arrive escaped (`&lt;!--`) when the comment tool escaped it.
-MARKER = re.compile(r"\A\s*(?:<|&lt;)!--\s*review:(L[12])\b([^\n]*?)(?:-->|--&gt;)")
-FINDING = re.compile(r"^\s*(?:\d+\.|[-*])\s*\[(blocking|nit)(?::[a-z0-9-]+)?\]", re.I | re.M)
-ORCH = "Layer-2 review (orchestrator)"
-VERDICT = re.compile(r"verdict=(approve|changes)")
 SINCE = re.compile(r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?Z?)?")
 ESCALATED = "status:escalated"
 
@@ -60,27 +56,11 @@ def normalize_since(text):
     return f"{date}T{clock}Z"
 
 
-def parse_comment(body):
-    """The counts of one comment, or None when it is not a review comment."""
-    m = MARKER.match(body or "")
-    if not m:
-        return None
-    layer = m.group(1)
-    escaped = body.lstrip().startswith("&lt;")
-    kinds = [k.lower() for k in FINDING.findall(body)]
-    source = None
-    if layer == "L2":
-        source = "orchestrator" if ORCH in body else "agent"
-    v = VERDICT.search(m.group(2))
-    return {"layer": layer, "source": source, "blocking": kinds.count("blocking"),
-            "nit": kinds.count("nit"), "escaped": escaped, "verdict": v.group(1) if v else None}
-
-
 def rows_of(pr, comments):
     """One row per review comment of a PR, in time order, with its round."""
     rows, rounds = [], {}
     for c in sorted(comments, key=lambda c: c.get("created_at", "")):
-        p = parse_comment(c.get("body"))
+        p = records.parse_review(c.get("body"))
         if not p:
             continue
         rounds[p["layer"]] = rounds.get(p["layer"], 0) + 1

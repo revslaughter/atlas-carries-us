@@ -162,8 +162,7 @@ fix_idea: clamp the limit in the paging helper
 `### F-<lens>-<n>: <claim>`, one line for each field that the block holds,
 and the reproduction. The script has six commands:
 
-1. `audit.py lenses` checks the lens file, adds the lenses of the repo's
-   `audit-lenses` hooks (`hooks.md`), and prints each lens with its auditor
+1. `audit.py lenses` checks the lens file and prints each lens with its auditor
    and verifier model.
 2. `audit.py labels` creates the audit labels that do not exist yet.
 3. `audit.py dedupe REPORTS... [--json OUT]` merges findings with one
