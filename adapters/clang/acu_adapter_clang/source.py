@@ -45,6 +45,15 @@ def pieces(text: str) -> Iterator[tuple[int, str, str]]:
         yield i, "code", text[i]
 
 
+def without_places(text: str) -> str:
+    """Drops the machine's path that Clang adds to a type without a name.
+
+    `struct (unnamed at /home/me/a.cpp:3:1)` becomes `struct (unnamed)`, and
+    `(lambda at /home/me/a.cpp:5:12)` becomes `(lambda)`.
+    """
+    return re.sub(r"\((unnamed|anonymous|lambda)( \w+)? at .*?:\d+:\d+\)", r"(\1\2)", text)
+
+
 def one_line(text: str) -> str:
     """Returns code on one line, without its comments."""
     out = []

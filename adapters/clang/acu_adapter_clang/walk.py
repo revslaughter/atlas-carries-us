@@ -857,7 +857,7 @@ class Walker:
 
     def type_text(self, spelling: str) -> str:
         """Returns a type as Clang spells it, without the place of an unnamed one."""
-        return re.sub(r"\((unnamed|anonymous) (\w+) at [^)]*\)", r"(\1 \2)", spelling)
+        return source.without_places(spelling)
 
     def param(self, p: L.Cursor, path: str) -> Param:
         """Reads one parameter's name, type, the types it names and its default."""

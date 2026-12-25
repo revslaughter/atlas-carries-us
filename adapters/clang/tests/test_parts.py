@@ -191,6 +191,13 @@ class Small(unittest.TestCase):
                 self.assertEqual(ids(doc), {"cpp:" + name, "cpp:<global>#f"})
                 self.assertIn(f"leaves out {count} member(s)", notes(doc))
 
+    def test_a_type_without_a_name_shows_no_path_of_the_machine(self) -> None:
+        """Clang spells the place of an unnamed type, and the map drops it."""
+        code = "struct { int width; } config;\nnamespace n { union { int i; } u[2]; }\nauto twice = [](int x) { return x + x; };\n"
+        doc = map_files({"dir (1)/a.cpp": code})
+        found = {s["name"]: s["type"]["text"] for s in doc["symbols"]}
+        self.assertEqual(found, {"config": "struct (unnamed)", "u": "union (unnamed)[2]", "twice": "(lambda)"})
+
     def test_outside_libraries_go_to_external_imports(self) -> None:
         """The headers of a library count, and the system's own do not."""
         files = {"a.cc": "#include <vector>\n#include <stdio.h>\n#include <sys/types.h>\n#include <boost/asio.hpp>\n#include <zlib.h>\n"}

@@ -661,7 +661,7 @@ class Output:
             where = f"{self._error_file(first.file)}, line {first.line}" if first.file else self.p.local(unit)
             out.append(
                 f"Clang reported errors in {len(self.index.errors)} of {self.index.parsed} units, so part of their code may be missing or wrong. "
-                f"The first: {where}: {printable(first.message)}"
+                f"The first: {where}: {printable(source.without_places(first.message))}"
             )
         if self.lost:
             out.append(f"The map leaves out {self.lost} member(s) of classes without a name, such as the fields of `struct {{ int x; }} point;`.")
