@@ -85,10 +85,12 @@ public static class ProjectFinder
     /// <summary>The packages whose reference marks a test project.</summary>
     private static readonly string[] TestPackages = ["Microsoft.NET.Test.Sdk", "xunit", "xunit.v3", "NUnit", "MSTest", "MSTest.TestFramework"];
 
-    /// <summary>What a search found: the projects, and the files it skipped.</summary>
+    /// <summary>What a search found: the projects, and the files and folders it skipped.</summary>
     /// <param name="Projects">The projects, sorted by name, each with its files.</param>
     /// <param name="Razor">The Razor files (<c>.razor</c>, <c>.cshtml</c>) that the adapter does not read.</param>
-    public sealed record Result(List<Project> Projects, List<string> Razor);
+    /// <param name="Links">The links to folders, which the search does not follow.</param>
+    /// <param name="Unreadable">The files and folders that the system refused to read; <see cref="Workspace.Build"/> adds the C# files.</param>
+    public sealed record Result(List<Project> Projects, List<string> Razor, List<string> Links, List<string> Unreadable);
 
     /// <summary>Finds every project under the root, reads its project file, and gives it the C# files in its folder.</summary>
     /// <param name="req">The request: root, include, exclude and tests.</param>
@@ -96,13 +98,14 @@ public static class ProjectFinder
     {
         var csFiles = new List<string>();
         var projFiles = new List<string>();
-        var razor = new List<string>();
-        Walk(req.Root, "", req, csFiles, projFiles, razor);
+        var result = new Result([], [], [], []);
+        Walk(req.Root, "", req, csFiles, projFiles, result);
         csFiles.Sort(StringComparer.Ordinal);
         projFiles.Sort(StringComparer.Ordinal);
-        razor.Sort(StringComparer.Ordinal);
+        result.Razor.Sort(StringComparer.Ordinal);
+        result.Links.Sort(StringComparer.Ordinal);
 
-        var projects = new List<Project>();
+        var projects = result.Projects;
         foreach (var rel in projFiles)
         {
             projects.Add(Read(req.Root, rel));
@@ -148,7 +151,7 @@ public static class ProjectFinder
                 || (req.Tests.Count > 0 && p.RelDir.Length > 0 && Glob.Matches(p.RelDir, req.Tests));
         }
         projects.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name) is var c && c != 0 ? c : string.CompareOrdinal(a.RelFile, b.RelFile));
-        return new Result(projects, razor);
+        return result;
     }
 
     /// <summary>Returns the folder part of a relative path, or empty at the top.</summary>
@@ -164,15 +167,32 @@ public static class ProjectFinder
     private static string RootName(string root) => new DirectoryInfo(root).Name;
 
     /// <summary>Collects the C#, project and Razor files under a folder, by the request's globs.</summary>
+    /// <remarks>It follows no link to a folder: the link's files would count twice, a link to a folder above it would never end, and a link can leave the root.</remarks>
     /// <param name="abs">The folder, absolute.</param>
     /// <param name="rel">The folder, relative to the root.</param>
     /// <param name="req">The request.</param>
     /// <param name="cs">Receives the C# files.</param>
     /// <param name="proj">Receives the project files.</param>
-    /// <param name="razor">Receives the Razor files.</param>
-    private static void Walk(string abs, string rel, Request req, List<string> cs, List<string> proj, List<string> razor)
+    /// <param name="result">Receives the Razor files, the links to folders and the folders that cannot be read.</param>
+    private static void Walk(string abs, string rel, Request req, List<string> cs, List<string> proj, Result result)
     {
-        foreach (var file in Directory.EnumerateFiles(abs))
+        string[] files;
+        string[] dirs;
+        try
+        {
+            files = Directory.GetFiles(abs);
+            dirs = Directory.GetDirectories(abs);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (rel.Length == 0)
+            {
+                throw new UsageException($"cannot read the root {abs} ({e.Message}); give a folder that you can read");
+            }
+            result.Unreadable.Add(rel);
+            return;
+        }
+        foreach (var file in files)
         {
             var name = Path.GetFileName(file);
             var r = rel.Length == 0 ? name : rel + "/" + name;
@@ -195,10 +215,10 @@ public static class ProjectFinder
             }
             else if (name.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase))
             {
-                razor.Add(r);
+                result.Razor.Add(r);
             }
         }
-        foreach (var dir in Directory.EnumerateDirectories(abs))
+        foreach (var dir in dirs)
         {
             var name = Path.GetFileName(dir);
             if (name.StartsWith('.') || SkipDirs.Contains(name))
@@ -210,7 +230,12 @@ public static class ProjectFinder
             {
                 continue;
             }
-            Walk(dir, r, req, cs, proj, razor);
+            if (new DirectoryInfo(dir).LinkTarget is not null)
+            {
+                result.Links.Add(r);
+                continue;
+            }
+            Walk(dir, r, req, cs, proj, result);
         }
     }
 
@@ -284,7 +309,7 @@ public static class ProjectFinder
         {
             xml = XDocument.Load(path);
         }
-        catch (Exception e) when (e is System.Xml.XmlException or IOException)
+        catch (Exception e) when (e is System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"{Program.Name}: cannot read {Path.GetRelativePath(root, path).Replace('\\', '/')} as XML ({e.Message}); the project keeps its default settings.");
             return;

@@ -109,6 +109,15 @@ public sealed partial class Extraction
         {
             notes.Add(found.Razor.Count == 1 ? "1 Razor file stays out of the map." : $"{found.Razor.Count} Razor files stay out of the map.");
         }
+        if (found.Links.Count > 0)
+        {
+            notes.Add("The adapter follows no link to a folder, so it left out what sits behind these: " + string.Join(", ", found.Links) + ".");
+        }
+        if (found.Unreadable.Count > 0)
+        {
+            var what = found.Unreadable.Count == 1 ? "1 file or folder" : $"{found.Unreadable.Count} files or folders";
+            notes.Add($"The adapter could not read {what} and left them out of the map: {string.Join(", ", found.Unreadable.Order(StringComparer.Ordinal))}.");
+        }
         if (!ws.ReferencePacks)
         {
             notes.Add("The .NET SDK's reference assemblies were not found, so the runtime's own assemblies stand in for them.");

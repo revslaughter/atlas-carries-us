@@ -1,5 +1,6 @@
 // Tests of the adapter's parts on their own: globs, routes, preprocessor
-// symbols, doc sentences, flags and the plugin check.
+// symbols, doc sentences, flags and the plugin check. Small projects in a
+// temporary folder test usings, links and files that cannot be read.
 
 namespace Acu.Adapter.CSharp.Tests;
 
@@ -45,28 +46,77 @@ public static class PartTests
             Check.Refuses(() => Request.Read("""{"protocol":1,"options":{"references":[1]}}""").OptionList("references"), "must list strings");
         }),
         ("a Using item binds a call when ImplicitUsings is off", UsingWithoutImplicitUsings),
+        ("a link to a folder adds no file and keeps the call edge", FolderLinkInsideRoot),
+        ("a link to a folder above it does not loop", FolderLinkLoop),
+        ("a C# file that cannot be read stays out, with a note", DanglingFileLink),
     ];
 
     /// <summary>Maps a project that turns <c>ImplicitUsings</c> off and lists a <c>Using</c> item, and checks that a call through that namespace binds.</summary>
-    private static void UsingWithoutImplicitUsings()
+    private static void UsingWithoutImplicitUsings() => InProject("""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net10.0</TargetFramework>
+            <ImplicitUsings>disable</ImplicitUsings>
+          </PropertyGroup>
+          <ItemGroup>
+            <Using Include="Tools" />
+          </ItemGroup>
+        </Project>
+        """, "", root => CheckCall(Map(root)));
+
+    /// <summary>Maps a project with a link from one folder to its neighbour, and checks that the linked files count once.</summary>
+    private static void FolderLinkInsideRoot() => InProject(PlainProject, "using Tools;", root =>
     {
-        var root = Path.Combine(Path.GetTempPath(), "acu-csharp-using-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        Directory.CreateSymbolicLink(Path.Combine(root, "Shared"), "Lib");
+        var doc = Map(root);
+        CheckCall(doc);
+        CheckFiles(doc);
+        CheckNote(doc, "follows no link to a folder, so it left out what sits behind these: Shared.");
+    });
+
+    /// <summary>Maps a project with a link to the folder above it, and checks that the search ends and counts each file once.</summary>
+    private static void FolderLinkLoop() => InProject(PlainProject, "using Tools;", root =>
+    {
+        Directory.CreateSymbolicLink(Path.Combine(root, "Lib", "Loop"), "..");
+        var doc = Map(root);
+        CheckCall(doc);
+        CheckFiles(doc);
+        CheckNote(doc, "so it left out what sits behind these: Lib/Loop.");
+    });
+
+    /// <summary>Maps a project with a C# file whose link has no target, and checks that the rest of the map stays.</summary>
+    private static void DanglingFileLink() => InProject(PlainProject, "using Tools;", root =>
+    {
+        File.CreateSymbolicLink(Path.Combine(root, "Gone.cs"), "Missing.cs");
+        var doc = Map(root);
+        CheckCall(doc);
+        CheckFiles(doc);
+        CheckNote(doc, "could not read 1 file or folder and left them out of the map: Gone.cs.");
+    });
+
+    /// <summary>A project file with no settings of its own.</summary>
+    private const string PlainProject = """
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net10.0</TargetFramework>
+          </PropertyGroup>
+        </Project>
+        """;
+
+    /// <summary>Writes a small project to a temporary folder, runs a test on it, and removes the folder.</summary>
+    /// <remarks><c>Runner.Go</c> in <c>Runner.cs</c> calls <c>Words.Count</c> in <c>Lib/Words.cs</c>.</remarks>
+    /// <param name="project">The text of the project file.</param>
+    /// <param name="usings">The <c>using</c> directives at the top of <c>Runner.cs</c>.</param>
+    /// <param name="test">The test; it takes the folder.</param>
+    private static void InProject(string project, string usings, Action<string> test)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "acu-csharp-part-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "Lib"));
         try
         {
-            File.WriteAllText(Path.Combine(root, "Usings.csproj"), """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <ImplicitUsings>disable</ImplicitUsings>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <Using Include="Tools.Text" />
-                  </ItemGroup>
-                </Project>
-                """);
-            File.WriteAllText(Path.Combine(root, "Words.cs"), """
-                namespace Tools.Text;
+            File.WriteAllText(Path.Combine(root, "Small.csproj"), project);
+            File.WriteAllText(Path.Combine(root, "Lib", "Words.cs"), """
+                namespace Tools;
 
                 /// <summary>Counts words.</summary>
                 public static class Words
@@ -75,7 +125,7 @@ public static class PartTests
                     public static int Count(string s) => s.Length;
                 }
                 """);
-            File.WriteAllText(Path.Combine(root, "Runner.cs"), """
+            File.WriteAllText(Path.Combine(root, "Runner.cs"), usings + "\n" + """
                 namespace App;
 
                 /// <summary>Runs the count.</summary>
@@ -85,14 +135,35 @@ public static class PartTests
                     public static int Go() => Words.Count("a b");
                 }
                 """);
-            var doc = Extractor.Run(new Request { Protocol = 1, RepoRoot = root, Root = root });
-            Check.True(
-                doc.Edges.Any(e => e.Kind == "calls" && e.From == "cs:App#Runner.Go" && e.To == "cs:Tools.Text#Words.Count" && e.Confidence == "exact"),
-                "the map holds the exact calls edge cs:App#Runner.Go -> cs:Tools.Text#Words.Count");
+            test(root);
         }
         finally
         {
             Directory.Delete(root, true);
         }
     }
+
+    /// <summary>Runs the adapter on a folder with no options.</summary>
+    /// <param name="root">The folder, absolute.</param>
+    private static Document Map(string root) => Extractor.Run(new Request { Protocol = 1, RepoRoot = root, Root = root });
+
+    /// <summary>Checks that the call between the two files of the small project binds.</summary>
+    /// <param name="doc">The project's map.</param>
+    private static void CheckCall(Document doc) => Check.True(
+        doc.Edges.Any(e => e.Kind == "calls" && e.From == "cs:App#Runner.Go" && e.To == "cs:Tools#Words.Count" && e.Confidence == "exact"),
+        "the map holds the exact calls edge cs:App#Runner.Go -> cs:Tools#Words.Count");
+
+    /// <summary>Checks that the map holds the two files of the small project, each once, and no other.</summary>
+    /// <param name="doc">The project's map.</param>
+    private static void CheckFiles(Document doc) => Check.Equal(
+        "cs:file:Lib/Words.cs cs:file:Runner.cs",
+        string.Join(" ", doc.Containers.Where(c => c.Kind == "file").Select(c => c.Id).Order(StringComparer.Ordinal)),
+        "the files on the map");
+
+    /// <summary>Checks that a note of the run holds a text.</summary>
+    /// <param name="doc">The map.</param>
+    /// <param name="text">The text to find.</param>
+    private static void CheckNote(Document doc, string text) => Check.True(
+        doc.Meta.Adapters[0].Notes!.Any(n => n.Contains(text, StringComparison.Ordinal)),
+        "a note says: " + text);
 }

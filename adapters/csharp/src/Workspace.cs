@@ -46,7 +46,7 @@ public sealed class Workspace
 
     /// <summary>Builds the compilations of the projects that a search found.</summary>
     /// <param name="req">The request, for its root and options.</param>
-    /// <param name="found">The projects and their files.</param>
+    /// <param name="found">The projects and their files; a file that cannot be read moves from its project to the unreadable ones.</param>
     public static Workspace Build(Request req, ProjectFinder.Result found)
     {
         var ws = new Workspace();
@@ -92,9 +92,14 @@ public sealed class Workspace
             }
             var parse = ParseOptions(p, defines);
             var trees = new List<SyntaxTree>();
-            foreach (var f in p.Files)
+            foreach (var f in p.Files.ToList())
             {
-                var text = SourceText.From(File.ReadAllText(Path.Combine(req.Root, f)), Encoding.UTF8);
+                if (ReadSource(Path.Combine(req.Root, f)) is not { } text)
+                {
+                    p.Files.Remove(f);
+                    found.Unreadable.Add(f);
+                    continue;
+                }
                 var tree = CSharpSyntaxTree.ParseText(text, parse, Path.Combine(req.Root, f));
                 trees.Add(tree);
                 ws.Trees[f] = tree;
@@ -118,6 +123,20 @@ public sealed class Workspace
             Compile(p);
         }
         return ws;
+    }
+
+    /// <summary>Reads a C# file, or returns null when the system refuses, as for a link whose target is gone.</summary>
+    /// <param name="path">The file, absolute.</param>
+    private static SourceText? ReadSource(string path)
+    {
+        try
+        {
+            return SourceText.From(File.ReadAllText(path), Encoding.UTF8);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Returns the syntax tree's project-relative path, or null for a tree that the adapter made.</summary>
@@ -290,7 +309,7 @@ public sealed class Workspace
             using var pe = new System.Reflection.PortableExecutable.PEReader(s);
             return pe.HasMetadata;
         }
-        catch (Exception e) when (e is BadImageFormatException or IOException)
+        catch (Exception e) when (e is BadImageFormatException or IOException or UnauthorizedAccessException)
         {
             return false;
         }

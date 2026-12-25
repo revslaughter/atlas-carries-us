@@ -44,7 +44,10 @@ counts sit in `examples/todoapi/counts.json`.
 
 1. Every `.cs` file under the root that `include` and `exclude` allow. It
    skips folders whose names start with a dot, `bin`, `obj` and
-   `node_modules`.
+   `node_modules`. It follows no link to a folder, because the files behind
+   the link would count twice or sit outside the root; a note names each
+   link. A file or folder that the system refuses to read, such as a link
+   whose target is gone, stays out, and a note names it.
 2. Every `.csproj` under the root, and the nearest `Directory.Build.props`
    above each, inside the root. A `.cs` file belongs to the project in the
    deepest folder above it; files outside every project form one project
