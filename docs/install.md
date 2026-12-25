@@ -27,6 +27,34 @@ for every language that you map, and only for those.
 The container image holds all of these tools. The release archives hold
 none of them.
 
+## Check the tools: `acu doctor`
+
+Run `acu doctor` in your project before the first map. It checks the machine
+and prints one line for each check:
+
+```sh
+acu doctor -c atlas.yaml
+```
+
+1. It reads `languages` in the config, and checks only what those adapters
+   need.
+2. It looks for each adapter program as `acu extract` does (see "How `acu`
+   finds an adapter" in the README). A symbolic link to `acu` counts as the
+   real program.
+3. It asks each tool for its version: `go`, `node`, `python3` (on Windows,
+   `py -3` or `python`, or the Python that `ACU_ADAPTER_PYTHON` names),
+   `java` and `javac` 25 or later, and `rustup` with the pinned nightly. The
+   Luau adapter needs only its program. For the C# adapter, it checks only
+   the program. When `command` or `ACU_ADAPTER_<NAME>` names a `java` or a
+   `node`, it asks that program, and the `javac` beside that `java`.
+4. It names an install step after each failed check.
+5. It exits with a non-zero code when a check fails.
+
+Without `-c`, it reads `atlas.yaml` in the current folder. Without that file,
+it checks every adapter and marks each one as optional, and a missing tool
+does not change the exit code. `acu doctor` makes no network call and
+installs nothing.
+
 ## From a release archive
 
 Each release on the

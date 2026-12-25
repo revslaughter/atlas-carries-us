@@ -328,6 +328,7 @@ check when it loads the file.
 | `acu cache clean` | Deletes the adapter output that `acu mcp` and `acu serve -c` keep for a fast start ([`docs/mcp.md`](docs/mcp.md#the-cache)). |
 | `acu build` | Writes a static site (the viewer and the data) to a folder. |
 | `acu check` | Reports problems in the config and the data. It writes nothing. |
+| `acu doctor` | Checks that the adapter programs and the tools that the config's languages need are there ([`docs/install.md`](docs/install.md#check-the-tools-acu-doctor)). |
 | `acu studio` | Sets up and edits a map in the browser: pick a folder or clone a repository, extract, and edit the regions and the tour ([`docs/studio.md`](docs/studio.md)). |
 
 ### Options

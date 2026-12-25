@@ -5,7 +5,7 @@
 //! `adapters/<name>/acu-adapter.json`, which `cli/build.rs` reads at compile
 //! time.
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -75,9 +75,14 @@ pub fn plugin_adapter(plugin: &str) -> Option<&'static str> {
         .map(|m| m.name)
 }
 
+/// Returns the names of the adapters in this repository, sorted.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    MANIFESTS.iter().map(|m| m.name)
+}
+
 /// Returns the name of an adapter's program: the manifest's `program`, or
 /// `acu-adapter-<name>` for an adapter without a manifest.
-fn program_name(adapter: &str) -> String {
+pub fn program_name(adapter: &str) -> String {
     manifest(adapter).map_or_else(
         || format!("acu-adapter-{adapter}"),
         |m| m.program.to_string(),
@@ -245,13 +250,66 @@ pub fn command_for(lang: &Language) -> Result<Command> {
     Ok(c)
 }
 
+/// Picks the program that runs an adapter, as [`locate`] does, with the
+/// places of this process.
+fn program_for(lang: &Language) -> Result<Command> {
+    let places = Places {
+        variable: std::env::var(variable_name(&lang.adapter)).ok(),
+        path: std::env::var_os("PATH"),
+        exe: std::env::current_exe().ok(),
+        adapters: source_adapters(),
+    };
+    Ok(locate(lang, &places)?.0)
+}
+
+/// Returns the folder that holds the adapters' source in the checkout that
+/// built acu.
+pub fn source_adapters() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("adapters")
+}
+
+/// Returns the variable that names the program of an adapter, such as
+/// `ACU_ADAPTER_GO`.
+pub fn variable_name(adapter: &str) -> String {
+    format!("ACU_ADAPTER_{}", adapter.to_uppercase().replace('-', "_"))
+}
+
+/// The places where [`locate`] looks for an adapter's program.
+pub struct Places {
+    /// What the adapter's `ACU_ADAPTER_<NAME>` variable holds.
+    pub variable: Option<String>,
+    /// The folders of the `PATH`.
+    pub path: Option<OsString>,
+    /// The `acu` program, or a symbolic link to it.
+    pub exe: Option<PathBuf>,
+    /// The folder of the adapters' source.
+    pub adapters: PathBuf,
+}
+
+/// Where [`locate`] found the program of an adapter.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// The entry's `command` in atlas.yaml.
+    Config,
+    /// The `ACU_ADAPTER_<NAME>` variable.
+    Variable,
+    /// A folder on the `PATH`.
+    Path,
+    /// The folder that holds the real `acu`, which it names.
+    Beside(PathBuf),
+    /// The adapter's source folder, which it names.
+    Source(PathBuf),
+}
+
 /// Picks the program that runs an adapter, in this order: the config's
 /// `command`, the ACU_ADAPTER_<NAME> variable, acu-adapter-<name> on PATH,
 /// acu-adapter-<name> beside acu itself, and, inside this repository, the
 /// adapter's source. Beside acu, acu-adapter-<name> can be a program or a
 /// folder that holds a Node package; acu runs a package with `node` and the
 /// entry point that the package names (see [`beside_acu`]).
-fn program_for(lang: &Language) -> Result<Command> {
+pub fn locate(lang: &Language, places: &Places) -> Result<(Command, Origin)> {
     if let Some(cmd) = &lang.command {
         if cmd.is_empty() {
             bail!(
@@ -261,40 +319,34 @@ fn program_for(lang: &Language) -> Result<Command> {
         }
         let mut c = Command::new(&cmd[0]);
         c.args(&cmd[1..]);
-        return Ok(c);
+        return Ok((c, Origin::Config));
     }
-    let var = format!(
-        "ACU_ADAPTER_{}",
-        lang.adapter.to_uppercase().replace('-', "_")
-    );
-    if let Ok(v) = std::env::var(&var) {
+    let var = variable_name(&lang.adapter);
+    if let Some(v) = &places.variable {
         let parts: Vec<&str> = v.split_whitespace().collect();
         if !parts.is_empty() {
             let mut c = Command::new(parts[0]);
             c.args(&parts[1..]);
-            return Ok(c);
+            return Ok((c, Origin::Variable));
         }
     }
     let exe = program_name(&lang.adapter);
-    if on_path(&exe) {
-        return Ok(Command::new(exe));
+    if find_on(places.path.as_deref(), &exe).is_some() {
+        return Ok((Command::new(exe), Origin::Path));
     }
     // `cargo build --workspace` puts the Rust adapter beside acu. The Docker
     // `export` stage puts the Go, Rust and TypeScript adapters there, the
     // TypeScript one as a folder.
-    if let Some(dir) = std::env::current_exe().ok().and_then(|p| exe_dir(&p)) {
+    if let Some(dir) = places.exe.as_deref().and_then(exe_dir) {
         if let Some(c) = beside_acu(&dir, &lang.adapter)? {
-            return Ok(c);
+            return Ok((c, Origin::Beside(dir)));
         }
     }
     let m = manifest(&lang.adapter);
     if let Some(m) = m {
-        let dev = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("adapters")
-            .join(m.name);
+        let dev = places.adapters.join(m.name);
         if let Some(c) = dev_command(m, &dev)? {
-            return Ok(c);
+            return Ok((c, Origin::Source(dev)));
         }
     }
     bail!(
@@ -311,7 +363,7 @@ fn program_for(lang: &Language) -> Result<Command> {
 /// the path does not resolve, it takes the path as given. On Windows it
 /// takes the path as given too, because a resolved path there starts with
 /// `\\?\`, which Node and Python may not read.
-fn exe_dir(exe: &Path) -> Option<PathBuf> {
+pub fn exe_dir(exe: &Path) -> Option<PathBuf> {
     let real = if cfg!(windows) {
         exe.to_path_buf()
     } else {
@@ -320,17 +372,23 @@ fn exe_dir(exe: &Path) -> Option<PathBuf> {
     real.parent().map(Path::to_path_buf)
 }
 
+/// Returns the Python commands that acu tries for a zip application, the
+/// first choice first.
+pub fn python_order(windows: bool) -> &'static [&'static [&'static str]] {
+    if windows {
+        &[&["py", "-3"], &["python"], &["python3"]]
+    } else {
+        &[&["python3"], &["python"]]
+    }
+}
+
 /// Returns the command that runs a Python program: the first of `python3`
 /// and `python` on the PATH. On Windows the launcher `py -3` comes first,
 /// because Windows may hold a `python3` that only opens the Microsoft Store.
 /// With none on the PATH it returns the first, so the start fails with a
 /// message that names it.
 fn python_command() -> Command {
-    let order: &[&[&str]] = if cfg!(windows) {
-        &[&["py", "-3"], &["python"], &["python3"]]
-    } else {
-        &[&["python3"], &["python"]]
-    };
+    let order = python_order(cfg!(windows));
     let pick = order
         .iter()
         .find(|c| on_path(c[0]))
@@ -405,13 +463,27 @@ fn package_bin<'a>(package: &'a Value, exe: &str) -> Option<&'a str> {
 
 /// Reports whether a program of this name sits in a folder on the `PATH`.
 fn on_path(exe: &str) -> bool {
-    let Some(paths) = std::env::var_os("PATH") else {
-        return false;
-    };
-    std::env::split_paths(&paths).any(|p| {
+    find_on(std::env::var_os("PATH").as_deref(), exe).is_some()
+}
+
+/// Returns the file of the program `exe` in the first folder of `paths` that
+/// holds it, with or without `.exe`.
+pub fn find_on(paths: Option<&OsStr>, exe: &str) -> Option<PathBuf> {
+    std::env::split_paths(paths?).find_map(|p| {
         let f = p.join(exe);
-        f.is_file() || f.with_extension("exe").is_file()
+        if f.is_file() {
+            return Some(f);
+        }
+        Some(with_exe(&f)).filter(|f| f.is_file())
     })
+}
+
+/// Returns `file` with `.exe` after its whole name, so `python3.13` gives
+/// `python3.13.exe`.
+pub fn with_exe(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_os_string();
+    name.push(".exe");
+    PathBuf::from(name)
 }
 
 /// Reads a stream to its end, one line at a time, and hands each line to
