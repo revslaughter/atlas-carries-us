@@ -41,8 +41,9 @@ golden file.
    `phpVersion`, such as `"7.4"`, picks an older grammar for code that uses
    syntax that PHP has since removed. It takes a string from `"7.0"` to
    `"8.6"`; any other value stops the run with a message.
-5. A file that does not parse stays out, and a note names it with the line
-   of the error.
+5. A file that does not parse stays out, and so does one whose `use`
+   statements clash, such as two for one name. A note names it with the
+   line of the error.
 
 ### Containers and IDs
 
@@ -151,7 +152,9 @@ golden file.
    `languageKind`, "trait", tells a reader which is which.
 6. `implements`: a class or enum to each interface it names.
 7. `overrides`: a method to the method of the same name in the nearest
-   ancestor: its traits and parents first, then its interfaces.
+   ancestor: its traits and parents first, then its interfaces. A private
+   method of a parent class does not count, because PHP does not override
+   it.
 8. `field_type`, `param_type`, `return_type`: from declared types and
    PHPDoc tags, to each class-like of the map that the type names,
    generics, arrays and shapes included.
@@ -189,8 +192,10 @@ counts.
      `X::class` with `X::__invoke`, and `'X@m'` with `X::m`. A closure
      inside a function serves inline in it.
    - `Route::resource` and `Route::apiResource` add the seven (or five)
-     actions that Laravel defines, narrowed by `only()` and `except()`;
-     `update` answers both `PUT` and `PATCH`.
+     actions that Laravel defines, narrowed by `only()` and `except()`, or
+     by `only` and `except` in the options array; `update` answers both
+     `PUT` and `PATCH`. In a name such as `admin/photos`, `admin` is a
+     prefix, and the parameter takes its name from `photos`.
    - Groups: `Route::prefix('x')->…->group(…)`,
      `Route::group(['prefix' => 'x'], …)` and
      `Route::controller(X::class)->group(…)`, whose routes name a method as
@@ -204,7 +209,8 @@ counts.
    - `#[Route]` attributes (`Symfony\Component\Routing\Attribute\Route`
      and `…\Annotation\Route`) on methods, under the class's `#[Route]` as
      a prefix, with one entry per HTTP method of `methods:` and `ANY`
-     without it. A class `#[Route]` with no method routes serves with
+     without it. The `methods:` of the class's `#[Route]` add to those of
+     each method. A class `#[Route]` with no method routes serves with
      `__invoke`.
    - YAML routes in `config/routes.yaml` and `config/routes/**`, with
      `path`, `controller: X::m` and `methods`. A small reader of its own

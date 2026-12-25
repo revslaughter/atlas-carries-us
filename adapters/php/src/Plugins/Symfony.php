@@ -81,14 +81,17 @@ final class Symfony implements Plugin
 
     /**
      * Adds the routes of a controller class: each method's #[Route], under
-     * the class's #[Route] prefix, or the class's own route to `__invoke`.
+     * the class's #[Route] prefix and with the class's HTTP methods added,
+     * or the class's own route to `__invoke`.
      */
     private function controller(Sym $cls): void
     {
         $prefix = '';
+        $shared = [];
         $classRoutes = self::attributes($cls->node, self::ROUTE);
         if ($classRoutes !== []) {
-            $prefix = self::route($classRoutes[0]['args'])[0] ?? '';
+            [$prefix, $shared] = self::route($classRoutes[0]['args']);
+            $prefix ??= '';
         }
         $found = false;
         foreach ($cls->methods as $m) {
@@ -101,7 +104,7 @@ final class Symfony implements Plugin
                     continue;
                 }
                 $found = true;
-                $this->add(Registry::join([$prefix, $path]), $methods, $m, $cls->file, $attr['line']);
+                $this->add(Registry::join([$prefix, $path]), [...$shared, ...$methods], $m, $cls->file, $attr['line']);
             }
         }
         if (!$found && $classRoutes !== []) {
@@ -114,13 +117,13 @@ final class Symfony implements Plugin
     }
 
     /**
-     * Adds one route per HTTP method; a route without methods answers any.
+     * Adds one route per HTTP method, each once; a route without methods answers any.
      *
      * @param list<string> $methods
      */
     private function add(string $path, array $methods, Sym $handler, SourceFile $f, int $line): void
     {
-        foreach ($methods !== [] ? $methods : ['ANY'] as $method) {
+        foreach ($methods !== [] ? array_unique($methods) : ['ANY'] as $method) {
             $this->reg->add('symfony', 'http', $method . ' ' . $path, $handler->id, null, $f, $line, ['method' => $method, 'path' => $path]);
         }
     }

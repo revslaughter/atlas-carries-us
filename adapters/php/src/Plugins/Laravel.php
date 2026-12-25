@@ -239,7 +239,8 @@ final class Laravel implements Plugin
 
     /**
      * Adds the routes of `Route::resource` or `Route::apiResource`, narrowed
-     * by `only` and `except` later in the chain.
+     * by `only` and `except`: in the options array, or later in the chain,
+     * where a call replaces the option of its name, as in Laravel.
      *
      * @param array<Node> $args
      * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
@@ -256,19 +257,29 @@ final class Laravel implements Plugin
         if ($api) {
             $actions = array_values(array_diff($actions, ['create', 'edit']));
         }
-        foreach ($rest as $call) {
-            $list = Registry::strings(Registry::arg($call['args'], 0, 'methods'));
-            if ($list === null) {
-                continue;
-            }
-            if ($call['name'] === 'only') {
-                $actions = array_values(array_intersect($actions, $list));
-            } elseif ($call['name'] === 'except') {
-                $actions = array_values(array_diff($actions, $list));
+        $narrow = ['only' => null, 'except' => null];
+        $options = Registry::arg($args, 2, 'options');
+        foreach ($options instanceof Expr\Array_ ? $options->items : [] as $item) {
+            $key = $item !== null ? Registry::string($item->key) : null;
+            if ($key === 'only' || $key === 'except') {
+                $narrow[$key] = Registry::strings($item->value);
             }
         }
-        $segments = explode('.', $name);
-        $base = [];
+        foreach ($rest as $call) {
+            if ($call['name'] === 'only' || $call['name'] === 'except') {
+                $narrow[$call['name']] = self::actionNames($call['args']);
+            }
+        }
+        if ($narrow['only'] !== null) {
+            $actions = array_intersect($actions, $narrow['only']);
+        }
+        if ($narrow['except'] !== null) {
+            $actions = array_diff($actions, $narrow['except']);
+        }
+        // Laravel takes what stands before the last slash as a prefix.
+        $slash = strrpos($name, '/');
+        $base = $slash !== false ? [substr($name, 0, $slash)] : [];
+        $segments = explode('.', $slash !== false ? substr($name, $slash + 1) : $name);
         foreach ($segments as $i => $seg) {
             $base[] = $seg;
             if ($i < count($segments) - 1) {
@@ -287,6 +298,29 @@ final class Laravel implements Plugin
             $full = Registry::join([...$group['prefix'], ...$base, str_replace('{id}', $param, $suffix)]);
             $this->reg->add('laravel', 'http', $method . ' ' . $full, $m->id, $sym, $f, $node->getStartLine(), ['method' => $method, 'path' => $full]);
         }
+    }
+
+    /**
+     * Returns the actions that a call of `only` or `except` names, in one
+     * array or as one argument each, or null when one is no literal string.
+     *
+     * @param array<Node> $args
+     * @return list<string>|null
+     */
+    private static function actionNames(array $args): ?array
+    {
+        if (count($args) < 2) {
+            return Registry::strings(Registry::arg($args, 0, 'methods'));
+        }
+        $out = [];
+        foreach ($args as $arg) {
+            $name = $arg instanceof Node\Arg ? Registry::string($arg->value) : null;
+            if ($name === null) {
+                return null;
+            }
+            $out[] = $name;
+        }
+        return $out;
     }
 
     /**

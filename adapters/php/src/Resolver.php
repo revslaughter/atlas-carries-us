@@ -200,7 +200,8 @@ final class Resolver
     /**
      * Finds the method that a method overrides: the same name in the nearest
      * ancestor, through the class's own traits and its parents first, then
-     * its interfaces.
+     * its interfaces. PHP overrides no private method of a parent, so those
+     * do not count.
      */
     public function overridden(Sym $method): ?Sym
     {
@@ -209,14 +210,18 @@ final class Resolver
             return null;
         }
         $key = strtolower($method->name);
+        $inherited = false;
         foreach ($this->chain($cls) as $c) {
             if ($c === $cls) {
                 continue;
             }
+            // The chain lists the class's own traits before its first parent.
+            $inherited = $inherited || $c->kind !== 'trait';
             $m = $c->methods[$key] ?? null;
-            if ($m !== null && !$m->magic && $m !== $method) {
-                return $m;
+            if ($m === null || $m->magic || $m === $method || ($inherited && in_array('private', $m->modifiers, true))) {
+                continue;
             }
+            return $m;
         }
         foreach ($this->interfaces($cls) as $i) {
             $m = $i->methods[$key] ?? null;

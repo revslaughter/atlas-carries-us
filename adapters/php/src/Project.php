@@ -76,12 +76,12 @@ final class Project
             $code = (string) file_get_contents($this->root . '/' . $rel);
             $file = new SourceFile($this->relToRepo($this->root . '/' . $rel), $rel, $code, Glob::any($rel, $tests));
             try {
-                $stmts = $parser->parse($code) ?? [];
+                // The name resolver throws too, for code such as two `use` statements for one name.
+                $file->stmts = $traverser->traverse($parser->parse($code) ?? []);
             } catch (Error $e) {
                 $this->skipped[] = $file->path . ' (line ' . max(1, $e->getStartLine()) . ': ' . $e->getRawMessage() . ')';
                 continue;
             }
-            $file->stmts = $traverser->traverse($stmts);
             $this->files[] = $file;
         }
     }
