@@ -101,7 +101,7 @@ both files when two manifests claim one plugin. The fields:
 | `$comment` | One sentence that says what the file holds. |
 | `name` | The adapter's name, as `adapter:` in `atlas.yaml` gives it. It must equal the folder's name. |
 | `title` | The adapter's name for people, such as `TypeScript`. |
-| `plugins` | The built-in entry-point plugins, sorted. An entry in `atlas.yaml` with one of them needs no `adapter:`. No two manifests name the same plugin; a test in `cli/src/adapter.rs` checks it. |
+| `plugins` | The built-in entry-point plugins, sorted. An entry in `atlas.yaml` with one of them needs no `adapter:`. The build fails when two manifests name the same plugin. |
 | `program` | The program's name in a release, such as `acu-adapter-go`. |
 | `env` | Optional. Variables that `acu` sets on every run of the adapter, whatever program runs it. |
 | `dev` | Optional. How `acu` runs the adapter from its source in this repository (next table). |
