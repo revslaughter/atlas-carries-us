@@ -474,8 +474,16 @@ pub fn find_on(paths: Option<&OsStr>, exe: &str) -> Option<PathBuf> {
         if f.is_file() {
             return Some(f);
         }
-        Some(f.with_extension("exe")).filter(|f| f.is_file())
+        Some(with_exe(&f)).filter(|f| f.is_file())
     })
+}
+
+/// Returns `file` with `.exe` after its whole name, so `python3.13` gives
+/// `python3.13.exe`.
+pub fn with_exe(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_os_string();
+    name.push(".exe");
+    PathBuf::from(name)
 }
 
 /// Reads a stream to its end, one line at a time, and hands each line to

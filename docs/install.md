@@ -45,7 +45,8 @@ acu doctor -c atlas.yaml
    `py -3` or `python`, or the Python that `ACU_ADAPTER_PYTHON` names),
    `java` and `javac` 25 or later, and `rustup` with the pinned nightly. The
    Luau adapter needs only its program. For the C# adapter, it checks only
-   the program.
+   the program. When `command` or `ACU_ADAPTER_<NAME>` names a `java` or a
+   `node`, it asks that program, and the `javac` beside that `java`.
 4. It names an install step after each failed check.
 5. It exits with a non-zero code when a check fails.
 

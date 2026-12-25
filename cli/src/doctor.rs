@@ -229,15 +229,13 @@ fn check(machine: &Machine, lang: &Language) -> Vec<Finding> {
             Err(format!("{e:#}{beside}"))
         }
     };
+    let found = found.ok();
     let mut results = vec![program];
     match lang.adapter.as_str() {
         "go" => results.push(versioned(machine, &GO)),
-        "typescript" => results.push(versioned(machine, &NODE)),
-        "python" => results.push(python(machine, found.ok())),
-        "java" => {
-            results.push(versioned(machine, &JAVA));
-            results.push(versioned(machine, &JAVAC));
-        }
+        "typescript" => results.push(node(machine, found.as_ref())),
+        "python" => results.push(python(machine, found)),
+        "java" => results.extend(java(machine, found.as_ref())),
         "rust" => results.push(rust(machine)),
         // The Luau adapter is one program that needs no tool.
         "luau" => {}
@@ -291,11 +289,67 @@ fn program_result(
 fn find_program(machine: &Machine, program: &str) -> Option<PathBuf> {
     let path = Path::new(program);
     if path.components().count() > 1 {
-        return [path.to_path_buf(), path.with_extension("exe")]
-            .into_iter()
-            .find(|p| p.is_file());
+        return file_or_exe(path);
     }
     adapter::find_on(machine.path.as_deref(), program)
+}
+
+/// Returns `path` when it is a file, else the same name with `.exe` when that
+/// is a file.
+fn file_or_exe(path: &Path) -> Option<PathBuf> {
+    [path.to_path_buf(), adapter::with_exe(path)]
+        .into_iter()
+        .find(|p| p.is_file())
+}
+
+/// Returns the program of the command of an override, from `command` or from
+/// the variable, when that program is `name`.
+fn override_program(found: Option<&(Command, Origin)>, name: &str) -> Option<String> {
+    let Some((command, Origin::Config | Origin::Variable)) = found else {
+        return None;
+    };
+    let program = command.get_program().to_string_lossy().into_owned();
+    let stem = Path::new(&program).file_stem()?.to_ascii_lowercase();
+    (stem == name).then_some(program)
+}
+
+/// Checks Node: the one that the command of an override names, else the one on
+/// the `PATH`.
+fn node(
+    machine: &Machine,
+    found: Option<&(Command, Origin)>,
+) -> std::result::Result<String, String> {
+    let Some(program) = override_program(found, NODE.name) else {
+        return versioned(machine, &NODE);
+    };
+    let Some(file) = find_program(machine, &program) else {
+        return Err(format!("{program} is not there; {}", NODE.hint));
+    };
+    judge(machine, &NODE, &file, NODE.args, &program)
+}
+
+/// Checks `java` and `javac`. When the command of an override names a `java`,
+/// it checks that file and the `javac` beside it, else both of the `PATH`.
+fn java(
+    machine: &Machine,
+    found: Option<&(Command, Origin)>,
+) -> Vec<std::result::Result<String, String>> {
+    let Some(program) = override_program(found, JAVA.name) else {
+        return vec![versioned(machine, &JAVA), versioned(machine, &JAVAC)];
+    };
+    let Some(file) = find_program(machine, &program) else {
+        return vec![Err(format!("{program} is not there; {}", JAVA.hint))];
+    };
+    // A link to `java` alone has its `javac` beside the link's target.
+    let javac = [Some(file.clone()), file.canonicalize().ok()]
+        .into_iter()
+        .flatten()
+        .find_map(|f| file_or_exe(&f.with_file_name(JAVAC.name)));
+    let compiler = match javac {
+        Some(c) => judge(machine, &JAVAC, &c, JAVAC.args, &c.to_string_lossy()),
+        None => Err(format!("javac is not beside {program}; {}", JAVAC.hint)),
+    };
+    vec![judge(machine, &JAVA, &file, JAVA.args, &program), compiler]
 }
 
 /// Returns the major and minor version in the first line of `output` that
@@ -499,6 +553,19 @@ mod tests {
             self
         }
 
+        /// Puts a tool in `folder`, off the `PATH`, that prints `output` for
+        /// `args`, and returns its path.
+        fn tool_in(&mut self, folder: &str, name: &str, args: &str, output: &str) -> String {
+            let folder = self.dir.path().join(folder);
+            std::fs::create_dir_all(&folder).unwrap();
+            let file = folder.join(name);
+            std::fs::write(&file, "").unwrap();
+            let file = file.display().to_string();
+            self.answers
+                .insert(format!("{file} {args}"), output.to_string());
+            file
+        }
+
         /// Puts a program beside acu.
         fn beside(self, name: &str) -> Fake {
             std::fs::write(self.dir.path().join("acu").join(name), "").unwrap();
@@ -524,8 +591,10 @@ mod tests {
             let variable = |n: &str| self.variables.get(n).cloned();
             let probe = |p: &Path, args: &[&str]| {
                 let name = p.file_name()?.to_str()?;
+                let args = args.join(" ");
                 self.answers
-                    .get(&format!("{name} {}", args.join(" ")))
+                    .get(&format!("{} {args}", p.display()))
+                    .or_else(|| self.answers.get(&format!("{name} {args}")))
                     .cloned()
             };
             let machine = Machine {
@@ -646,6 +715,53 @@ mod tests {
         assert_eq!(fake.report(Some(&["java"])).1, 0);
         let fake = fake.tool("java", "-version", "openjdk version \"21.0.2\"\n");
         fails(&fake, "java", "java 21.0.2 is too old");
+    }
+
+    #[test]
+    fn the_java_of_an_override_is_the_one_checked() {
+        let mut fake = Fake::new()
+            .tool("java", "-version", "openjdk version \"21.0.2\"\n")
+            .tool("javac", "-version", "javac 21.0.2\n");
+        let java = fake.tool_in(
+            "jdk25",
+            "java",
+            "-version",
+            "openjdk version \"25\" 2025-09-16\n",
+        );
+        let mut lang = bare_language("java");
+        lang.command = Some(vec![java.clone(), "-jar".into(), "a.jar".into()]);
+        let (out, failed) = fake.report_on(Some(std::slice::from_ref(&lang)));
+        assert_eq!(failed, 1, "{out}");
+        assert!(out.contains("javac is not beside "), "{out}");
+        fake.tool_in("jdk25", "javac", "-version", "javac 25.0.1\n");
+        let (out, failed) = fake.report_on(Some(&[lang]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains(&format!("{java} 25")), "{out}");
+    }
+
+    #[test]
+    fn the_node_of_an_override_is_the_one_checked() {
+        let mut fake = Fake::new();
+        let node = fake.tool_in("node22", "node", "--version", "v22.1.0\n");
+        let fake = fake.set("ACU_ADAPTER_TYPESCRIPT", &format!("{node} main.js"));
+        let (out, failed) = fake.report(Some(&["typescript"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains(&format!("{node} 22.1.0")), "{out}");
+    }
+
+    #[test]
+    fn a_name_with_a_dot_takes_exe_after_the_whole_name() {
+        let fake = Fake::new()
+            .tool("python3.13.exe", "--version", "Python 3.13.2\n")
+            .set("ACU_ADAPTER_PYTHON", "python3.13 /x/adapter.pyz");
+        let (out, failed) = fake.report(Some(&["python"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains("python3.13 3.13.2"), "{out}");
+        // A path takes `.exe` the same way.
+        let file = fake.dir.path().join("bin/python3.13");
+        let fake = fake.set("ACU_ADAPTER_PYTHON", &file.display().to_string());
+        let (out, failed) = fake.report(Some(&["python"]));
+        assert_eq!(failed, 0, "{out}");
     }
 
     #[test]
