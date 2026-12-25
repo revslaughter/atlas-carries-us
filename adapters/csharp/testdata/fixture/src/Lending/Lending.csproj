@@ -1,0 +1,13 @@
+<!-- The lending rules and the storage contract of the invented lending library. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Lends books to members and keeps track of loans. The Library class applies the rules; the store holds the books.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Drafts/**" />
+    <InternalsVisibleTo Include="Lending.Tests" />
+  </ItemGroup>
+
+</Project>

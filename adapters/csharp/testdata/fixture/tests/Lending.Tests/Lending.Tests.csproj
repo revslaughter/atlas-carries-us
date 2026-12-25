@@ -1,0 +1,12 @@
+<!-- Tests of the invented lending library in xUnit, NUnit and MSTest. Nothing restores these packages; the adapter finds the tests by their attributes. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.6.4" />
+    <ProjectReference Include="../../src/Lending/Lending.csproj" />
+  </ItemGroup>
+
+</Project>
