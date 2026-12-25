@@ -67,16 +67,16 @@ final class Symfony implements Plugin
     }
 
     /**
-     * Returns the path and the HTTP methods of a Route attribute.
+     * Returns the path and the HTTP methods of a Route attribute, and
+     * whether it lists a method that the plugin cannot read.
      *
      * @param array<Node\Arg> $args
-     * @return array{0: ?string, 1: list<string>}
+     * @return array{0: ?string, 1: list<string>, 2: bool}
      */
     private static function route(array $args): array
     {
-        $path = Registry::string(Registry::arg($args, 0, 'path'));
-        $methods = Registry::strings(Registry::arg($args, 6, 'methods')) ?? [];
-        return [$path, array_map('strtoupper', $methods)];
+        [$methods, $unread] = Registry::httpMethods(Registry::arg($args, 6, 'methods'));
+        return [Registry::string(Registry::arg($args, 0, 'path')), $methods, $unread];
     }
 
     /**
@@ -88,9 +88,10 @@ final class Symfony implements Plugin
     {
         $prefix = '';
         $shared = [];
+        $sharedUnread = false;
         $classRoutes = self::attributes($cls->node, self::ROUTE);
         if ($classRoutes !== []) {
-            [$prefix, $shared] = self::route($classRoutes[0]['args']);
+            [$prefix, $shared, $sharedUnread] = self::route($classRoutes[0]['args']);
             $prefix ??= '';
         }
         $found = false;
@@ -99,19 +100,19 @@ final class Symfony implements Plugin
                 continue;
             }
             foreach (self::attributes($m->node, self::ROUTE) as $attr) {
-                [$path, $methods] = self::route($attr['args']);
+                [$path, $methods, $unread] = self::route($attr['args']);
                 if ($path === null) {
                     continue;
                 }
                 $found = true;
-                $this->add(Registry::join([$prefix, $path]), [...$shared, ...$methods], $m, $cls->file, $attr['line']);
+                $this->add(Registry::join([$prefix, $path]), [...$shared, ...$methods], $m, $cls->file, $attr['line'], $sharedUnread || $unread);
             }
         }
         if (!$found && $classRoutes !== []) {
             $invoke = $cls->methods['__invoke'] ?? null;
             if ($invoke !== null) {
-                [$path, $methods] = self::route($classRoutes[0]['args']);
-                $this->add(Registry::join([$path ?? '']), $methods, $invoke, $cls->file, $classRoutes[0]['line']);
+                [$path, $methods, $unread] = self::route($classRoutes[0]['args']);
+                $this->add(Registry::join([$path ?? '']), $methods, $invoke, $cls->file, $classRoutes[0]['line'], $unread);
             }
         }
     }
@@ -120,9 +121,16 @@ final class Symfony implements Plugin
      * Adds one route per HTTP method, each once; a route without methods answers any.
      *
      * @param list<string> $methods
+     * @param bool $unread True when the route lists a method that the plugin cannot read; it never answers any then.
      */
-    private function add(string $path, array $methods, Sym $handler, SourceFile $f, int $line): void
+    private function add(string $path, array $methods, Sym $handler, SourceFile $f, int $line, bool $unread = false): void
     {
+        if ($unread) {
+            $this->reg->miss('Symfony routes list an HTTP method that the symfony plugin cannot read, such as a constant of the project; that method stays out, and so does a route with no other: %d.');
+            if ($methods === []) {
+                return;
+            }
+        }
         foreach ($methods !== [] ? array_unique($methods) : ['ANY'] as $method) {
             $this->reg->add('symfony', 'http', $method . ' ' . $path, $handler->id, null, $f, $line, ['method' => $method, 'path' => $path]);
         }
@@ -160,8 +168,10 @@ final class Symfony implements Plugin
             }
         }
         $dir = $root . '/config/routes';
-        if (is_dir($dir)) {
-            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        if (is_dir($dir) && !is_readable($dir)) {
+            $this->reg->p->skipped[] = $this->reg->p->relToRepo($dir) . ' (the adapter cannot read the folder)';
+        } elseif (is_dir($dir)) {
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::LEAVES_ONLY, \RecursiveIteratorIterator::CATCH_GET_CHILD);
             foreach ($it as $file) {
                 $name = $file->getFilename();
                 if (str_ends_with($name, '.yaml') || str_ends_with($name, '.yml')) {
@@ -180,7 +190,7 @@ final class Symfony implements Plugin
     private function yaml(string $rel): void
     {
         $abs = $this->reg->p->root . '/' . $rel;
-        $routes = Yaml::parse((string) file_get_contents($abs));
+        $routes = Yaml::parse((string) $this->reg->p->read($abs));
         $file = new SourceFile($this->reg->p->relToRepo($abs), $rel, '', false);
         foreach ($routes as $entry) {
             $spec = Yaml::plain($entry['value']);

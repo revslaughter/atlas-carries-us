@@ -15,8 +15,14 @@ use Lending\Domain\Loan;
  */
 final class Ledger
 {
-    /** @var list<Loan> */
-    private array $loans = [];
+    /**
+     * Opens a ledger, empty unless it takes over older loans.
+     */
+    public function __construct(
+        /** @var list<Loan> The loans, oldest first. */
+        private array $loans = [],
+    ) {
+    }
 
     /**
      * Records one loan.

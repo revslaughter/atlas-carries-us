@@ -19,11 +19,15 @@ final class TestFinder
     /** @var array<string, array<string, array{name: string, location: array{path: string, line: int}}>> Tests by symbol ID, then by test name. */
     private array $map = [];
 
+    /** The resolver over the project's classes and the test files' own. */
+    private Resolver $r;
+
     /**
      * Prepares to read the test files of a project.
      */
-    public function __construct(private Project $p, private Resolver $r)
+    public function __construct(private Project $p, Index $index)
     {
+        $this->r = new Resolver($index, true);
     }
 
     /**
@@ -110,11 +114,15 @@ final class TestFinder
     private function testClass(Stmt\Class_ $cls, SourceFile $f, NameCtx $ctx): void
     {
         $fqn = $ctx->ns === '' ? $cls->name->toString() : $ctx->ns . '\\' . $cls->name->toString();
+        // A second class of the same name gives no type to `$this`.
+        $sym = $this->r->cls($fqn);
+        $sym = $sym?->node === $cls ? $sym : null;
         foreach ($cls->getMethods() as $m) {
             if (!self::isTest($m) || $m->stmts === null) {
                 continue;
             }
-            $this->record($fqn . '::' . $m->name->toString(), $f, $m->getStartLine(), $m->stmts, $ctx);
+            $method = $sym?->methods[strtolower($m->name->toString())] ?? null;
+            $this->record($fqn . '::' . $m->name->toString(), $f, $m->getStartLine(), $m->stmts, $ctx, $method);
         }
     }
 
@@ -193,11 +201,17 @@ final class TestFinder
      * Records a test against each symbol of the project that its body uses.
      *
      * @param array<Node> $stmts
+     * @param Sym|null $method The test method, whose class types `$this`.
      */
-    private function record(string $name, SourceFile $f, int $line, array $stmts, NameCtx $ctx): void
+    private function record(string $name, SourceFile $f, int $line, array $stmts, NameCtx $ctx, ?Sym $method = null): void
     {
-        $body = new Body($this->r, array_values($stmts), [], null, $ctx, $f);
+        $index = $this->r->index;
+        $types = $method !== null ? $index->types($method) : new TypeParser($ctx, known: $index->declared);
+        $body = new Body($this->r, array_values($stmts), $method?->params ?? [], $method?->owner, $f, $types);
         foreach ($body->uses() as $sym) {
+            if ($sym->file->isTest) {
+                continue;
+            }
             $this->map[$sym->id][$name] = ['name' => $name, 'location' => ['path' => $f->path, 'line' => $line]];
         }
     }

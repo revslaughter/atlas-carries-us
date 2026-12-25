@@ -25,11 +25,11 @@
           "Classes from vendor/ stay off the map; the adapter installs nothing, so their methods' return types count as unknown.",
           "The resolver ignores the order of statements, and instanceof checks do not narrow a type.",
           "Blade templates stay out, an anonymous class makes no symbol, and a function declared inside if (!function_exists(...)) counts once.",
-          "Of 99 call sites, 61 resolved to code on the map (2 of them heuristic), 36 to code outside the project or PHP itself, and 2 sit on values of unknown type.",
+          "Of 103 call sites, 62 resolved to code on the map (2 of them heuristic), 39 to code outside the project or PHP itself, and 2 sit on values of unknown type.",
           "Units import 2 outside namespaces (Illuminate, Symfony); the adapter installs nothing, so their types count as unknown.",
           "Routes with a closure at file level stay out, because no symbol holds the closure: 1.",
           "WordPress hooks with a closure at file level stay out, because no symbol holds the closure: 1.",
-          "These files do not parse and stay out of the map: src/Broken.php (line 10: Syntax error, unexpected '{', expecting T_VARIABLE)."
+          "These files stay out of the map, each for the reason in brackets: src/Broken.php (line 10: Syntax error, unexpected '{', expecting T_VARIABLE)."
         ]
       }
     ]
@@ -933,7 +933,7 @@
       "location": {
         "path": "src/Ledger.php",
         "line": 16,
-        "endLine": 38
+        "endLine": 44
       },
       "doc": {
         "raw": "Records loans.",
@@ -953,18 +953,18 @@
     {
       "id": "php:Lending#Ledger.$loans",
       "kind": "property",
-      "languageKind": "property",
+      "languageKind": "promoted property",
       "name": "$loans",
       "parent": "php:Lending#Ledger",
       "language": "php",
       "exported": false,
       "location": {
         "path": "src/Ledger.php",
-        "line": 19,
-        "endLine": 19
+        "line": 23,
+        "endLine": 23
       },
       "doc": {
-        "raw": "@var list<Loan>",
+        "raw": "@var list<Loan> The loans, oldest first.",
         "format": "javadoc",
         "summary": "",
         "description": []
@@ -975,9 +975,51 @@
           "php:Lending\\Domain#Loan"
         ]
       },
-      "value": "[]",
       "modifiers": [
         "private"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending#Ledger",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Opens a ledger, empty unless it takes over older loans.",
+        "format": "javadoc",
+        "summary": "Opens a ledger, empty unless it takes over older loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a ledger, empty unless it takes over older loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$loans",
+            "type": "array",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ],
+            "optional": true,
+            "default": "[]"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private array $loans = [],)"
+      },
+      "modifiers": [
+        "public"
       ]
     },
     {
@@ -990,8 +1032,8 @@
       "exported": true,
       "location": {
         "path": "src/Ledger.php",
-        "line": 34,
-        "endLine": 37
+        "line": 40,
+        "endLine": 43
       },
       "doc": {
         "raw": "Returns every loan.\n\n@return list<Loan>",
@@ -1030,8 +1072,8 @@
       "exported": true,
       "location": {
         "path": "src/Ledger.php",
-        "line": 24,
-        "endLine": 27
+        "line": 30,
+        "endLine": 33
       },
       "doc": {
         "raw": "Records one loan.",
@@ -2441,7 +2483,7 @@
       "location": {
         "path": "src/Domain/Loan.php",
         "line": 14,
-        "endLine": 33
+        "endLine": 35
       },
       "doc": {
         "raw": "Records who holds a book and until when.",
@@ -2465,8 +2507,19 @@
       "exported": true,
       "location": {
         "path": "src/Domain/Loan.php",
-        "line": 20,
-        "endLine": 20
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "The book that the member holds.",
+        "format": "javadoc",
+        "summary": "The book that the member holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book that the member holds."
+          }
+        ]
       },
       "type": {
         "text": "Book",
@@ -2489,8 +2542,8 @@
       "exported": false,
       "location": {
         "path": "src/Domain/Loan.php",
-        "line": 22,
-        "endLine": 22
+        "line": 24,
+        "endLine": 24
       },
       "type": {
         "text": "\\DateTimeImmutable"
@@ -2509,8 +2562,19 @@
       "exported": true,
       "location": {
         "path": "src/Domain/Loan.php",
-        "line": 21,
-        "endLine": 21
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Who holds the book.",
+        "format": "javadoc",
+        "summary": "Who holds the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Who holds the book."
+          }
+        ]
       },
       "type": {
         "text": "Member",
@@ -2534,7 +2598,7 @@
       "location": {
         "path": "src/Domain/Loan.php",
         "line": 19,
-        "endLine": 24
+        "endLine": 26
       },
       "doc": {
         "raw": "Records a loan.",
@@ -2585,8 +2649,8 @@
       "exported": true,
       "location": {
         "path": "src/Domain/Loan.php",
-        "line": 29,
-        "endLine": 32
+        "line": 31,
+        "endLine": 34
       },
       "doc": {
         "raw": "Reports whether the loan ran past its due date.",
@@ -5175,7 +5239,7 @@
       "location": {
         "path": "src/WordPress/Hooks.php",
         "line": 16,
-        "endLine": 44
+        "endLine": 47
       },
       "doc": {
         "raw": "Adds the shelf to WordPress pages.",
@@ -5202,8 +5266,8 @@
       "exported": true,
       "location": {
         "path": "src/WordPress/Hooks.php",
-        "line": 40,
-        "endLine": 43
+        "line": 43,
+        "endLine": 46
       },
       "doc": {
         "raw": "Adds the shelf to a post's text.",
@@ -5245,8 +5309,8 @@
       "exported": true,
       "location": {
         "path": "src/WordPress/Hooks.php",
-        "line": 32,
-        "endLine": 35
+        "line": 35,
+        "endLine": 38
       },
       "doc": {
         "raw": "Prints the shelf in the page's footer.",
@@ -5283,7 +5347,7 @@
       "location": {
         "path": "src/WordPress/Hooks.php",
         "line": 21,
-        "endLine": 27
+        "endLine": 30
       },
       "doc": {
         "raw": "Registers the hooks of this class.",
@@ -5323,21 +5387,28 @@
       "to": "php:Lending\\Domain#Loan",
       "kind": "field_type",
       "confidence": "exact",
-      "line": 19
+      "line": 23
+    },
+    {
+      "from": "php:Lending#Ledger.__construct",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
     },
     {
       "from": "php:Lending#Ledger.all",
       "to": "php:Lending\\Domain#Loan",
       "kind": "return_type",
       "confidence": "exact",
-      "line": 34
+      "line": 40
     },
     {
       "from": "php:Lending#Ledger.record",
       "to": "php:Lending\\Domain#Loan",
       "kind": "param_type",
       "confidence": "exact",
-      "line": 24
+      "line": 30
     },
     {
       "from": "php:Lending#Library.$clock",
@@ -5352,6 +5423,13 @@
       "kind": "field_type",
       "confidence": "exact",
       "line": 54
+    },
+    {
+      "from": "php:Lending#Library.__construct",
+      "to": "php:Lending#Ledger.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 57
     },
     {
       "from": "php:Lending#Library.__construct",
@@ -5666,14 +5744,14 @@
       "to": "php:Lending\\Domain#Book",
       "kind": "field_type",
       "confidence": "exact",
-      "line": 20
+      "line": 21
     },
     {
       "from": "php:Lending\\Domain#Loan.$member",
       "to": "php:Lending\\Domain#Member",
       "kind": "field_type",
       "confidence": "exact",
-      "line": 21
+      "line": 23
     },
     {
       "from": "php:Lending\\Domain#Loan.__construct",
@@ -5694,14 +5772,14 @@
       "to": "php:Lending\\Domain#Clock.now",
       "kind": "calls",
       "confidence": "exact",
-      "line": 31
+      "line": 33
     },
     {
       "from": "php:Lending\\Domain#Loan.isOverdue",
       "to": "php:Lending\\Domain#Clock",
       "kind": "param_type",
       "confidence": "exact",
-      "line": 29
+      "line": 31
     },
     {
       "from": "php:Lending\\Domain#Member.findByEmail",
@@ -6163,28 +6241,35 @@
       "to": "php:Lending#Library.open",
       "kind": "calls",
       "confidence": "exact",
-      "line": 42
+      "line": 45
     },
     {
       "from": "php:Lending\\WordPress#Hooks.append",
       "to": "php:Lending#Library.shelf",
       "kind": "calls",
       "confidence": "exact",
-      "line": 42
+      "line": 45
     },
     {
       "from": "php:Lending\\WordPress#Hooks.footer",
       "to": "php:Lending#Library.demo",
       "kind": "calls",
       "confidence": "exact",
-      "line": 34
+      "line": 37
     },
     {
       "from": "php:Lending\\WordPress#Hooks.footer",
       "to": "php:Lending#Library.shelf",
       "kind": "calls",
       "confidence": "exact",
-      "line": 34
+      "line": 37
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.register",
+      "to": "php:Lending\\WordPress#Hooks.append",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
     },
     {
       "from": "php:dir:routes",
@@ -6594,6 +6679,18 @@
       "plugin": "wordpress"
     },
     {
+      "id": "message:filter comment_text",
+      "kind": "message",
+      "name": "filter comment_text",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 28
+      },
+      "plugin": "wordpress"
+    },
+    {
       "id": "message:filter the_content",
       "kind": "message",
       "name": "filter the_content",
@@ -6601,6 +6698,18 @@
       "registeredAt": {
         "path": "wordpress/lending.php",
         "line": 11
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter the_excerpt",
+      "kind": "message",
+      "name": "filter the_excerpt",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 27
       },
       "plugin": "wordpress"
     },
@@ -6614,6 +6723,18 @@
       "registeredAt": {
         "path": "src/WordPress/Hooks.php",
         "line": 24
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter widget_text",
+      "kind": "message",
+      "name": "filter widget_text",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 29
       },
       "plugin": "wordpress"
     }
@@ -6638,7 +6759,7 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 26
+          "line": 53
         }
       }
     ],
@@ -6661,7 +6782,16 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 26
+          "line": 53
+        }
+      }
+    ],
+    "php:Lending#Library.member": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_knows_no_member",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 37
         }
       }
     ],
@@ -6686,7 +6816,7 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 26
+          "line": 53
         }
       }
     ],
@@ -6695,7 +6825,7 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       }
     ],
@@ -6704,7 +6834,7 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       }
     ],
@@ -6713,14 +6843,14 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       },
       {
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 41
+          "line": 68
         }
       }
     ],
@@ -6729,14 +6859,14 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       },
       {
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 41
+          "line": 68
         }
       }
     ],
@@ -6760,10 +6890,17 @@
     ],
     "php:Lending\\Store#AbstractStore.count": [
       {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_empty_store",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 45
+        }
+      },
+      {
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       }
     ],
@@ -6772,14 +6909,14 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       },
       {
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 41
+          "line": 68
         }
       }
     ],
@@ -6788,14 +6925,14 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 35
+          "line": 62
         }
       },
       {
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 41
+          "line": 68
         }
       }
     ],
@@ -6804,7 +6941,7 @@
         "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
         "location": {
           "path": "tests/Unit/LibraryTest.php",
-          "line": 41
+          "line": 68
         }
       }
     ]

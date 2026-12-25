@@ -109,7 +109,7 @@ final class Extract
         $containers = $this->containers($external);
         $edges = array_values($this->edges);
         usort($edges, fn ($a, $b) => [$a['from'], $a['kind'], $a['line'] ?? 0, $a['to']] <=> [$b['from'], $b['kind'], $b['line'] ?? 0, $b['to']]);
-        $tests = (new TestFinder($this->p, $this->r))->find();
+        $tests = (new TestFinder($this->p, $this->index))->find();
         $plugins = new Registry($this->p, $this->r);
         $entryPoints = $plugins->run($wanted);
         $notes = self::LIMITS;
@@ -143,7 +143,7 @@ final class Extract
         if ($this->p->skipped !== []) {
             $skipped = $this->p->skipped;
             sort($skipped);
-            $notes[] = 'These files do not parse and stay out of the map: ' . implode('; ', $skipped) . '.';
+            $notes[] = 'These files stay out of the map, each for the reason in brackets: ' . implode('; ', $skipped) . '.';
         }
         $doc = [
             'version' => 1,
@@ -542,7 +542,7 @@ final class Extract
         if ($node->stmts === null) {
             return;
         }
-        $body = new Body($this->r, $node->stmts, $s->params, $s->owner, $s->ctx, $s->file, $this->index->types($s));
+        $body = new Body($this->r, $node->stmts, $s->params, $s->owner, $s->file, $this->index->types($s));
         foreach ($body->calls() as $c) {
             $this->stats[$c['category']]++;
             if ($c['target'] === null) {

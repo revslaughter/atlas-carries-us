@@ -71,6 +71,12 @@ final class Sym
     /** @var list<string> Traits that a class-like uses. */
     public array $traits = [];
 
+    /** @var list<array{trait: string, method: string, not: list<string>}> The rules `T::m insteadof U`: the trait that gives a method, the method in lower case, and the traits that do not. */
+    public array $precedence = [];
+
+    /** @var array<string, array{trait: ?string, method: string}> The rules `T::m as n`: the method of a trait behind each new name, keyed by lower-case new name. */
+    public array $aliases = [];
+
     /** @var array<string, Sym> A class-like's methods, keyed by lower-case name. */
     public array $methods = [];
 

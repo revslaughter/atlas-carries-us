@@ -32,11 +32,11 @@ final class Body
     /** @var array<string, array{0: ?string, 1: ?string}> Types that a `@var` tag gives a variable. */
     private array $strong = [];
 
-    /** @var array<string, array{0: ?string, 1: ?string}|null> Variable types worked out so far. */
-    private array $memo = [];
+    /** The type of a variable whose values the solver has not worked out yet. */
+    private const PENDING = ['', ''];
 
-    /** @var array<string, true> Variables whose type is being worked out, to stop cycles. */
-    private array $busy = [];
+    /** @var array<string, array{0: ?string, 1: ?string}|null>|null The type of each variable in `facts`, once solve() ran. */
+    private ?array $solved = null;
 
     /**
      * Prepares to read a body of code.
@@ -50,11 +50,9 @@ final class Body
         private array $stmts,
         array $params,
         private ?Sym $cls,
-        private NameCtx $ctx,
         private SourceFile $file,
-        private ?TypeParser $types = null,
+        private TypeParser $types,
     ) {
-        $this->types ??= new TypeParser($ctx, $cls?->fqn, $cls?->extends);
         foreach ($params as $p) {
             $t = $p->valueType();
             $this->facts[ltrim($p->name, '$')][] = ['type', $t !== null && ($t->single !== null || $t->elem !== null) ? [$this->self($t->single), $t->elem] : null];
@@ -75,16 +73,14 @@ final class Body
                 if (!self::isNull($n->expr)) {
                     $this->facts[$n->var->name][] = ['expr', $n->expr];
                 }
-            } elseif ($n->var instanceof Expr\List_ || $n->var instanceof Expr\Array_) {
-                Walk::nodes($n->var, function (Node $v): void {
-                    if ($v instanceof Expr\Variable && is_string($v->name)) {
-                        $this->facts[$v->name][] = ['type', null];
-                    }
-                });
+            } else {
+                $this->destructure($n->var);
             }
         } elseif ($n instanceof Stmt\Foreach_) {
             if ($n->valueVar instanceof Expr\Variable && is_string($n->valueVar->name)) {
                 $this->facts[$n->valueVar->name][] = ['elem', $n->expr];
+            } else {
+                $this->destructure($n->valueVar);
             }
             if ($n->keyVar instanceof Expr\Variable && is_string($n->keyVar->name)) {
                 $this->facts[$n->keyVar->name][] = ['type', null];
@@ -95,7 +91,7 @@ final class Body
         } elseif ($n instanceof Expr\Closure || $n instanceof Expr\ArrowFunction) {
             foreach ($n->params as $p) {
                 if ($p->var instanceof Expr\Variable && is_string($p->var->name)) {
-                    $t = $p->type !== null ? $this->types->parse($this->file->text($p->type)) : null;
+                    $t = $p->type !== null ? $this->types->parseDeclared($this->file->text($p->type)) : null;
                     $this->facts[$p->var->name][] = ['type', $t !== null && $t->single !== null ? [$this->self($t->single), $t->elem] : null];
                 }
             }
@@ -105,6 +101,24 @@ final class Body
                 if ($var instanceof Expr\Variable && is_string($var->name)) {
                     $this->facts[$var->name][] = ['type', null];
                 }
+            }
+        }
+    }
+
+    /**
+     * Records a value of unknown type for each variable that a pattern
+     * such as `[$x, [$y]]` or `list($x)` fills.
+     */
+    private function destructure(Expr $target): void
+    {
+        if (!$target instanceof Expr\List_ && !$target instanceof Expr\Array_) {
+            return;
+        }
+        foreach ($target->items as $item) {
+            if ($item?->value instanceof Expr\Variable && is_string($item->value->name)) {
+                $this->facts[$item->value->name][] = ['type', null];
+            } elseif ($item !== null) {
+                $this->destructure($item->value);
             }
         }
     }
@@ -163,35 +177,72 @@ final class Body
         if (isset($this->strong[$name])) {
             return $this->strong[$name];
         }
-        if (array_key_exists($name, $this->memo)) {
-            return $this->memo[$name];
-        }
-        if (isset($this->busy[$name]) || !isset($this->facts[$name])) {
+        if (!isset($this->facts[$name])) {
             return null;
         }
-        $this->busy[$name] = true;
-        $result = null;
-        $first = true;
-        foreach ($this->facts[$name] as [$kind, $value]) {
-            $t = match ($kind) {
-                'expr' => $this->type($value),
-                'elem' => $this->elementOf($value),
-                default => $value,
-            };
-            if ($t === null || ($t[0] === null && $t[1] === null)) {
-                $result = null;
-                break;
+        if ($this->solved === null) {
+            $this->solve();
+        }
+        return $this->solved[$name];
+    }
+
+    /**
+     * Works out the types of all variables. Each starts as pending and
+     * takes the type that its values agree on; a value that depends on a
+     * pending variable waits for a later round. So `$q = $q->where()`
+     * counts with the type that the other values give `$q`. A type changes
+     * twice at most, from pending to known to unknown, so the rounds end.
+     */
+    private function solve(): void
+    {
+        $this->solved = array_fill_keys(array_keys($this->facts), self::PENDING);
+        do {
+            $changed = false;
+            foreach ($this->facts as $name => $facts) {
+                $type = $this->solved[$name];
+                foreach ($facts as [$kind, $value]) {
+                    if ($type === null) {
+                        break;
+                    }
+                    $type = self::join($type, match ($kind) {
+                        'expr' => $this->type($value),
+                        'elem' => $this->elementOf($value),
+                        default => $value,
+                    });
+                }
+                if ($type !== $this->solved[$name]) {
+                    $this->solved[$name] = $type;
+                    $changed = true;
+                }
             }
-            if ($first) {
-                $result = $t;
-                $first = false;
-            } elseif (strcasecmp((string) $result[0], (string) $t[0]) !== 0 || strcasecmp((string) $result[1], (string) $t[1]) !== 0) {
-                $result = null;
-                break;
+        } while ($changed);
+        foreach ($this->solved as $name => $type) {
+            if ($type === self::PENDING) {
+                $this->solved[$name] = null;
             }
         }
-        unset($this->busy[$name]);
-        return $this->memo[$name] = $result;
+    }
+
+    /**
+     * Returns the type that two values agree on: the other one when one is
+     * pending, and null when they differ or one has no known type.
+     *
+     * @param array{0: ?string, 1: ?string}|null $a
+     * @param array{0: ?string, 1: ?string}|null $b
+     * @return array{0: ?string, 1: ?string}|null
+     */
+    private static function join(?array $a, ?array $b): ?array
+    {
+        if ($a === null || $b === null || $a === [null, null] || $b === [null, null]) {
+            return null;
+        }
+        if ($a === self::PENDING) {
+            return $b;
+        }
+        if ($b === self::PENDING) {
+            return $a;
+        }
+        return strcasecmp((string) $a[0], (string) $b[0]) === 0 && strcasecmp((string) $a[1], (string) $b[1]) === 0 ? $a : null;
     }
 
     /**
@@ -202,6 +253,9 @@ final class Body
     private function elementOf(Expr $e): ?array
     {
         $t = $this->type($e);
+        if ($t === self::PENDING) {
+            return $t;
+        }
         return $t !== null && $t[1] !== null ? [$t[1], null] : null;
     }
 
@@ -231,6 +285,9 @@ final class Body
         if ($e instanceof Expr\BinaryOp\Coalesce) {
             return $this->merge($e->left, $e->right);
         }
+        if ($e instanceof Expr\CallLike && $e->isFirstClassCallable()) {
+            return null;
+        }
         if ($e instanceof Expr\MethodCall || $e instanceof Expr\NullsafeMethodCall) {
             if (!$e->name instanceof Node\Identifier) {
                 return null;
@@ -240,6 +297,9 @@ final class Body
                 return [$made, null];
             }
             $recv = $this->type($e->var);
+            if ($recv === self::PENDING) {
+                return $recv;
+            }
             if ($recv === null || $recv[0] === null) {
                 return null;
             }
@@ -258,7 +318,8 @@ final class Body
             if ($facade !== null) {
                 return $this->result($this->r->method($facade, $e->name->toString()), $facade);
             }
-            return $this->result($this->r->method($cls, $e->name->toString()), $cls);
+            // A call through self, static or parent keeps the class of the caller.
+            return $this->result($this->r->method($cls, $e->name->toString()), $e->class->isSpecialClassName() ? $this->cls?->fqn : $cls);
         }
         if ($e instanceof Expr\FuncCall) {
             $made = $this->made($e);
@@ -273,6 +334,9 @@ final class Body
                 return null;
             }
             $recv = $this->type($e->var);
+            if ($recv === self::PENDING) {
+                return $recv;
+            }
             $prop = $recv !== null ? $this->r->property($recv[0], $e->name->toString()) : null;
             return $prop !== null ? $this->r->propertyType($prop) : null;
         }
@@ -292,8 +356,7 @@ final class Body
             return $c !== null && $c->languageKind === 'enum case' ? [$c->owner?->fqn, null] : null;
         }
         if ($e instanceof Expr\ArrayDimFetch) {
-            $t = $this->type($e->var);
-            return $t !== null && $t[1] !== null ? [$t[1], null] : null;
+            return $this->elementOf($e->var);
         }
         return null;
     }
@@ -311,12 +374,7 @@ final class Body
         if (self::isNull($b)) {
             return $this->type($a);
         }
-        $ta = $this->type($a);
-        $tb = $this->type($b);
-        if ($ta === null || $tb === null) {
-            return null;
-        }
-        return strcasecmp((string) $ta[0], (string) $tb[0]) === 0 && strcasecmp((string) $ta[1], (string) $tb[1]) === 0 ? $ta : null;
+        return self::join($this->type($a), $this->type($b));
     }
 
     /**
@@ -374,35 +432,7 @@ final class Body
      */
     public function function(Expr\FuncCall $call): ?Sym
     {
-        foreach ($this->functionNames($call) as $name) {
-            $fn = $this->r->index->functions[strtolower($name)] ?? null;
-            if ($fn !== null) {
-                return $fn;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Returns the names that a function call may mean, in PHP's order.
-     *
-     * @return list<string>
-     */
-    private function functionNames(Expr\FuncCall $call): array
-    {
-        if (!$call->name instanceof Node\Name) {
-            return [];
-        }
-        if ($call->name instanceof Node\Name\FullyQualified) {
-            return [$call->name->toString()];
-        }
-        $ns = $call->name->getAttribute('namespacedName');
-        $names = [];
-        if ($ns instanceof Node\Name) {
-            $names[] = $ns->toString();
-        }
-        $names[] = $call->name->toString();
-        return $names;
+        return $call->name instanceof Node\Name ? $this->r->function($call->name) : null;
     }
 
     /**
@@ -508,7 +538,7 @@ final class Body
                 $name = Index::className($n->class, $this->cls);
             }
             if ($n instanceof Node\Param && $n->type !== null) {
-                foreach ($this->types->parse($this->file->text($n->type))->names as $t) {
+                foreach ($this->types->parseDeclared($this->file->text($n->type))->names as $t) {
                     $c = $this->r->cls($t);
                     if ($c !== null) {
                         $out[] = $c;

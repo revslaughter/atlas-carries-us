@@ -24,6 +24,9 @@ final class Hooks
         add_filter('the_title', function (string $title): string {
             return trim($title);
         });
+        add_filter('the_excerpt', [self::class, 'append']);
+        add_filter('comment_text', __CLASS__ . '::append');
+        add_filter('widget_text', self::append(...));
     }
 
     /**

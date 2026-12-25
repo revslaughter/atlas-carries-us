@@ -386,3 +386,10 @@ The output's notes list these limits, and the help text repeats them:
 3. `satisfies`, the file doc after `declare`, the split between outside
    and unknown calls (Edges, item 9), and the rule for names without a
    namespace came in while mapping Laravel.io.
+4. The reviews of the pull request changed how the resolver works: it
+   types the variables of a function in rounds until no type changes, it
+   follows the trait rules `insteadof` and `as`, and it knows the classes of
+   the test files, which stay off the map.
+5. The laravel plugin reads in two passes. The first finds the route files
+   that a group loads, so that the second reads each of them under its
+   group.

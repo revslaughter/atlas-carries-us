@@ -17,6 +17,7 @@ if (!is_file($autoload)) {
 require $autoload;
 require __DIR__ . '/Assert.php';
 require __DIR__ . '/SchemaCheck.php';
+require __DIR__ . '/TempProject.php';
 
 // A warning or a notice fails the test that causes it.
 set_error_handler(function (int $level, string $message, string $file, int $line): bool {

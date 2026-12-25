@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Acu\Php;
 
+use PhpParser\Node\Name;
+
 /**
  * Looks up members through parents, traits and interfaces.
  */
@@ -16,8 +18,10 @@ final class Resolver
 {
     /**
      * Wraps the index of a project.
+     *
+     * @param bool $tests True to find the classes of the test files too, which the map leaves out.
      */
-    public function __construct(public Index $index)
+    public function __construct(public Index $index, private bool $tests = false)
     {
     }
 
@@ -29,7 +33,19 @@ final class Resolver
         if ($fqn === null || $fqn === '' || $fqn === Type::RECEIVER) {
             return null;
         }
-        return $this->index->classes[strtolower(ltrim($fqn, '\\'))] ?? null;
+        $key = strtolower(ltrim($fqn, '\\'));
+        return $this->index->classes[$key] ?? ($this->tests ? $this->index->testClasses[$key] ?? null : null);
+    }
+
+    /**
+     * Returns the function of the project that a name in a call means, in
+     * PHP's order: the one in the namespace of the call, then the global one.
+     */
+    public function function(Name $name): ?Sym
+    {
+        $ns = $name->getAttribute('namespacedName');
+        $local = $ns instanceof Name ? $this->index->functions[strtolower($ns->toString())] ?? null : null;
+        return $local ?? $this->index->functions[strtolower($name->toString())] ?? null;
     }
 
     /**
@@ -43,14 +59,12 @@ final class Resolver
     {
         $out = [];
         $seen = [];
-        $cur = $cls;
-        while ($cur !== null && !isset($seen[$cur->id])) {
-            $seen[$cur->id] = true;
-            $out[] = $cur;
-            foreach ($this->traits($cur, $seen) as $t) {
+        foreach ($this->line($cls) as $c) {
+            $seen[$c->id] = true;
+            $out[] = $c;
+            foreach ($this->traits($c, $seen) as $t) {
                 $out[] = $t;
             }
-            $cur = $this->cls($cur->extends);
         }
         return $out;
     }
@@ -109,6 +123,75 @@ final class Resolver
     }
 
     /**
+     * Finds the method that one class-like holds under a lower-case name,
+     * its parents left out: its own, else one of its traits, by the rules
+     * `as` and `insteadof` of its `use` statements.
+     *
+     * @param bool $own False to look at the traits only.
+     * @param Sym|null $magic Receives the first `@method` tag of that name, unless it holds one.
+     * @param array<string, true> $seen The class-likes looked at so far, to stop cycles.
+     * @return Sym|false|null The method, null when there is none, or false when a rule names a trait off the map.
+     */
+    private function held(Sym $c, string $key, bool $own, ?Sym &$magic, array $seen = []): Sym|false|null
+    {
+        if (isset($seen[$c->id])) {
+            return null;
+        }
+        $seen[$c->id] = true;
+        $m = $own ? $c->methods[$key] ?? null : null;
+        if ($m !== null && !$m->magic) {
+            return $m;
+        }
+        $magic ??= $m;
+        $alias = $c->aliases[$key] ?? null;
+        if ($alias !== null) {
+            foreach ($alias['trait'] !== null ? [$alias['trait']] : $c->traits as $name) {
+                $t = $this->cls($name);
+                $m = $t !== null ? $this->held($t, $alias['method'], true, $magic, $seen) : null;
+                if ($m !== null) {
+                    return $m;
+                }
+            }
+            return false;
+        }
+        $not = [];
+        foreach ($c->precedence as $rule) {
+            if ($rule['method'] === $key) {
+                if ($this->cls($rule['trait']) === null) {
+                    return false;
+                }
+                foreach ($rule['not'] as $name) {
+                    $not[strtolower($name)] = true;
+                }
+            }
+        }
+        foreach ($c->traits as $name) {
+            $t = isset($not[strtolower($name)]) ? null : $this->cls($name);
+            $m = $t !== null ? $this->held($t, $key, true, $magic, $seen) : null;
+            if ($m !== null) {
+                return $m;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns a class-like and the parents of it on the map, nearest first.
+     *
+     * @return list<Sym>
+     */
+    private function line(Sym $cls): array
+    {
+        $out = [];
+        $cur = $cls;
+        while ($cur !== null && !isset($out[$cur->id])) {
+            $out[$cur->id] = $cur;
+            $cur = $this->cls($cur->extends);
+        }
+        return array_values($out);
+    }
+
+    /**
      * Finds the method that a call `name()` on a class reaches: code first,
      * through the class, its traits and parents, then the interfaces, then
      * the `@method` tags.
@@ -120,14 +203,12 @@ final class Resolver
             return null;
         }
         $key = strtolower($name);
-        $chain = $this->chain($cls);
         $magic = null;
-        foreach ($chain as $c) {
-            $m = $c->methods[$key] ?? null;
-            if ($m !== null && !$m->magic) {
-                return $m;
+        foreach ($this->line($cls) as $c) {
+            $m = $this->held($c, $key, true, $magic);
+            if ($m !== null) {
+                return $m !== false ? $m : null;
             }
-            $magic ??= $m;
         }
         foreach ($this->interfaces($cls) as $i) {
             $m = $i->methods[$key] ?? null;
@@ -210,18 +291,12 @@ final class Resolver
             return null;
         }
         $key = strtolower($method->name);
-        $inherited = false;
-        foreach ($this->chain($cls) as $c) {
-            if ($c === $cls) {
-                continue;
+        $magic = null;
+        foreach ($this->line($cls) as $c) {
+            $m = $this->held($c, $key, $c !== $cls, $magic);
+            if ($m instanceof Sym && $m !== $method && ($c === $cls || !in_array('private', $m->modifiers, true))) {
+                return $m;
             }
-            // The chain lists the class's own traits before its first parent.
-            $inherited = $inherited || $c->kind !== 'trait';
-            $m = $c->methods[$key] ?? null;
-            if ($m === null || $m->magic || $m === $method || ($inherited && in_array('private', $m->modifiers, true))) {
-                continue;
-            }
-            return $m;
         }
         foreach ($this->interfaces($cls) as $i) {
             $m = $i->methods[$key] ?? null;
@@ -241,10 +316,11 @@ final class Resolver
         if ($cls === null) {
             return null;
         }
-        foreach ($this->chain($cls) as $c) {
-            $m = $c->methods['__construct'] ?? null;
-            if ($m !== null && !$m->magic) {
-                return $m;
+        $magic = null;
+        foreach ($this->line($cls) as $c) {
+            $m = $this->held($c, '__construct', true, $magic);
+            if ($m !== null) {
+                return $m !== false ? $m : null;
             }
         }
         return null;

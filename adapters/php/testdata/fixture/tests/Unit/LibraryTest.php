@@ -20,6 +20,33 @@ use PHPUnit\Framework\TestCase;
  */
 final class LibraryTest extends TestCase
 {
+    /** The library under test, new for each test. */
+    private Library $library;
+
+    /**
+     * Opens an empty library.
+     */
+    protected function setUp(): void
+    {
+        $this->library = Library::demo([]);
+    }
+
+    /**
+     * A new library knows no member.
+     */
+    public function test_knows_no_member(): void
+    {
+        $this->assertNull($this->library->member('nobody'));
+    }
+
+    /**
+     * An empty store counts no books; a helper makes the store.
+     */
+    public function test_empty_store(): void
+    {
+        $this->assertSame(0, $this->store()->count());
+    }
+
     /**
      * A new library lists its books.
      */
@@ -48,7 +75,8 @@ final class LibraryTest extends TestCase
     /**
      * A helper, not a test.
      */
-    private function helper(): void
+    private function store(): MemoryStore
     {
+        return new MemoryStore();
     }
 }

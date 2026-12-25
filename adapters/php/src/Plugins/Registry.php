@@ -133,21 +133,28 @@ final class Registry
     {
         $out = [];
         foreach ($this->r->index->files as $f) {
-            $top = [];
-            foreach ($f->stmts as $s) {
-                if ($s instanceof Stmt\Namespace_) {
-                    foreach ($s->stmts as $inner) {
-                        $top[] = $inner;
-                    }
-                } else {
-                    $top[] = $s;
-                }
-            }
-            $out[] = [$f, $top, null, $f->ctx ?? new NameCtx('')];
+            $out[] = [$f, self::topLevel($f), null, $f->ctx ?? new NameCtx('')];
         }
         foreach ($this->r->index->syms as $s) {
             if (($s->node instanceof Stmt\ClassMethod || $s->node instanceof Stmt\Function_) && $s->node->stmts !== null) {
                 $out[] = [$s->file, $s->node->stmts, $s, $s->ctx];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Returns the statements of a file outside functions and classes, with
+     * those inside its namespace blocks.
+     *
+     * @return list<Node>
+     */
+    public static function topLevel(SourceFile $f): array
+    {
+        $out = [];
+        foreach ($f->stmts as $s) {
+            foreach ($s instanceof Stmt\Namespace_ ? $s->stmts : [$s] as $inner) {
+                $out[] = $inner;
             }
         }
         return $out;
@@ -183,9 +190,11 @@ final class Registry
 
     /**
      * Returns the value of a literal string, or of a concatenation of
-     * literal strings, `__NAMESPACE__` and `X::class`, or null.
+     * literal strings, `__NAMESPACE__`, `__CLASS__` and `X::class`, or null.
+     *
+     * @param Sym|null $cls The class around the code, which `__CLASS__` and `self` name.
      */
-    public static function string(?Expr $e, ?NameCtx $ctx = null): ?string
+    public static function string(?Expr $e, ?NameCtx $ctx = null, ?Sym $cls = null): ?string
     {
         if ($e instanceof Scalar\String_) {
             return $e->value;
@@ -193,24 +202,74 @@ final class Registry
         if ($e instanceof Scalar\MagicConst\Namespace_) {
             return $ctx?->ns;
         }
+        if ($e instanceof Scalar\MagicConst\Class_) {
+            return $cls?->fqn;
+        }
         if ($e instanceof Expr\BinaryOp\Concat) {
-            $l = self::string($e->left, $ctx);
-            $r = self::string($e->right, $ctx);
+            $l = self::string($e->left, $ctx, $cls);
+            $r = self::string($e->right, $ctx, $cls);
             return $l !== null && $r !== null ? $l . $r : null;
         }
-        return self::classConst($e);
+        return self::classConst($e, $cls);
     }
 
     /**
      * Returns the class that `X::class` names, or null.
+     *
+     * @param Sym|null $cls The class around the code, for `self`, `static`, `parent` and `$this`.
      */
-    public static function classConst(?Expr $e): ?string
+    public static function classConst(?Expr $e, ?Sym $cls = null): ?string
     {
-        if ($e instanceof Expr\ClassConstFetch && $e->class instanceof Node\Name
-            && $e->name instanceof Node\Identifier && strtolower($e->name->toString()) === 'class') {
-            return Index::className($e->class, null);
+        if (!$e instanceof Expr\ClassConstFetch || !$e->name instanceof Node\Identifier || strtolower($e->name->toString()) !== 'class') {
+            return null;
         }
-        return null;
+        if ($e->class instanceof Node\Name) {
+            return Index::className($e->class, $cls);
+        }
+        return self::isThis($e->class) ? $cls?->fqn : null;
+    }
+
+    /**
+     * Reports whether an expression is `$this`.
+     */
+    public static function isThis(?Node $e): bool
+    {
+        return $e instanceof Expr\Variable && $e->name === 'this';
+    }
+
+    /**
+     * Returns the HTTP methods that an argument lists, in upper case, and
+     * whether it holds one that the reader cannot tell. It reads literal
+     * strings and the constants `Request::METHOD_X` of Symfony and Laravel.
+     *
+     * @return array{0: list<string>, 1: bool}
+     */
+    public static function httpMethods(?Expr $e): array
+    {
+        $out = [];
+        $unread = false;
+        foreach ($e instanceof Expr\Array_ ? $e->items : [$e] as $item) {
+            $value = $item instanceof Node\ArrayItem ? $item->value : $item;
+            $method = self::string($value);
+            if ($value instanceof Expr\ClassConstFetch && $value->class instanceof Node\Name && $value->name instanceof Node\Identifier
+                && strtolower($value->class->getLast()) === 'request' && str_starts_with($value->name->toString(), 'METHOD_')) {
+                $method = substr($value->name->toString(), strlen('METHOD_'));
+            }
+            if ($method !== null) {
+                $out[] = strtoupper($method);
+            } elseif ($value !== null && !self::isNull($value)) {
+                $unread = true;
+            }
+        }
+        return [$out, $unread];
+    }
+
+    /**
+     * Reports whether an expression is the literal `null`.
+     */
+    private static function isNull(Expr $e): bool
+    {
+        return $e instanceof Expr\ConstFetch && strtolower($e->name->toString()) === 'null';
     }
 
     /**

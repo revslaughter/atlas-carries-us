@@ -8,7 +8,7 @@
   "symbols": {
     "class": 21,
     "constant": 5,
-    "constructor": 11,
+    "constructor": 12,
     "enum": 1,
     "function": 4,
     "interface": 3,
@@ -17,17 +17,17 @@
     "trait": 2
   },
   "edges": {
-    "calls": 57,
+    "calls": 59,
     "extends": 3,
     "field_type": 13,
     "implements": 3,
     "imports": 11,
     "overrides": 6,
-    "param_type": 27,
+    "param_type": 28,
     "return_type": 16
   },
-  "entryPoints": 28,
-  "symbolsWithTests": 14,
+  "entryPoints": 31,
+  "symbolsWithTests": 15,
   "regions": 3,
   "tourSteps": 4
 }

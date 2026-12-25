@@ -34,6 +34,14 @@ final class TypeParser
         'static' => true, 'self' => true, 'parent' => true, '$this' => true,
     ];
 
+    /** @var array<string, true> Lower-case words that PHP reserves for types, so that no class can take them. */
+    private const RESERVED = [
+        'array' => true, 'iterable' => true, 'int' => true, 'float' => true, 'string' => true,
+        'bool' => true, 'true' => true, 'false' => true, 'null' => true, 'void' => true,
+        'never' => true, 'mixed' => true, 'object' => true, 'callable' => true, 'static' => true,
+        'self' => true, 'parent' => true,
+    ];
+
     /** @var array<string, true> Lower-case names that hold no value, left out when finding the one class. */
     private const EMPTY = ['null' => true, 'false' => true, 'void' => true, 'never' => true];
 
@@ -49,23 +57,41 @@ final class TypeParser
     /** The index of the next token. */
     private int $pos = 0;
 
+    /** True while the parser reads a declared type, where only PHP's own words name no class. */
+    private bool $isDeclared = false;
+
     /**
      * Prepares to resolve names in one scope.
      *
      * @param string|null $self The class that `self` names, if any.
      * @param string|null $parent The class that `parent` names, if any.
      * @param array<string, true> $templates Lower-case template names in scope (`@template`), which name no class.
+     * @param array<string, true> $known The class-likes of the project, by fully qualified name as declared.
      */
     public function __construct(
         private NameCtx $ctx,
         private ?string $self = null,
         private ?string $parent = null,
         private array $templates = [],
+        private array $known = [],
     ) {
     }
 
     /**
-     * Parses a type string and returns it with its class names resolved.
+     * Parses a type that PHP code declares, where `Number` or `Resource` always names a class.
+     */
+    public function parseDeclared(string $text): Type
+    {
+        $this->isDeclared = true;
+        try {
+            return $this->parse($text);
+        } finally {
+            $this->isDeclared = false;
+        }
+    }
+
+    /**
+     * Parses a PHPDoc type and returns it with its class names resolved.
      */
     public function parse(string $text): Type
     {
@@ -81,14 +107,6 @@ final class TypeParser
         $type->names = array_values(array_unique($names));
         [$type->single, $type->elem] = $this->value($tree);
         return $type;
-    }
-
-    /**
-     * Reports whether a lower-case word names a type of PHP or PHPDoc, not a class.
-     */
-    public static function isKeyword(string $lower): bool
-    {
-        return isset(self::KEYWORDS[$lower]);
     }
 
     /**
@@ -323,10 +341,29 @@ final class TypeParser
         if ($lower === 'parent') {
             return $this->parent;
         }
-        if (isset(self::KEYWORDS[$lower]) || isset($this->templates[$lower])) {
+        if (isset(self::RESERVED[$lower]) || $name === '$this') {
+            return null;
+        }
+        if (!$this->isDeclared && (isset($this->templates[$lower]) || (isset(self::KEYWORDS[$lower]) && !$this->means($name)))) {
             return null;
         }
         return $this->ctx->resolveClass($name);
+    }
+
+    /**
+     * Reports whether a PHPDoc word such as `Number`, which also names a
+     * pseudo-type, means a class here: a `use` statement imports it, or its
+     * namespace on the map declares it. A word in lower case, such as
+     * `resource`, means a class only when the class is spelled that way.
+     */
+    private function means(string $name): bool
+    {
+        $class = $this->ctx->resolveClass($name);
+        $imported = isset($this->ctx->classes[strtolower($name)]);
+        if ($name === strtolower($name)) {
+            return $imported ? str_ends_with('\\' . $class, '\\' . $name) : isset($this->known[$class]);
+        }
+        return $imported || isset($this->known[$class]);
     }
 
     /**
@@ -384,7 +421,9 @@ final class TypeParser
         $elem = null;
         $args = $item['args'];
         if ($args !== []) {
-            $elem = $this->classOf($args[count($args) - 1]);
+            // Generator<TKey, TValue, TSend, TReturn> holds its values second.
+            $isGenerator = $lower === 'generator' || str_ends_with($lower, '\\generator');
+            $elem = $this->classOf($args[$isGenerator && count($args) > 1 ? 1 : count($args) - 1]);
         }
         if ($lower === 'static' || $lower === '$this') {
             return [Type::RECEIVER, null];

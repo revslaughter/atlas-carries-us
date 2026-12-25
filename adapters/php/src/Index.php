@@ -27,6 +27,15 @@ final class Index
     /** @var array<string, Sym> Constants, keyed by fully qualified name. */
     public array $constants = [];
 
+    /** @var array<string, Sym> The class-likes of the test files, which stay off the map, keyed as `classes`. */
+    public array $testClasses = [];
+
+    /** @var array<string, true> The fully qualified name of every class-like in the mapped files, as declared. */
+    public array $declared = [];
+
+    /** True while the index reads a test file, whose class-likes go to `testClasses`. */
+    private bool $inTests = false;
+
     /** @var list<Sym> Every symbol, in the order the files declare them. */
     public array $syms = [];
 
@@ -45,20 +54,53 @@ final class Index
     public function __construct(public Project $project)
     {
         foreach ($project->files as $file) {
+            if (!$file->isTest) {
+                $this->declare($file->stmts, '');
+            }
+        }
+        foreach ($project->files as $file) {
+            $this->inTests = $file->isTest;
             if ($file->isTest) {
                 $this->scopes($file);
                 continue;
             }
             $this->file($file);
         }
-        foreach ($this->classes as $cls) {
+        foreach ([...array_values($this->classes), ...array_values($this->testClasses)] as $cls) {
             $this->assignments($cls);
             $this->facade($cls);
         }
     }
 
     /**
-     * Records the name scopes of a test file, which makes no symbols.
+     * Records the names of the class-likes among statements, conditional
+     * blocks included, before any type is read: a PHPDoc word such as
+     * `Number` means the class when the project has one.
+     *
+     * @param array<Node> $stmts
+     */
+    private function declare(array $stmts, string $ns): void
+    {
+        foreach ($stmts as $s) {
+            if ($s instanceof Stmt\ClassLike && $s->name !== null) {
+                $this->declared[($ns === '' ? '' : $ns . '\\') . $s->name->toString()] = true;
+            } elseif ($s instanceof Stmt\Namespace_) {
+                $this->declare($s->stmts, $s->name?->toString() ?? '');
+            } elseif ($s instanceof Stmt\If_) {
+                $this->declare($s->stmts, $ns);
+                foreach ($s->elseifs as $e) {
+                    $this->declare($e->stmts, $ns);
+                }
+                $this->declare($s->else?->stmts ?? [], $ns);
+            } elseif ($s instanceof Stmt\Block || $s instanceof Stmt\Declare_) {
+                $this->declare($s->stmts ?? [], $ns);
+            }
+        }
+    }
+
+    /**
+     * Records the name scopes of a test file, and its class-likes, which
+     * type the calls in its tests but make no symbols.
      */
     private function scopes(SourceFile $f): void
     {
@@ -72,11 +114,9 @@ final class Index
                     $f->ctx = $ctx;
                     $first = false;
                 }
-                foreach ($s->stmts as $inner) {
-                    $this->use($inner, $f, $ctx);
-                }
+                $this->stmts($s->stmts, $f, $ctx);
             } else {
-                $this->use($s, $f, $f->ctx);
+                $this->stmts([$s], $f, $f->ctx);
             }
         }
     }
@@ -239,9 +279,14 @@ final class Index
 
     /**
      * Gives a symbol its ID: the qualified ID, or, when taken, the ID with the declaration's place.
+     * A symbol of a test file gets an ID, but stays out of the list.
      */
     private function claim(Sym $s, string $id): void
     {
+        if ($this->inTests) {
+            $s->id = $id;
+            return;
+        }
         if (isset($this->ids[$id])) {
             $id .= '@' . $s->file->path . ':' . $s->line;
         }
@@ -293,7 +338,7 @@ final class Index
     {
         $cls = $s->isClassLike() ? $s : $s->owner;
         $templates = $s->templates + ($cls?->templates ?? []);
-        return new TypeParser($s->ctx, $cls?->fqn, $cls?->extends, $templates);
+        return new TypeParser($s->ctx, $cls?->fqn, $cls?->extends, $templates, $this->declared);
     }
 
     /**
@@ -326,11 +371,18 @@ final class Index
             $s->interfaces = array_map(fn ($n) => $n->toString(), $node->implements);
         }
         $this->claim($s, 'php:' . $ctx->ns . '#' . $name);
-        $this->classes[strtolower($s->fqn)] ??= $s;
+        if ($this->inTests) {
+            $this->testClasses[strtolower($s->fqn)] ??= $s;
+        } else {
+            $this->classes[strtolower($s->fqn)] ??= $s;
+        }
         foreach ($node->stmts as $m) {
             if ($m instanceof Stmt\TraitUse) {
                 foreach ($m->traits as $t) {
                     $s->traits[] = $t->toString();
+                }
+                foreach ($m->adaptations as $a) {
+                    self::adaptation($s, $a);
                 }
             }
         }
@@ -350,6 +402,20 @@ final class Index
             }
         }
         $this->magic($s);
+    }
+
+    /**
+     * Records one rule of a trait `use`: `T::m insteadof U` or `T::m as n`.
+     * A rule that only changes the visibility names no method, so it stays out.
+     */
+    private static function adaptation(Sym $s, Stmt\TraitUseAdaptation $a): void
+    {
+        $method = strtolower($a->method->toString());
+        if ($a instanceof Stmt\TraitUseAdaptation\Precedence) {
+            $s->precedence[] = ['trait' => $a->trait->toString(), 'method' => $method, 'not' => array_map(fn ($n) => $n->toString(), $a->insteadof)];
+        } elseif ($a instanceof Stmt\TraitUseAdaptation\Alias && $a->newName !== null) {
+            $s->aliases[strtolower($a->newName->toString())] = ['trait' => $a->trait?->toString(), 'method' => $method];
+        }
     }
 
     /**
@@ -420,12 +486,14 @@ final class Index
             }
             $pname = $param->var->name;
             $p = $this->member($owner, 'property', 'promoted property', $pname, $param, $param->flags);
-            $p->doc = null;
-            if (($docParams['$' . $pname] ?? '') !== '') {
+            $own = $this->varType($p);
+            // The parameter's own comment comes first; the constructor's @param fills what it lacks.
+            if (($p->doc === null || $p->doc->lines === []) && ($docParams['$' . $pname] ?? '') !== '') {
                 $p->doc = new DocBlock('/** ' . $docParams['$' . $pname] . ' */');
             }
-            $p->type = $m->params[$i]->type ?? null;
-            $p->docType = $m->params[$i]->docType ?? null;
+            $m->params[$i]->docType = $own ?? $m->params[$i]->docType;
+            $p->type = $m->params[$i]->type;
+            $p->docType = $m->params[$i]->docType;
             $this->claim($p, $owner->id . '.$' . $pname);
             $owner->props[$pname] ??= $p;
         }
@@ -446,14 +514,14 @@ final class Index
         }
         foreach ($fn->getParams() as $param) {
             $name = $param->var instanceof Expr\Variable && is_string($param->var->name) ? '$' . $param->var->name : '$?';
-            $type = $param->type !== null ? $tp->parse($s->file->text($param->type)) : null;
+            $type = $param->type !== null ? $tp->parseDeclared($s->file->text($param->type)) : null;
             $docType = isset($docParams[$name]) ? $tp->parse($docParams[$name]) : null;
             $default = $param->default !== null ? self::squash($s->file->text($param->default)) : null;
             $s->params[] = new Param($name, $type, $docType, $default, $param->variadic);
         }
         $ret = $fn->getReturnType();
         if ($ret !== null) {
-            $s->returnType = $tp->parse($s->file->text($ret));
+            $s->returnType = $tp->parseDeclared($s->file->text($ret));
         }
         foreach ($s->doc?->all('return') ?? [] as $body) {
             [$type] = DocBlock::splitType($body);
@@ -509,22 +577,29 @@ final class Index
         $static = ($node->flags & Modifiers::STATIC) !== 0;
         $p = $this->member($owner, 'property', $static ? 'static property' : 'property', $name, $node, $node->flags);
         $p->line = $item->getStartLine();
-        $tp = $this->types($p);
         if ($node->type !== null) {
-            $p->type = $tp->parse($owner->file->text($node->type));
+            $p->type = $this->types($p)->parseDeclared($owner->file->text($node->type));
         }
-        foreach ($p->doc?->all('var') ?? [] as $body) {
-            $v = DocBlock::typedName($body);
-            if ($v['type'] !== '' && ($v['name'] === '' || $v['name'] === '$' . $name)) {
-                $p->docType = $tp->parse($v['type']);
-                break;
-            }
-        }
+        $p->docType = $this->varType($p);
         if ($item->default !== null) {
             $p->value = self::cut(self::squash($owner->file->text($item->default)));
         }
         $this->claim($p, $owner->id . '.$' . $name);
         $owner->props[$name] ??= $p;
+    }
+
+    /**
+     * Returns the type that the `@var` tag of a property's comment gives it, if any.
+     */
+    private function varType(Sym $p): ?Type
+    {
+        foreach ($p->doc?->all('var') ?? [] as $body) {
+            $v = DocBlock::typedName($body);
+            if ($v['type'] !== '' && ($v['name'] === '' || $v['name'] === '$' . $p->name)) {
+                return $this->types($p)->parse($v['type']);
+            }
+        }
+        return null;
     }
 
     /**
@@ -550,7 +625,7 @@ final class Index
         $m->line = $c->getStartLine();
         $m->value = self::cut(self::squash($owner->file->text($c->value)));
         if ($node->type !== null) {
-            $m->type = $this->types($m)->parse($owner->file->text($node->type));
+            $m->type = $this->types($m)->parseDeclared($owner->file->text($node->type));
         }
         $this->claim($m, $owner->id . '.' . $name);
         $owner->consts[$name] ??= $m;
@@ -733,6 +808,9 @@ final class Index
      */
     private function function(Stmt\Function_ $node, SourceFile $f, NameCtx $ctx): void
     {
+        if ($this->inTests) {
+            return;
+        }
         $name = $node->name->toString();
         $s = new Sym('function', 'function', $name, $f, $ctx);
         $s->fqn = $ctx->ns === '' ? $name : $ctx->ns . '\\' . $name;
@@ -748,6 +826,9 @@ final class Index
      */
     private function constant(string $name, Expr $value, Node $node, SourceFile $f, NameCtx $ctx): void
     {
+        if ($this->inTests) {
+            return;
+        }
         $fqn = $ctx->ns === '' ? $name : $ctx->ns . '\\' . $name;
         $parts = explode('\\', $fqn);
         $short = array_pop($parts);

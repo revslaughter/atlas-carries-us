@@ -52,7 +52,7 @@ final class Project
     /** @var list<SourceFile> The parsed files, sorted by path. */
     public array $files = [];
 
-    /** @var list<string> Files that stay out, each with its reason. */
+    /** @var list<string> Files and folders that stay out, each with its reason. */
     public array $skipped = [];
 
     /**
@@ -73,7 +73,10 @@ final class Project
         $traverser = new NodeTraverser(new NameResolver(null, ['preserveOriginalNames' => true, 'replaceNodes' => true]));
         $tests = $tests !== [] ? $tests : self::DEFAULT_TESTS;
         foreach ($this->find($include, $exclude) as $rel) {
-            $code = (string) file_get_contents($this->root . '/' . $rel);
+            $code = $this->read($this->root . '/' . $rel);
+            if ($code === null) {
+                continue;
+            }
             $file = new SourceFile($this->relToRepo($this->root . '/' . $rel), $rel, $code, Glob::any($rel, $tests));
             try {
                 // The name resolver throws too, for code such as two `use` statements for one name.
@@ -107,6 +110,25 @@ final class Project
     }
 
     /**
+     * Returns the text of a file, or null when nobody can read it; such a
+     * file goes to the skipped ones with the reason.
+     */
+    public function read(string $abs): ?string
+    {
+        $text = is_file($abs) && is_readable($abs) ? file_get_contents($abs) : false;
+        if ($text !== false) {
+            return $text;
+        }
+        $reason = match (true) {
+            is_link($abs) && !file_exists($abs) => 'a link to a file that does not exist',
+            !is_file($abs) => 'no regular file',
+            default => 'the adapter cannot read the file',
+        };
+        $this->skipped[] = $this->relToRepo($abs) . ' (' . $reason . ')';
+        return null;
+    }
+
+    /**
      * Returns a path relative to the repository root, with forward slashes.
      */
     public function relToRepo(string $abs): string
@@ -132,7 +154,7 @@ final class Project
             return;
         }
         $this->composer = $this->relToRepo($path);
-        $data = json_decode((string) file_get_contents($path), true);
+        $data = json_decode((string) $this->read($path), true);
         if (!is_array($data)) {
             return;
         }
@@ -163,7 +185,11 @@ final class Project
         while ($stack !== []) {
             $dir = array_pop($stack);
             $abs = $dir === '' ? $this->root : $this->root . '/' . $dir;
-            $names = scandir($abs) ?: [];
+            $names = is_readable($abs) ? scandir($abs) : false;
+            if ($names === false) {
+                $this->skipped[] = $this->relToRepo($abs) . ' (the adapter cannot read the folder)';
+                continue;
+            }
             sort($names, SORT_STRING);
             foreach ($names as $name) {
                 if ($name === '.' || $name === '..') {

@@ -17,7 +17,9 @@ class Loan
      * Records a loan.
      */
     public function __construct(
+        /** The book that the member holds. */
         public readonly Book $book,
+        /** Who holds the book. */
         public readonly Member $member,
         private \DateTimeImmutable $due,
     ) {

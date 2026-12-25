@@ -148,6 +148,10 @@ return [
     'a use statement makes an import between units' => function () use ($edge) {
         $edge('php:dir:routes', 'imports', 'php:ns:Lending\\Http\\Controllers');
     },
+    'a promoted parameter keeps its own comment' => function () use ($symbol, $edge) {
+        Assert::same('The book that the member holds.', $symbol('php:Lending\\Domain#Loan.$book')['doc']['summary'] ?? null, 'The comment documents the property');
+        $edge('php:Lending#Ledger.$loans', 'field_type', 'php:Lending\\Domain#Loan');
+    },
     'tags declare magic members' => function () use ($symbol) {
         $p = $symbol('php:Lending\\Domain#Member.$name');
         Assert::same('magic property', $p['languageKind'], '@property makes a magic property');
@@ -177,12 +181,19 @@ return [
         Assert::same('php:Lending\\WordPress#Hooks.append', $entry('message:filter the_content')['handler'] ?? null, '[X::class, "m"] serves a filter');
         Assert::same('php:Lending\\WordPress#Hooks.footer', $entry('message:action wp_footer')['handler'] ?? null, '[$this, "m"] serves an action');
         Assert::same(true, $entry('message:filter the_title')['inline'] ?? null, 'A closure in a method serves inline');
+        foreach (['the_excerpt', 'comment_text', 'widget_text'] as $hook) {
+            Assert::same('php:Lending\\WordPress#Hooks.append', $entry('message:filter ' . $hook)['handler'] ?? null, "A callback of $hook names its own class");
+        }
     },
     'tests from PHPUnit and Pest record the symbols they use' => function () use ($doc) {
         $names = array_column($doc['tests']['php:Lending\\Store#MemoryStore.find'] ?? [], 'name');
         Assert::same(['Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book'], $names, 'A #[Test] method records MemoryStore.find');
         $names = array_column($doc['tests']['php:Lending#Library.overdue'] ?? [], 'name');
         Assert::same(['tests/Feature/RoutesTest.php::loans › it counts no overdue loans at first'], $names, 'A Pest test inside describe joins the names');
+        $names = array_column($doc['tests']['php:Lending#Library.member'] ?? [], 'name');
+        Assert::same(['Lending\\Tests\\Unit\\LibraryTest::test_knows_no_member'], $names, 'A call through a property of the test class counts');
+        $names = array_column($doc['tests']['php:Lending\\Store#AbstractStore.count'] ?? [], 'name');
+        Assert::true(in_array('Lending\\Tests\\Unit\\LibraryTest::test_empty_store', $names, true), 'So does a call on what a helper of the test class returns');
     },
     'a file that does not parse stays out with a note' => function () use ($doc) {
         $notes = implode("\n", $doc['meta']['adapters'][0]['notes']);

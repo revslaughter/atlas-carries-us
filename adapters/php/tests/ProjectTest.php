@@ -6,31 +6,7 @@
 
 declare(strict_types=1);
 
-use Acu\Php\Extract;
-
-/**
- * Maps a project of the given files with the laravel and symfony plugins.
- *
- * @param array<string, string> $files The PHP code of each file, without its opening tag, by path.
- * @return array<string, mixed>
- */
-$map = function (array $files): array {
-    $root = sys_get_temp_dir() . '/acu-php-' . bin2hex(random_bytes(8));
-    mkdir($root);
-    try {
-        foreach ($files as $path => $code) {
-            file_put_contents($root . '/' . $path, "<?php\n" . $code);
-        }
-        return Extract::run([
-            'protocol' => 1,
-            'root' => $root,
-            'entryPoints' => [['plugin' => 'laravel'], ['plugin' => 'symfony']],
-        ]);
-    } finally {
-        array_map('unlink', glob($root . '/*') ?: []);
-        rmdir($root);
-    }
-};
+$map = TempProject::map(...);
 
 /**
  * Returns the names of the routes that a statement registers for a

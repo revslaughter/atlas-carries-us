@@ -42,8 +42,11 @@ golden file.
    syntax that PHP has since removed. It takes a string from `"7.0"` to
    `"8.6"`; any other value stops the run with a message.
 5. A file that does not parse stays out, and so does one whose `use`
-   statements clash, such as two for one name. A note names it with the
-   line of the error.
+   statements clash, such as two for one name, or one that the adapter
+   cannot read, such as a broken link. A note names each with the reason.
+6. The program lifts PHP's memory limit, because a large project needs more
+   than the default of 128 MB, and sends PHP's own messages to standard
+   error.
 
 ### Containers and IDs
 
@@ -109,7 +112,9 @@ golden file.
 1. The adapter reads the `/** … */` comment before each declaration, and a
    file's own doc comment: the one before its first statement, or before
    the statement after `declare(strict_types=1);`, unless that statement
-   declares a symbol.
+   declares a symbol. A promoted parameter documents its property with its
+   own comment, `@var` included, and the constructor's `@param` fills what
+   that comment lacks.
 2. PHPDoc takes the format `javadoc`: PHPDoc grew out of Javadoc and keeps
    its tags. The schema has no `phpdoc`.
 3. The body holds Markdown: paragraphs, lists, headings, quotes, fenced
@@ -130,15 +135,19 @@ golden file.
    and `new`, inside functions and methods, closures included. `new X`
    points at `X`'s constructor, found through its parents. A call counts
    as `exact` when the resolver knows the receiver's class and finds the
-   member on it, its traits, its parents or its interfaces.
+   member on it, its traits, its parents or its interfaces. The rules
+   `insteadof` and `as` of a trait `use` pick the trait's method.
 2. The resolver types a variable from each value that the function gives
    it, without regard to the order of statements, and only when all of
    them agree: a declared or `@param` type, `new X`, a call with a known
    return type, `@var`, a typed `catch`, and `foreach` over a typed list
-   (`X[]`, `list<X>`, `array<K, X>`, `iterable<X>`, `Collection<K, X>`). A
-   property without a type takes the class that every assignment of
-   `$this->x` in its class gives it. A return type of `static`, `self` or
-   `$this` takes the receiver's class.
+   (`X[]`, `list<X>`, `array<K, X>`, `iterable<X>`, `Collection<K, X>`, and
+   `Generator<K, X, S, R>`, whose values come second). A value that depends
+   on the variable itself, as in `$q = $q->where()`, counts with the type
+   that the other values give. A property without a type takes the class that every assignment of
+   `$this->x` in its class gives it. A return type of `static` or `$this`
+   takes the receiver's class, and a call through `parent::` or `self::`
+   keeps the class of the code around it.
 3. A call that only a `@method` tag explains counts as `heuristic`, and
    so does a static call on a facade of the project: a class whose
    `getFacadeAccessor()` returns `X::class` sends `Facade::m()` to `X::m`.
@@ -157,7 +166,10 @@ golden file.
    it.
 8. `field_type`, `param_type`, `return_type`: from declared types and
    PHPDoc tags, to each class-like of the map that the type names,
-   generics, arrays and shapes included.
+   generics, arrays and shapes included. In a declared type, `Resource` or
+   `Number` always names a class. In PHPDoc, such a word names the class
+   that a `use` statement or the namespace on the map gives, else the
+   pseudo-type; in lower case, `resource` names the pseudo-type.
 9. `imports`: a unit to each other unit whose symbols its `use`
    statements name. Outside names go to `externalImports` by their first
    namespace segment, such as `Illuminate`. PHP's own names, and names
@@ -177,7 +189,9 @@ golden file.
    first`.
 3. Each symbol of the map that a test's body uses (a call, `new X`,
    `X::class`, a constant, a static call, a parameter type) records the
-   test against that symbol.
+   test against that symbol. `$this` has the type of the test class, so a
+   call through a property or a helper method of the class counts. The
+   classes of the test files type these calls, and stay off the map.
 
 ### Entry-point plugins
 
@@ -195,13 +209,22 @@ counts.
      actions that Laravel defines, narrowed by `only()` and `except()`, or
      by `only` and `except` in the options array; `update` answers both
      `PUT` and `PATCH`. In a name such as `admin/photos`, `admin` is a
-     prefix, and the parameter takes its name from `photos`.
+     prefix, and the parameter takes its name from `photos`. `shallow()`,
+     `parameters()` and `parameter()`, or the options `shallow` and
+     `parameters`, shape the path as in Laravel.
    - Groups: `Route::prefix('x')->…->group(…)`,
      `Route::group(['prefix' => 'x'], …)` and
      `Route::controller(X::class)->group(…)`, whose routes name a method as
-     a string.
+     a string. The namespace of a group, from `Route::namespace('N')` or
+     `'namespace' => 'N'`, comes before the class of an `'X@m'` action.
+   - A group that loads a file, with `group(base_path('routes/x.php'))`,
+     `__DIR__ . '/x.php'`, a literal path, or a `require` in its closure,
+     gives its attributes to the routes of that file. The plugin finds such
+     groups also in a closure that a call takes, such as `$this->routes(…)`
+     in a service provider and `withRouting(then: …)` in
+     `bootstrap/app.php`.
    - `routes/api.php` takes the prefix `/api`, as Laravel's default routing
-     does.
+     does, unless a group loads it.
    - Commands: a class with a `$signature` (or `$name`) that extends
      `Illuminate\Console\Command` makes `artisan <name>`, served by
      `handle`.
@@ -210,7 +233,8 @@ counts.
      and `…\Annotation\Route`) on methods, under the class's `#[Route]` as
      a prefix, with one entry per HTTP method of `methods:` and `ANY`
      without it. The `methods:` of the class's `#[Route]` add to those of
-     each method. A class `#[Route]` with no method routes serves with
+     each method. The constants `Request::METHOD_X` name a method too, here
+     and in `Route::match`. A class `#[Route]` with no method routes serves with
      `__invoke`.
    - YAML routes in `config/routes.yaml` and `config/routes/**`, with
      `path`, `controller: X::m` and `methods`. A small reader of its own
@@ -220,14 +244,18 @@ counts.
      `execute`.
 3. `wordpress`: `add_action('hook', $callback)` and `add_filter`, as entry
    kind `message`, named `action <hook>` or `filter <hook>`. The callback
-   may name a function (`'f'`), a method (`[$this, 'm']`,
-   `[X::class, 'm']`, `'X::m'`), or a closure, which serves inline in the
-   function around it.
+   may name a function (`'f'`, `f(...)`), a method (`[$this, 'm']`,
+   `[X::class, 'm']`, `'X::m'`, `X::m(...)`, `$this->m(...)`), or a closure,
+   which serves inline in the function around it. `X` may be `self`,
+   `static`, `parent` or `__CLASS__`.
 
 A note counts each registration that a plugin finds but leaves out: a
 route whose controller method sits off the map, such as an action that a
-trait from `vendor/` gives, and a route or hook with a closure at file
-level, which no symbol holds.
+trait from `vendor/` gives, a route or hook with a closure at file level,
+which no symbol holds, a route or hook whose HTTP methods, options, handler
+or callback the plugin cannot read, such as a variable, and a group that loads a file which the
+plugin cannot find. The routes of such a file show without what the group
+adds.
 
 ### Limits
 
@@ -253,6 +281,6 @@ The output's notes list these limits, and the help text repeats them:
 8. Blade templates stay out, an anonymous class makes no symbol, and a
    function declared inside `if (!function_exists(…))` counts once.
 
-The plugins read the syntax tree. A route that a loop, a computed string or
-a service provider registers escapes them, and so do `Route::view` and
-`Route::redirect`, which run no code of the project.
+The plugins read the syntax tree. A route that a loop or a computed string
+registers escapes them, and so do `Route::view` and `Route::redirect`, which
+run no code of the project.

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Acu\Php\Plugins;
 
+use Acu\Php\Index;
 use Acu\Php\NameCtx;
 use Acu\Php\SourceFile;
 use Acu\Php\Sym;
@@ -51,7 +52,7 @@ final class WordPress implements Plugin
         if ($word === null) {
             return;
         }
-        $hook = Registry::string(Registry::arg($call->args, 0, 'hook_name'), $ctx);
+        $hook = Registry::string(Registry::arg($call->args, 0, 'hook_name'), $ctx, $sym?->owner);
         $callback = Registry::arg($call->args, 1, 'callback');
         if ($hook === null || $callback === null) {
             return;
@@ -64,7 +65,11 @@ final class WordPress implements Plugin
             $this->reg->add('wordpress', 'message', $word . ' ' . $hook, $sym->id, $sym, $f, $call->getStartLine(), [], true);
             return;
         }
-        $handler = $this->callback($callback, $sym, $ctx);
+        $handler = $this->callback($callback, $sym?->owner, $ctx);
+        if ($handler === false) {
+            $this->reg->miss('WordPress hooks whose callback the wordpress plugin cannot read, such as a variable, stay out: %d.');
+            return;
+        }
         if ($handler === null) {
             $this->reg->miss('WordPress hooks whose callback sits off the map stay out: %d.');
             return;
@@ -73,32 +78,52 @@ final class WordPress implements Plugin
     }
 
     /**
-     * Resolves a callback: `'f'`, `'X::m'`, `[$this, 'm']`, `[X::class, 'm']`
-     * or `['X', 'm']`.
+     * Resolves a callback: `'f'`, `'X::m'`, `[$this, 'm']`, `[X::class, 'm']`,
+     * `['X', 'm']`, or a first-class callable such as `self::m(...)`. In each
+     * form, `X` may be `self`, `static`, `parent` or `__CLASS__`.
+     *
+     * @param Sym|null $cls The class around the call.
+     * @return Sym|false|null The function or method, null when it sits off the map, or false when the plugin cannot read the callback.
      */
-    private function callback(Expr $cb, ?Sym $sym, NameCtx $ctx): ?Sym
+    private function callback(Expr $cb, ?Sym $cls, NameCtx $ctx): Sym|false|null
     {
         $r = $this->reg->r;
+        if ($cb instanceof Expr\CallLike && $cb->isFirstClassCallable()) {
+            if ($cb instanceof Expr\FuncCall && $cb->name instanceof Node\Name) {
+                return $r->function($cb->name);
+            }
+            if ($cb instanceof Expr\StaticCall && $cb->class instanceof Node\Name && $cb->name instanceof Node\Identifier) {
+                return $r->method(Index::className($cb->class, $cls), $cb->name->toString());
+            }
+            if ($cb instanceof Expr\MethodCall && Registry::isThis($cb->var) && $cb->name instanceof Node\Identifier) {
+                return $r->method($cls?->fqn, $cb->name->toString());
+            }
+            return false;
+        }
         if ($cb instanceof Expr\Array_ && count($cb->items) === 2) {
             $target = $cb->items[0]?->value;
-            $method = Registry::string($cb->items[1]?->value);
-            if ($method === null) {
-                return null;
-            }
-            if ($target instanceof Expr\Variable && $target->name === 'this') {
-                return $r->method($sym?->owner?->fqn, $method);
-            }
-            $cls = Registry::string($target, $ctx);
-            return $cls !== null ? $r->method(ltrim($cls, '\\'), $method) : null;
+            $class = Registry::isThis($target) ? $cls?->fqn : Registry::string($target, $ctx, $cls);
+            $method = Registry::string($cb->items[1]?->value, $ctx, $cls);
+            return $class !== null && $method !== null ? $r->method(self::named($class, $cls), $method) : false;
         }
-        $name = Registry::string($cb, $ctx);
+        $name = Registry::string($cb, $ctx, $cls);
         if ($name === null) {
-            return null;
+            return false;
         }
         if (str_contains($name, '::')) {
-            [$cls, $method] = explode('::', $name, 2);
-            return $r->method(ltrim($cls, '\\'), $method);
+            [$class, $method] = explode('::', $name, 2);
+            return $r->method(self::named($class, $cls), $method);
         }
         return $r->index->functions[strtolower(ltrim($name, '\\'))] ?? null;
+    }
+
+    /**
+     * Returns the class that a string names, with `self`, `static` and
+     * `parent` taken from the class around the call.
+     */
+    private static function named(string $name, ?Sym $cls): ?string
+    {
+        $name = ltrim($name, '\\');
+        return $name !== '' ? Index::className(new Node\Name($name), $cls) : null;
     }
 }
