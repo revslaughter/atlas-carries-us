@@ -1,17 +1,20 @@
 # Start of a run: the questions
 
 Ask these in order with the question tool, unless the developer already answered
-in the command (for example `/qizzical noscrum limit=2`). Never ask what the
+in the command (for example `/qizzical noscrum cycle=2`). Never ask what the
 command settles. Keep each question short.
 
 ## 0. Before the questions
 
-1. Run `.claude/skills/qizzical/scripts/qizzical context`.
+1. Run `.claude/skills/qizzical/scripts/qizzical context`. Note its `CYCLE_START`: the
+   cycle keeps this one, also when you run `context` again.
 2. `UPDATE_AVAILABLE`: ask once: update now, update later, or skip this version.
    On "update now" run `.claude/skills/qizzical/scripts/qizzical update`, then tell the developer
    to start `/qizzical` again, because the skill files changed.
 3. `SETTINGS MISSING`, or `GH NOT LOGGED IN`: tell the developer what to run. Stop.
-4. This session should run on a low-cost model at low effort. If the developer
+4. `INSTALL_MISSING`: tell the developer the text of the line. Stop: the agents
+   would work without the skill. `INSTALL_CHANGED`: tell them once, and go on.
+5. This session should run on a low-cost model at low effort. If the developer
    does not know it does, say so once, and go on.
 
 ## 1. Scrum first?
@@ -47,7 +50,8 @@ The work splits in two. A `scrum-master` agent reasons. You stay mechanical.
 
 Ask in one call, skipping what the command settled:
 
-1. **How many WPs this run?** `run_limit` of the settings is the default. Offer 1, 2 or 4.
+1. **How many WPs this cycle?** `cycle_limit` of the settings is the default. Offer 1, 2 or 4.
+   The answer is `--cycle-limit` of `next`. It is not `limit`, the most implementers at once.
 2. **Coach at the end?** Yes (default) or no.
 
 Then follow reference/run.md.

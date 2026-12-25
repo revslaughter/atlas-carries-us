@@ -1,0 +1,50 @@
+# Atlas Carries Us config for Sleitnick/RbxUtil (MIT, by Stephen Leitnick).
+# The code sits in the submodule corpus/luau/rbxutil:
+#
+#   git submodule update --init --checkout --depth 1 corpus/luau/rbxutil
+#   acu extract -c examples/rbxutil/atlas.yaml -o examples/rbxutil/atlas.json
+#   acu serve -d examples/rbxutil/atlas.json
+#
+# default.project.json there maps no source, so the options name
+# dev.project.json, which maps the modules folder.
+version: 1
+project:
+  name: RbxUtil, utility modules for Roblox
+  descriptionDrafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+  repo: Sleitnick/RbxUtil
+  links: github
+  description: |
+    RbxUtil holds small Luau modules for Roblox games: signals, clean-up,
+    remote communication, input, springs and more. Its Moonwave comments
+    document each module's public parts.
+
+    This map covers RbxUtil by Stephen Leitnick under the MIT licence.
+    Tests appear only under "Tests that use it".
+languages:
+  - adapter: luau
+    root: ../../corpus/luau/rbxutil
+    include: ["modules/**"]
+    options: { project: dev.project.json }
+entryPoints:
+  - plugin: roblox-script
+  - plugin: roblox-remote
+  - plugin: roblox-loop
+regions:
+  - id: comm
+    name: Communication
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    paths: ["modules/comm", "modules/comm/*", "modules/net", "modules/typed-remote", "modules/ser", "modules/buffer-util"]
+    description: Remotes between server and client, and the data that they carry.
+  - id: life
+    name: Events and clean-up
+    drafted: { by: Claude Code, at: "2026-12-24T12:00:00Z" }
+    paths: ["modules/signal", "modules/trove", "modules/component", "modules/streamable", "modules/timer", "modules/concur", "modules/sequent"]
+    description: Signals, timers and tasks, and the Trove that cleans them up.
+  - id: other
+    name: Other modules
+    default: true
+layout:
+  rows:
+    - [comm]
+    - [life]
+    - [other]

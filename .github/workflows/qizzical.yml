@@ -76,8 +76,8 @@ jobs:
           print(f"compiled {len(files)} scripts")
           PY
       # The installer replaces the lines between the two markers with one
-      # step per command of "checks" in .qizzical/agentic.json.
+      # step per command of "checks" in .qizzical/agentic.json, but only when
+      # it creates this file. This job holds no such step: ci.yml runs
+      # scripts/check.sh in the toolchain container.
       # qizzical:checks:start
-      - name: Run the checks
-        run: echo "The checks setting in .qizzical/agentic.json is not set. Add the test commands there, and this job runs them."
       # qizzical:checks:end

@@ -1,0 +1,2071 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-luau",
+      "version": "0.1.0"
+    },
+    "generated": "2000-01-01T00:00:00Z",
+    "languages": [
+      "luau"
+    ],
+    "adapters": [
+      {
+        "name": "luau",
+        "version": "0.1.0",
+        "language": "luau",
+        "notes": [
+          "Calls through values whose type the adapter cannot tell do not appear.",
+          "Code at the top of a module makes no calls on the map; code at the top of a script does.",
+          "A function that signal:Connect() receives counts as called by the code that connects it.",
+          "Types that only a Moonwave comment names give edges that count as heuristic.",
+          "Instances that the Rojo project does not describe, such as those built in Studio, stay out.",
+          "Of 54 calls, 15 reach the map, 39 reach code outside it, and 0 go through a value of unknown type.",
+          "Moonwave's own site leaves out the comments inside a table or another statement; this map shows them: src/shared/data/Rules.luau (1)."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "luau:dir:packages/clock",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "packages/clock",
+      "path": "packages/clock",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true,
+      "doc": {
+        "raw": "@class Clock\n\nTells the day that the library counts with.",
+        "format": "moonwave",
+        "summary": "Tells the day that the library counts with.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the day that the library counts with."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:dir:src/client",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/client",
+      "path": "src/client",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true,
+      "doc": {
+        "raw": "Shows what the desk answers.",
+        "format": "plain",
+        "summary": "Shows what the desk answers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows what the desk answers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:dir:src/server",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/server",
+      "path": "src/server",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true
+    },
+    {
+      "id": "luau:dir:src/shared",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/shared",
+      "path": "src/shared",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true,
+      "externalImports": [
+        "evaera/promise"
+      ]
+    },
+    {
+      "id": "luau:dir:src/shared/data",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/shared/data",
+      "path": "src/shared/data",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true
+    },
+    {
+      "id": "luau:dir:src/shared/store",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/shared/store",
+      "path": "src/shared/store",
+      "parent": "luau:proj:lending",
+      "language": "luau",
+      "unit": true
+    },
+    {
+      "id": "luau:file:packages/clock/init.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "init.luau",
+      "path": "packages/clock/init.luau",
+      "parent": "luau:dir:packages/clock",
+      "language": "luau",
+      "doc": {
+        "raw": "@class Clock\n\nTells the day that the library counts with.",
+        "format": "moonwave",
+        "summary": "Tells the day that the library counts with.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the day that the library counts with."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/client/init.client.luau",
+      "kind": "file",
+      "languageKind": "client script",
+      "name": "init.client.luau",
+      "path": "src/client/init.client.luau",
+      "parent": "luau:dir:src/client",
+      "language": "luau",
+      "doc": {
+        "raw": "Shows what the desk answers.",
+        "format": "plain",
+        "summary": "Shows what the desk answers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows what the desk answers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/server/Desk.server.luau",
+      "kind": "file",
+      "languageKind": "server script",
+      "name": "Desk.server.luau",
+      "path": "src/server/Desk.server.luau",
+      "parent": "luau:dir:src/server",
+      "language": "luau",
+      "doc": {
+        "raw": "@class Desk\n@server\n\nThe desk: answers each request for a book.\n\n| Remote | Direction |\n| --- | --- |\n| `Borrow` | Both ways, see [Library.borrow]. |\n| `Count` | Client to server. |",
+        "format": "moonwave",
+        "summary": "The desk: answers each request for a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The desk: answers each request for a book."
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "`Borrow`: Both ways, see [Library.borrow](sym:luau:lending/src/shared/Library#Library.borrow).",
+              "`Count`: Client to server."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/server/Log.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "Log.luau",
+      "path": "src/server/Log.luau",
+      "parent": "luau:dir:src/server",
+      "language": "luau"
+    },
+    {
+      "id": "luau:file:src/shared/Library.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "Library.luau",
+      "path": "src/shared/Library.luau",
+      "parent": "luau:dir:src/shared",
+      "language": "luau",
+      "doc": {
+        "raw": "@class Library\n\nLends books to members.\n\n@external Promise https://eryn.io/roblox-lua-promise/api/Promise",
+        "format": "moonwave",
+        "summary": "Lends books to members.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to members."
+          }
+        ],
+        "seeAlso": [
+          "[Promise](https://eryn.io/roblox-lua-promise/api/Promise)"
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/shared/Types.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "Types.luau",
+      "path": "src/shared/Types.luau",
+      "parent": "luau:dir:src/shared",
+      "language": "luau",
+      "doc": {
+        "raw": "The shapes that every part of the library shares.",
+        "format": "plain",
+        "summary": "The shapes that every part of the library shares.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The shapes that every part of the library shares."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/shared/data/Rules.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "Rules.luau",
+      "path": "src/shared/data/Rules.luau",
+      "parent": "luau:dir:src/shared/data",
+      "language": "luau",
+      "doc": {
+        "raw": "@class Rules\n\nThe numbers behind the rules.",
+        "format": "moonwave",
+        "summary": "The numbers behind the rules.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The numbers behind the rules."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/shared/plural.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "plural.luau",
+      "path": "src/shared/plural.luau",
+      "parent": "luau:dir:src/shared",
+      "language": "luau",
+      "doc": {
+        "raw": "Writes a number with its noun.",
+        "format": "plain",
+        "summary": "Writes a number with its noun.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a number with its noun."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/shared/store/LoudStore.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "LoudStore.luau",
+      "path": "src/shared/store/LoudStore.luau",
+      "parent": "luau:dir:src/shared/store",
+      "language": "luau",
+      "doc": {
+        "raw": "A store that prints each search.",
+        "format": "plain",
+        "summary": "A store that prints each search.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that prints each search."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:file:src/shared/store/Store.luau",
+      "kind": "file",
+      "languageKind": "module",
+      "name": "Store.luau",
+      "path": "src/shared/store/Store.luau",
+      "parent": "luau:dir:src/shared/store",
+      "language": "luau",
+      "doc": {
+        "raw": "@class Store\n\nKeeps books in memory. [Library] uses it.\n\n:::tip Another store\nGive a subclass its own [Store:find].\n:::",
+        "format": "moonwave",
+        "summary": "Keeps books in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in memory. [Library](sym:luau:lending/src/shared/Library#Library) uses it."
+          },
+          {
+            "type": "paragraph",
+            "text": "**Tip: Another store**"
+          },
+          {
+            "type": "paragraph",
+            "text": "Give a subclass its own [Store:find](sym:luau:lending/src/shared/store/Store#Store.find)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:proj:lending",
+      "kind": "module",
+      "languageKind": "Rojo project",
+      "name": "lending",
+      "language": "luau"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "luau:lending/packages/clock/init#Clock",
+      "kind": "namespace",
+      "languageKind": "table",
+      "name": "Clock",
+      "parent": "luau:file:packages/clock/init.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "packages/clock/init.luau",
+        "line": 7
+      },
+      "doc": {
+        "raw": "@class Clock\n\nTells the day that the library counts with.",
+        "format": "moonwave",
+        "summary": "Tells the day that the library counts with.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the day that the library counts with."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/packages/clock/init#Clock.today",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "today",
+      "parent": "luau:lending/packages/clock/init#Clock",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "packages/clock/init.luau",
+        "line": 11,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Returns the number of the day.\n@return number -- Days since the library opened.",
+        "format": "moonwave",
+        "summary": "Returns the number of the day.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the number of the day."
+          }
+        ],
+        "returns": "Days since the library opened."
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "number"
+          }
+        ],
+        "text": "function Clock.today(): number"
+      }
+    },
+    {
+      "id": "luau:lending/src/client/init.client#client",
+      "kind": "function",
+      "languageKind": "client script",
+      "name": "client",
+      "parent": "luau:file:src/client/init.client.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/client/init.client.luau",
+        "line": 2,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "Shows what the desk answers.",
+        "format": "plain",
+        "summary": "Shows what the desk answers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows what the desk answers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Desk.server#Desk",
+      "kind": "function",
+      "languageKind": "server script",
+      "name": "Desk",
+      "parent": "luau:file:src/server/Desk.server.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Desk.server.luau",
+        "line": 14,
+        "endLine": 50
+      },
+      "doc": {
+        "raw": "@class Desk\n@server\n\nThe desk: answers each request for a book.\n\n| Remote | Direction |\n| --- | --- |\n| `Borrow` | Both ways, see [Library.borrow]. |\n| `Count` | Client to server. |",
+        "format": "moonwave",
+        "summary": "The desk: answers each request for a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The desk: answers each request for a book."
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "`Borrow`: Both ways, see [Library.borrow](sym:luau:lending/src/shared/Library#Library.borrow).",
+              "`Count`: Client to server."
+            ]
+          }
+        ]
+      },
+      "modifiers": [
+        "server"
+      ]
+    },
+    {
+      "id": "luau:lending/src/server/Desk.server#borrow",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "borrow",
+      "parent": "luau:file:src/server/Desk.server.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/server/Desk.server.luau",
+        "line": 29
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Desk.server#library",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "library",
+      "parent": "luau:file:src/server/Desk.server.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/server/Desk.server.luau",
+        "line": 30,
+        "endLine": 32
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Desk.server#makeRemote",
+      "kind": "function",
+      "languageKind": "local function",
+      "name": "makeRemote",
+      "parent": "luau:file:src/server/Desk.server.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/server/Desk.server.luau",
+        "line": 22,
+        "endLine": 27
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "RemoteEvent"
+          }
+        ],
+        "text": "local function makeRemote(name: string): RemoteEvent"
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Desk.server#onBorrow",
+      "kind": "function",
+      "languageKind": "local function",
+      "name": "onBorrow",
+      "parent": "luau:file:src/server/Desk.server.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/server/Desk.server.luau",
+        "line": 34,
+        "endLine": 37
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "player",
+            "type": "Player"
+          },
+          {
+            "name": "id",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "local function onBorrow(player: Player, id: string)"
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log",
+      "kind": "namespace",
+      "languageKind": "table",
+      "name": "Log",
+      "parent": "luau:file:src/server/Log.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 2
+      },
+      "doc": {
+        "raw": "Collects lines and prints them together.",
+        "format": "plain",
+        "summary": "Collects lines and prints them together.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Collects lines and prints them together."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log.flush",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "flush",
+      "parent": "luau:lending/src/server/Log#Log",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 10,
+        "endLine": 15
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "function Log.flush()"
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log.write",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "write",
+      "parent": "luau:lending/src/server/Log#Log",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 6,
+        "endLine": 8
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "line",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "function Log.write(line: string)"
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log@src/server/Log.luau:17",
+      "kind": "namespace",
+      "languageKind": "returned table",
+      "name": "Log",
+      "parent": "luau:file:src/server/Log.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 17
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log@src/server/Log.luau:17.flush",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "flush",
+      "parent": "luau:lending/src/server/Log#Log@src/server/Log.luau:17",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 17
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#Log@src/server/Log.luau:17.write",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "write",
+      "parent": "luau:lending/src/server/Log#Log@src/server/Log.luau:17",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 17
+      }
+    },
+    {
+      "id": "luau:lending/src/server/Log#lines",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "lines",
+      "parent": "luau:file:src/server/Log.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/server/Log.luau",
+        "line": 4
+      },
+      "type": {
+        "text": "{ string }"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Data",
+      "kind": "struct",
+      "languageKind": "table type",
+      "name": "Data",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 25,
+        "endLine": 29
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Data.loans",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "loans",
+      "parent": "luau:lending/src/shared/Library#Data",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 27
+      },
+      "type": {
+        "text": "{ [string]: number }"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Data.onLend",
+      "kind": "method",
+      "languageKind": "function field",
+      "name": "onLend",
+      "parent": "luau:lending/src/shared/Library#Data",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 28
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Types.Book",
+            "refs": [
+              "luau:lending/src/shared/Types#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "onLend: (book: Types.Book) -> ()"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Data.store",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "store",
+      "parent": "luau:lending/src/shared/Library#Data",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 26
+      },
+      "type": {
+        "text": "typeof(Store.new())",
+        "refs": [
+          "luau:lending/src/shared/store/Store#Store"
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 22
+      },
+      "doc": {
+        "raw": "@class Library\n\nLends books to members.\n\n@external Promise https://eryn.io/roblox-lua-promise/api/Promise",
+        "format": "moonwave",
+        "summary": "Lends books to members.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends books to members."
+          }
+        ],
+        "seeAlso": [
+          "[Promise](https://eryn.io/roblox-lua-promise/api/Promise)"
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library.borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "borrow",
+      "parent": "luau:lending/src/shared/Library#Library",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 51,
+        "endLine": 62
+      },
+      "doc": {
+        "raw": "Lends a book, unless a rule refuses.\n\n@server\n@yields\n@return Refusal? -- Nothing when the loan holds.",
+        "format": "moonwave",
+        "summary": "Lends a book, unless a rule refuses.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book, unless a rule refuses."
+          }
+        ],
+        "returns": "Nothing when the loan holds."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "Types.Refusal?",
+            "refs": [
+              "luau:lending/src/shared/Types#Refusal"
+            ]
+          }
+        ],
+        "text": "function Library.borrow(self: Library, id: string): Types.Refusal?"
+      },
+      "modifiers": [
+        "server",
+        "yields"
+      ]
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library.count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "count",
+      "parent": "luau:lending/src/shared/Library#Library",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 64,
+        "endLine": 71
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "number"
+          }
+        ],
+        "text": "@native function Library.count(self: Library): number"
+      },
+      "annotations": [
+        "@native"
+      ]
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library.new",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "new",
+      "parent": "luau:lending/src/shared/Library#Library",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 38,
+        "endLine": 42
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "onLend",
+            "type": "(book: Types.Book) -> ()",
+            "refs": [
+              "luau:lending/src/shared/Types#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Library",
+            "refs": [
+              "luau:lending/src/shared/Library#Library@src/shared/Library.luau:32"
+            ]
+          }
+        ],
+        "text": "function Library.new(onLend: (book: Types.Book) -> ()): Library"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library.ready",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "ready",
+      "parent": "luau:lending/src/shared/Library#Library",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 74,
+        "endLine": 78
+      },
+      "doc": {
+        "raw": "Waits for the store in the background.",
+        "format": "plain",
+        "summary": "Waits for the store in the background.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Waits for the store in the background."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "function Library.ready(self: Library)"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#Library@src/shared/Library.luau:32",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "Library",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 32
+      },
+      "doc": {
+        "raw": "A library that is open.",
+        "format": "plain",
+        "summary": "A library that is open.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A library that is open."
+          }
+        ]
+      },
+      "type": {
+        "text": "typeof(setmetatable({} :: Data, Library))",
+        "refs": [
+          "luau:lending/src/shared/Library#Library",
+          "luau:lending/src/shared/Library#Data"
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#MAX_LOANS",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "MAX_LOANS",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 12
+      },
+      "value": "3"
+    },
+    {
+      "id": "luau:lending/src/shared/Library#due",
+      "kind": "function",
+      "languageKind": "local function",
+      "name": "due",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 34,
+        "endLine": 36
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "day",
+            "type": "number"
+          }
+        ],
+        "results": [
+          {
+            "type": "number"
+          }
+        ],
+        "text": "local function due(day: number): number"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Library#opened",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "opened",
+      "parent": "luau:file:src/shared/Library.luau",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/Library.luau",
+        "line": 13
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Book",
+      "kind": "struct",
+      "languageKind": "table type",
+      "name": "Book",
+      "parent": "luau:file:src/shared/Types.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 5,
+        "endLine": 9
+      },
+      "doc": {
+        "raw": "One book on the shelf.",
+        "format": "plain",
+        "summary": "One book on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One book on the shelf."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Book.id",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "id",
+      "parent": "luau:lending/src/shared/Types#Book",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 7
+      },
+      "doc": {
+        "raw": "The key of the book.",
+        "format": "plain",
+        "summary": "The key of the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The key of the book."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "readonly"
+      ]
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Book.tags",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "tags",
+      "parent": "luau:lending/src/shared/Types#Book",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 9
+      },
+      "doc": {
+        "raw": "Words that readers search for.",
+        "format": "plain",
+        "summary": "Words that readers search for.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Words that readers search for."
+          }
+        ]
+      },
+      "type": {
+        "text": "{ string }"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Book.title",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "title",
+      "parent": "luau:lending/src/shared/Types#Book",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 8
+      },
+      "type": {
+        "text": "string"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Labelled",
+      "kind": "struct",
+      "languageKind": "table type",
+      "name": "Labelled",
+      "parent": "luau:file:src/shared/Types.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 15
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Labelled.label",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "label",
+      "parent": "luau:lending/src/shared/Types#Labelled",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 15
+      },
+      "type": {
+        "text": "string"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#LabelledBook",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "LabelledBook",
+      "parent": "luau:file:src/shared/Types.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 18
+      },
+      "doc": {
+        "raw": "A book with a label on its back.",
+        "format": "plain",
+        "summary": "A book with a label on its back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book with a label on its back."
+          }
+        ]
+      },
+      "type": {
+        "text": "Book & Labelled",
+        "refs": [
+          "luau:lending/src/shared/Types#Book",
+          "luau:lending/src/shared/Types#Labelled"
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/Types#Refusal",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "Refusal",
+      "parent": "luau:file:src/shared/Types.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/Types.luau",
+        "line": 13
+      },
+      "doc": {
+        "raw": "Why the library refuses a loan.",
+        "format": "plain",
+        "summary": "Why the library refuses a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Why the library refuses a loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "\"missing\" | \"lent\""
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/data/Rules#Rules",
+      "kind": "namespace",
+      "languageKind": "returned table",
+      "name": "Rules",
+      "parent": "luau:file:src/shared/data/Rules.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/data/Rules.luau",
+        "line": 6,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "@class Rules\n\nThe numbers behind the rules.",
+        "format": "moonwave",
+        "summary": "The numbers behind the rules.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The numbers behind the rules."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/data/Rules#Rules.days",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "days",
+      "parent": "luau:lending/src/shared/data/Rules#Rules",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/data/Rules.luau",
+        "line": 8
+      },
+      "doc": {
+        "raw": "Days until a loan ends.",
+        "format": "plain",
+        "summary": "Days until a loan ends.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Days until a loan ends."
+          }
+        ]
+      },
+      "value": "14"
+    },
+    {
+      "id": "luau:lending/src/shared/data/Rules#Rules.fee",
+      "kind": "field",
+      "languageKind": "table field",
+      "name": "fee",
+      "parent": "luau:lending/src/shared/data/Rules#Rules",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/data/Rules.luau",
+        "line": 15
+      },
+      "doc": {
+        "raw": "@prop fee { perDay: number }\n@within Rules\n\nWhat a late reader pays.",
+        "format": "moonwave",
+        "summary": "What a late reader pays.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "What a late reader pays."
+          }
+        ]
+      },
+      "type": {
+        "text": "{ perDay: number }"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/data/Rules#Rules.fee.perDay",
+      "kind": "field",
+      "languageKind": "field",
+      "name": "perDay",
+      "parent": "luau:lending/src/shared/data/Rules#Rules.fee",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/data/Rules.luau",
+        "line": 15
+      },
+      "value": "0.1"
+    },
+    {
+      "id": "luau:lending/src/shared/plural#plural",
+      "kind": "function",
+      "languageKind": "returned function",
+      "name": "plural",
+      "parent": "luau:file:src/shared/plural.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/plural.luau",
+        "line": 2,
+        "endLine": 4
+      },
+      "doc": {
+        "raw": "Writes a number with its noun.",
+        "format": "plain",
+        "summary": "Writes a number with its noun.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a number with its noun."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "n",
+            "type": "number"
+          },
+          {
+            "name": "noun",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "function(n: number, noun: string): string"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/LoudStore#LoudStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LoudStore",
+      "parent": "luau:file:src/shared/store/LoudStore.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/LoudStore.luau",
+        "line": 5
+      },
+      "doc": {
+        "raw": "A store that prints each search.",
+        "format": "plain",
+        "summary": "A store that prints each search.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that prints each search."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/LoudStore#LoudStore.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "luau:lending/src/shared/store/LoudStore#LoudStore",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/LoudStore.luau",
+        "line": 9,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "Prints the key, then finds the book as `Store.find` does.",
+        "format": "plain",
+        "summary": "Prints the key, then finds the book as [`Store.find`](sym:luau:lending/src/shared/store/Store#Store.find) does.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the key, then finds the book as [`Store.find`](sym:luau:lending/src/shared/store/Store#Store.find) does."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "function LoudStore:find(id: string)"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Store",
+      "parent": "luau:file:src/shared/store/Store.luau",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 13
+      },
+      "doc": {
+        "raw": "@class Store\n\nKeeps books in memory. [Library] uses it.\n\n:::tip Another store\nGive a subclass its own [Store:find].\n:::",
+        "format": "moonwave",
+        "summary": "Keeps books in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in memory. [Library](sym:luau:lending/src/shared/Library#Library) uses it."
+          },
+          {
+            "type": "paragraph",
+            "text": "**Tip: Another store**"
+          },
+          {
+            "type": "paragraph",
+            "text": "Give a subclass its own [Store:find](sym:luau:lending/src/shared/store/Store#Store.find)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.Options",
+      "kind": "struct",
+      "languageKind": "documented interface",
+      "name": "Options",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 16,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "@within Store\n@interface Options\n.capacity number -- How many books fit.\n.strict boolean -- Whether [Store:add] refuses a second copy.\n\nSettles how a store behaves.",
+        "format": "moonwave",
+        "summary": "Settles how a store behaves.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Settles how a store behaves."
+          }
+        ]
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.Options.capacity",
+      "kind": "field",
+      "languageKind": "documented field",
+      "name": "capacity",
+      "parent": "luau:lending/src/shared/store/Store#Store.Options",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 16,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "How many books fit.",
+        "format": "moonwave",
+        "summary": "How many books fit.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many books fit."
+          }
+        ]
+      },
+      "type": {
+        "text": "number"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.Options.strict",
+      "kind": "field",
+      "languageKind": "documented field",
+      "name": "strict",
+      "parent": "luau:lending/src/shared/store/Store#Store.Options",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 16,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Whether [Store:add] refuses a second copy.",
+        "format": "moonwave",
+        "summary": "Whether [Store:add](sym:luau:lending/src/shared/store/Store#Store.add) refuses a second copy.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Whether [Store:add](sym:luau:lending/src/shared/store/Store#Store.add) refuses a second copy."
+          }
+        ]
+      },
+      "type": {
+        "text": "boolean"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.add",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "add",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 58,
+        "endLine": 61
+      },
+      "doc": {
+        "raw": "Adds a book.\n\n```lua\nstore:add({ id = \"a\", title = \"A\", tags = {} })\n```\n\n@error \"full\" -- No room stays for the book.\n@since v0.2.0\n@tag shelf",
+        "format": "moonwave",
+        "summary": "Adds a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds a book."
+          },
+          {
+            "type": "code",
+            "code": "store:add({ id = \"a\", title = \"A\", tags = {} })",
+            "language": "luau"
+          }
+        ],
+        "throws": [
+          {
+            "type": "\"full\"",
+            "text": "No room stays for the book."
+          }
+        ],
+        "since": "v0.2.0",
+        "tags": [
+          {
+            "name": "tag",
+            "text": "shelf"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Types.Book",
+            "refs": [
+              "luau:lending/src/shared/Types#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "function Store:add(book: Types.Book)"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.books",
+      "kind": "field",
+      "languageKind": "instance field",
+      "name": "books",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": false,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 42
+      },
+      "doc": {
+        "raw": "@prop books { [string]: Book }\n@within Store\n@readonly\n@private\n\nThe books by their key.",
+        "format": "moonwave",
+        "summary": "The books by their key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books by their key."
+          }
+        ]
+      },
+      "type": {
+        "text": "{ [string]: Book }"
+      },
+      "modifiers": [
+        "readonly"
+      ]
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.check",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "check",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 73,
+        "endLine": 75
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "function Store:check()"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 69,
+        "endLine": 71
+      },
+      "doc": {
+        "raw": "Finds a book by its key.\n\n@deprecated v0.3.0 -- Use [Library:borrow].\n@param id string -- The key.",
+        "format": "moonwave",
+        "summary": "Finds a book by its key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its key."
+          }
+        ],
+        "params": {
+          "id": "The key."
+        },
+        "deprecated": "Since v0.3.0: Use [Library:borrow](sym:luau:lending/src/shared/Library#Library.borrow)."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "Types.Book?",
+            "refs": [
+              "luau:lending/src/shared/Types#Book"
+            ]
+          }
+        ],
+        "text": "function Store:find(id: string): Types.Book?"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.new",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "new",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 40,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "Makes an empty store.\n\n@param options Options -- The settings.\n@return Store -- A store without books.",
+        "format": "moonwave",
+        "summary": "Makes an empty store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes an empty store."
+          }
+        ],
+        "params": {
+          "options": "The settings."
+        },
+        "returns": "A store without books."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "options",
+            "type": "Options",
+            "refs": [
+              "luau:lending/src/shared/store/Store#Store.Options"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Store",
+            "refs": [
+              "luau:lending/src/shared/store/Store#Store"
+            ]
+          }
+        ],
+        "text": "function Store.new(options)"
+      }
+    },
+    {
+      "id": "luau:lending/src/shared/store/Store#Store.options",
+      "kind": "field",
+      "languageKind": "instance field",
+      "name": "options",
+      "parent": "luau:lending/src/shared/store/Store#Store",
+      "language": "luau",
+      "exported": true,
+      "location": {
+        "path": "src/shared/store/Store.luau",
+        "line": 43
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "luau:dir:src/client",
+      "to": "luau:dir:src/shared",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:dir:src/server",
+      "to": "luau:dir:src/shared",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:dir:src/shared",
+      "to": "luau:dir:packages/clock",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:dir:src/shared",
+      "to": "luau:dir:src/shared/data",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:dir:src/shared",
+      "to": "luau:dir:src/shared/store",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:dir:src/shared/store",
+      "to": "luau:dir:src/shared",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "luau:lending/src/client/init.client#client",
+      "to": "luau:lending/src/shared/plural#plural",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 8
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/server/Desk.server#makeRemote",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/server/Desk.server#onBorrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38,
+      "count": 2
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/server/Log#Log.flush",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 45
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/server/Log#Log.write",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/shared/Library#Library.count",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#Desk",
+      "to": "luau:lending/src/shared/Library#Library.new",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "luau:lending/src/server/Desk.server#onBorrow",
+      "to": "luau:lending/src/shared/Library#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Data.onLend",
+      "to": "luau:lending/src/shared/Types#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Data.store",
+      "to": "luau:lending/src/shared/store/Store#Store",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.borrow",
+      "to": "luau:lending/packages/clock/init#Clock.today",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 59
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.borrow",
+      "to": "luau:lending/src/shared/Library#Data.onLend",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 60
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.borrow",
+      "to": "luau:lending/src/shared/Library#due",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 59
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.borrow",
+      "to": "luau:lending/src/shared/store/Store#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 52
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.borrow",
+      "to": "luau:lending/src/shared/Types#Refusal",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 51
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.new",
+      "to": "luau:lending/src/shared/store/Store#Store.new",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 39
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.new",
+      "to": "luau:lending/src/shared/Types#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.new",
+      "to": "luau:lending/src/shared/Library#Library@src/shared/Library.luau:32",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library.ready",
+      "to": "luau:lending/src/shared/store/Store#Store.check",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 76
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library@src/shared/Library.luau:32",
+      "to": "luau:lending/src/shared/Library#Data",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 32
+    },
+    {
+      "from": "luau:lending/src/shared/Library#Library@src/shared/Library.luau:32",
+      "to": "luau:lending/src/shared/Library#Library",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 32
+    },
+    {
+      "from": "luau:lending/src/shared/Types#LabelledBook",
+      "to": "luau:lending/src/shared/Types#Book",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "luau:lending/src/shared/Types#LabelledBook",
+      "to": "luau:lending/src/shared/Types#Labelled",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "luau:lending/src/shared/store/LoudStore#LoudStore",
+      "to": "luau:lending/src/shared/store/Store#Store",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 5
+    },
+    {
+      "from": "luau:lending/src/shared/store/LoudStore#LoudStore.find",
+      "to": "luau:lending/src/shared/store/Store#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "luau:lending/src/shared/store/LoudStore#LoudStore.find",
+      "to": "luau:lending/src/shared/store/Store#Store.find",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 9
+    },
+    {
+      "from": "luau:lending/src/shared/store/Store#Store.add",
+      "to": "luau:lending/src/shared/store/Store#Store.check",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 59
+    },
+    {
+      "from": "luau:lending/src/shared/store/Store#Store.add",
+      "to": "luau:lending/src/shared/Types#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 58
+    },
+    {
+      "from": "luau:lending/src/shared/store/Store#Store.find",
+      "to": "luau:lending/src/shared/Types#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 69
+    },
+    {
+      "from": "luau:lending/src/shared/store/Store#Store.new",
+      "to": "luau:lending/src/shared/store/Store#Store.Options",
+      "kind": "param_type",
+      "confidence": "heuristic",
+      "line": 40
+    },
+    {
+      "from": "luau:lending/src/shared/store/Store#Store.new",
+      "to": "luau:lending/src/shared/store/Store#Store",
+      "kind": "return_type",
+      "confidence": "heuristic",
+      "line": 40
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "job:RunService.Heartbeat",
+      "kind": "job",
+      "name": "RunService.Heartbeat",
+      "handler": "luau:lending/src/server/Desk.server#Desk",
+      "inline": true,
+      "registrar": "luau:lending/src/server/Desk.server#Desk",
+      "registeredAt": {
+        "path": "src/server/Desk.server.luau",
+        "line": 44
+      },
+      "plugin": "roblox-loop"
+    },
+    {
+      "id": "job:ServerScriptService.Server.Desk",
+      "kind": "job",
+      "name": "ServerScriptService.Server.Desk",
+      "handler": "luau:lending/src/server/Desk.server#Desk",
+      "registeredAt": {
+        "path": "src/server/Desk.server.luau",
+        "line": 14
+      },
+      "plugin": "roblox-script"
+    },
+    {
+      "id": "job:StarterPlayer.StarterPlayerScripts.Client",
+      "kind": "job",
+      "name": "StarterPlayer.StarterPlayerScripts.Client",
+      "handler": "luau:lending/src/client/init.client#client",
+      "registeredAt": {
+        "path": "src/client/init.client.luau",
+        "line": 2
+      },
+      "plugin": "roblox-script"
+    },
+    {
+      "id": "message:Borrow.OnClientEvent",
+      "kind": "message",
+      "name": "Borrow.OnClientEvent",
+      "handler": "luau:lending/src/client/init.client#client",
+      "inline": true,
+      "registrar": "luau:lending/src/client/init.client#client",
+      "registeredAt": {
+        "path": "src/client/init.client.luau",
+        "line": 7
+      },
+      "plugin": "roblox-remote"
+    },
+    {
+      "id": "message:Borrow.OnServerEvent",
+      "kind": "message",
+      "name": "Borrow.OnServerEvent",
+      "handler": "luau:lending/src/server/Desk.server#onBorrow",
+      "registrar": "luau:lending/src/server/Desk.server#Desk",
+      "registeredAt": {
+        "path": "src/server/Desk.server.luau",
+        "line": 38
+      },
+      "plugin": "roblox-remote"
+    },
+    {
+      "id": "message:Count.OnServerInvoke",
+      "kind": "message",
+      "name": "Count.OnServerInvoke",
+      "handler": "luau:lending/src/server/Desk.server#Desk",
+      "inline": true,
+      "registrar": "luau:lending/src/server/Desk.server#Desk",
+      "registeredAt": {
+        "path": "src/server/Desk.server.luau",
+        "line": 40
+      },
+      "plugin": "roblox-remote"
+    }
+  ],
+  "tests": {
+    "luau:lending/src/shared/Library#Library.borrow": [
+      {
+        "name": "tests/library.spec.luau: refuses a missing book",
+        "location": {
+          "path": "tests/library.spec.luau",
+          "line": 9,
+          "endLine": 11
+        }
+      }
+    ],
+    "luau:lending/src/shared/Library#Library.new": [
+      {
+        "name": "tests/library.spec.luau: refuses a missing book",
+        "location": {
+          "path": "tests/library.spec.luau",
+          "line": 9,
+          "endLine": 11
+        }
+      }
+    ],
+    "luau:lending/src/shared/store/Store#Store.add": [
+      {
+        "name": "tests/store.spec.luau: Store / finds a book",
+        "location": {
+          "path": "tests/store.spec.luau",
+          "line": 6,
+          "endLine": 10
+        }
+      }
+    ],
+    "luau:lending/src/shared/store/Store#Store.find": [
+      {
+        "name": "tests/store.spec.luau: Store / finds a book",
+        "location": {
+          "path": "tests/store.spec.luau",
+          "line": 6,
+          "endLine": 10
+        }
+      }
+    ],
+    "luau:lending/src/shared/store/Store#Store.new": [
+      {
+        "name": "tests/store.spec.luau: Store / finds a book",
+        "location": {
+          "path": "tests/store.spec.luau",
+          "line": 6,
+          "endLine": 10
+        }
+      }
+    ]
+  }
+}

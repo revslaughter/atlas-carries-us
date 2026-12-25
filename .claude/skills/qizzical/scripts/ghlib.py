@@ -1,5 +1,5 @@
 """The helpers that the scripts in this folder share: `gh`, `git`, the REST
-paging, the issue-text readers, the parser of the closing lines, the audit
+paging, the issue-text readers, the audit
 merge freeze, and the review verdict and CI state of a pull request.
 
 Every script imports this module. No script copies it. No network at import.
@@ -9,7 +9,7 @@ Every script imports this module. No script copies it. No network at import.
 
 The closing lines are the leading lines of a PR body that are exactly
 `Closes #N` (.claude/skills/qizzical/docs/process.md section 3.3).
-`closing_lines` is the only parser of them.
+`closing_lines` of records.py is the only parser of them.
 """
 import json
 import os
@@ -17,10 +17,12 @@ import re
 import subprocess
 import sys
 import urllib.parse
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from config import SETTINGS  # noqa: E402
+from records import ESCAPED, ID, MARKER, TITLE_ID, closing_lines, title_id  # noqa: E402,F401
 
 
 def origin_repo():
@@ -38,17 +40,6 @@ def origin_repo():
 REPO = (SETTINGS["repo"] or os.environ.get("SCRUM_REPO") or os.environ.get("GITHUB_REPOSITORY")
         or origin_repo())
 
-# An issue ID such as WP-109, FH-4, Auth-26t, or WP-06a.
-ID = r"[A-Za-z]+-\d+[a-z]?"
-TITLE_ID = re.compile(rf"\[({ID})\]")
-
-# `contract=additive|breaking` is optional. Only the L2 reviewer sets it, on a
-# PR that changes a merged contract (section 6.3).
-# L1, L2: the reviewer. D: the delegate, the developer's stand-in on a
-# needs-human PR; only D may say `escalate`.
-MARKER = re.compile(r"\A\s*<!-- review:(L[12]|D) verdict=(approve|changes|escalate)"
-                    r"(?: contract=(additive|breaking))? -->")
-ESCAPED = re.compile(r"&lt;!--\s*review:(?:L[12]|D)\b")
 BILLING = re.compile(r"spending limit|billing|payments have failed|account is locked", re.I)
 # Check run conclusions that are not a failure. A job that its `if:` skips
 # is fine: `changes` decides which jobs run.
@@ -120,30 +111,24 @@ def section(body, name):
     return rest[: nxt.start()] if nxt else rest
 
 
-def title_id(title):
-    """The upper-cased [ID] at the start of a title, or None."""
-    m = TITLE_ID.match(title)
-    return m.group(1).upper() if m else None
-
-
-def closing_lines(body):
-    """The issue numbers of the leading `Closes #N` lines of a PR body: every
-    leading line that is exactly `Closes #N`, up to the first other line."""
-    nums = []
-    for line in (body or "").lstrip().splitlines():
-        m = re.fullmatch(r"Closes #(\d+)\s*", line)
-        if not m:
-            break
-        nums.append(int(m.group(1)))
-    return nums
-
-
 # ---- the audit merge freeze ----------------------------------------------
 
 # An open issue with this label holds the merge freeze of an audit
 # (.claude/skills/qizzical/docs/adversarial-review.md, step 0). `audit.py freeze` opens and
 # closes it. `merge-gate.py` fails every PR while one stays open.
 FREEZE_LABEL = "audit:freeze"
+
+
+def hours_between(a, b):
+    """Hours from stamp `a` to stamp `b`."""
+    f = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))  # noqa: E731
+    return (f(b) - f(a)).total_seconds() / 3600
+
+
+def is_docs_only(files, settings=None):
+    """True when every changed file matches the `docs_only` setting (section 4.6)."""
+    pats = [re.compile(p) for p in (SETTINGS if settings is None else settings).get("docs_only") or []]
+    return bool(files) and all(any(p.search(f) for p in pats) for f in files)
 
 
 def freezes_of(issues):
@@ -224,20 +209,71 @@ def ci_state(runs, annotations, base_runs=None):
         f"{r['name']} ({r['conclusion']})" for r in sorted(own, key=lambda r: r["name"]))
 
 
-def ci_of(head, base=None):
+# The CI job that runs pr-guard.py. It reads the Owned files of the issue when
+# it starts, so a scope grant that comes later does not turn it green.
+GUARD_JOB = "protected-paths"
+GRANT = re.compile(r"\A\s*Scope granted:")
+
+
+def last_grant(issues):
+    """The time of the newest `Scope granted:` comment on the issues, or None."""
+    return max((c["created_at"] for i in issues for c in pages(f"issues/{i}/comments")
+                if GRANT.match(c.get("body") or "")), default=None)
+
+
+def stale_guard(runs, granted_at):
+    """The failed guard run that started before the grant, or None."""
+    return next((r for r in runs
+                 if r["name"].split(" / ")[-1] == GUARD_JOB and r["status"] == "completed"
+                 and r["conclusion"] not in GREEN
+                 and granted_at and (r.get("started_at") or granted_at) < granted_at), None)
+
+
+def rerun_stale_guard(head, issues):
+    """Re-run the guard job when it failed before the last scope grant.
+    Returns (state, message). The state is "rerun", "running" (it started
+    before the grant and has not ended), "failed" (GitHub refused), or
+    "nothing"."""
+    at = last_grant(issues)
+    runs = api(f"commits/{head}/check-runs?per_page=100")["check_runs"] if at else []
+    guard = stale_guard(runs, at)
+    if guard is None:
+        if any(r["name"].split(" / ")[-1] == GUARD_JOB and r["status"] != "completed" for r in runs):
+            return "running", (f"{GUARD_JOB} still runs. If it fails on the files from before the "
+                               "grant, `qizzical next` prints `rerun-guard`")
+        return "nothing", f"no {GUARD_JOB} failure from before a scope grant"
+    try:
+        # The ID of a check run of GitHub Actions is the ID of its job.
+        api(f"actions/jobs/{guard['id']}/rerun", "POST")
+    except SystemExit as e:
+        return "failed", f"could not re-run {GUARD_JOB} (job {guard['id']}): {e}"
+    return "rerun", f"re-ran {GUARD_JOB}: it failed before the scope grant at {at}"
+
+
+def ci_of(head, base=None, issues=()):
     """ci_state() of a head commit, read from GitHub (check runs, and the
     annotations of the failed ones). `base` is the base ref (a branch name):
     when the head is red, its check runs tell which red checks the base
-    fails too."""
+    fails too. `issues` are the issues that the PR closes: when the guard
+    failed before their last scope grant, and nothing else that the PR broke
+    is red, the state is "stale-guard". No code change fixes it: the job
+    needs a re-run."""
     runs = api(f"commits/{head}/check-runs?per_page=100")["check_runs"]
     notes = []
     for r in runs:
         if r["conclusion"] not in GREEN and r["output"].get("annotations_count"):
             notes += [a.get("message", "") for a in api(f"check-runs/{r['id']}/annotations")]
-    state = ci_state(runs, notes)
+    state, base_runs = ci_state(runs, notes), None
     if state[0] == "red" and base:
         base_runs = api(f"commits/{base}/check-runs?per_page=100")["check_runs"]
         state = ci_state(runs, notes, base_runs)
+    if state[0] == "red" and issues and any(r["name"].split(" / ")[-1] == GUARD_JOB for r in runs):
+        at = last_grant(issues)
+        guard = stale_guard(runs, at)
+        if guard:
+            why = f"{GUARD_JOB} ran before the scope grant at {at}; run `qizzical rerun-guard PR`"
+            rest = ci_state([r for r in runs if r is not guard], notes, base_runs)
+            return ("red", f"{rest[1]}; {why}") if rest[0] == "red" else ("stale-guard", why)
     return state
 
 
@@ -256,6 +292,17 @@ def ci_of(head, base=None):
 CLAIM = re.compile(r"\A\s*<!-- claim:(review|fix|decision|release) head=([0-9a-f]{7,40})"
                    r"(?: result=(fix|overrule))? -->")
 CLAIM_HOURS = 3  # an older claim is stale: its agent is gone
+
+# A developer remark on a PR (`qizzical remark`): work for the next fix round.
+# An agent does what it says, so only a comment of a person with write access
+# counts.
+REMARK = re.compile(r"\A\s*<!-- remark -->")
+WRITERS = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+
+def is_remark(comment):
+    return bool(REMARK.match(comment.get("body") or "")) and \
+        comment.get("author_association") in WRITERS
 
 
 def claim_body(kind, head, result=None, quote=None):

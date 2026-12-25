@@ -27,7 +27,7 @@ issue by issue.
 | ------- | --- |
 | `.claude/skills/qizzical/scripts/scrum.py snapshot` | The backlog digest: open PRs, recent closes, open issues by kind, WP readiness, flags, the WP candidates, the next WP number, and the orchestrate queue |
 | `.claude/skills/qizzical/scripts/scrum.py snapshot --json` | The same data for your own filtering |
-| `.claude/skills/qizzical/scripts/scrum.py apply PLAN.json [--dry-run]` | Apply the agreed plan in one batch. The docstring at the top of the script gives the plan format. |
+| `.claude/skills/qizzical/scripts/scrum.py apply PLAN.json [--dry-run]` | Apply the agreed plan in one batch: changes to issues, new issues (`"open"`), and PR closes (`"close_pr"`). The docstring at the top of the script gives the plan format. |
 | `.claude/skills/qizzical/scripts/scrum.py links [--apply]` | Add the blocked-by links to open blockers that the WPs' **Depends on** texts name. Without `--apply`, it prints the list only. |
 | `.claude/skills/qizzical/scripts/scrum.py labels` | Create the missing labels of the meeting: priority, `icebox`, `effort:*`, `needs-L2`, and `test-wp` (`apply` does this itself) |
 
@@ -57,15 +57,12 @@ and issues with an `upstream*` label (a human sends those).
 ## Meeting
 
 1. **Prepare.** Run `.claude/skills/qizzical/scripts/scrum.py snapshot` once. Read it completely.
-   **The first meeting after WP-223 merges** decides `l2` for every open
-   WP, not only for the new ones: give each open WP an entry with
-   `"l2": true` or `"l2": false` (step 7).
 2. **Standup.** In at most 10 lines, say what merged in the last week, what is
    in review, what is blocked and by what, and which `needs-human` items wait
    for the developer. Add four numbers since the last meeting (the date
    that the developer names, else 7 days ago):
    1. **Escapes:** the `Regression of #N` lines of the issues, from
-      `.claude/skills/qizzical/scripts/regressions.py --since DATE`. If it is not on `main` yet, or
+      `.claude/skills/qizzical/scripts/regressions.py --since DATE`. If it
       finds no line, write "none recorded".
    2. **Escalations by reason**, and
    3. **The share of PRs approved in the first round**: both from
@@ -97,7 +94,7 @@ and issues with an `upstream*` label (a human sends those).
    4. A bug that a user can meet.
    5. Everything else: p2 or p3.
 
-   **Limit:** at most `limit` WPs (the setting) at p0 and p1 together, of
+   **Limit:** at most `cycle_limit` WPs (the setting) at p0 and p1 together, of
    which at most half are p0. Count the candidates that
    you will convert in step 4.
 
@@ -179,7 +176,10 @@ and issues with an `upstream*` label (a human sends those).
    accepts the plan in the conversation. They may accept it, or change rows
    and ask for the page to update. Each row has the
    issue, a one-line reason, and any action: close, icebox, or "→ WP"
-   (with the model and the `l2` call). Show each WP draft in a collapsed
+   (with the model and the `l2` call). A new issue that the meeting splits
+   off is a row "new issue" with its title and labels; a PR to close is a
+   row "close PR #N" with the reason. `apply` does both (step 7): they are
+   not manual steps. Show each WP draft in a collapsed
    block under the table. Mark the 3 to 5 calls that you are least sure of,
    and ask about only those, one at a time, with your recommendation first.
    The L2 calls that you feel least sure of are among those questions.
@@ -197,11 +197,29 @@ and issues with an `upstream*` label (a human sends those).
       (`.claude/skills/qizzical/docs/process.md` section 3.1). When the meeting changes
       what an existing WP waits for, give its entry a `"blocked_by"` list of
       issue numbers.
-   2. Give a comment to every issue that the meeting changed in more than a
+   2. Put each new issue that the meeting agreed in the top-level `"open"`
+      list: `"title"`, `"body"`, and `"labels"` (give the priority label
+      here, so the issue has it from the start). `apply` refuses a
+      `status:*` or `upstream*` label, and does not open an issue whose
+      title an open issue has already.
+   3. Put each PR that the meeting agreed to close in the top-level
+      `"close_pr"` list: `"pr"` (the number) and `"comment"` (why). `apply`
+      posts the comment and closes the PR. It never merges and never
+      reopens. It skips a PR that is not a draft, or that has a review in
+      progress, and says why; give `"force": true` only when the developer
+      agreed to close that PR anyway.
+   4. Give a comment to every issue that the meeting changed in more than a
       label: why it was closed, iceboxed, converted, or ranked p0. One or two
       sentences. Do not comment on a plain priority change.
-   3. Run `.claude/skills/qizzical/scripts/scrum.py apply PLAN.json --dry-run`. Check the output
-      against the table. Then run it without `--dry-run`.
+   5. Run `.claude/skills/qizzical/scripts/scrum.py apply PLAN.json --dry-run`. Check the output
+      against the table: each change to an issue, each issue to open, and
+      each PR to close or skip. Then run it without `--dry-run`. It prints
+      the numbers of the new issues and of the closed PRs. Read its `closure:`
+      warnings: an owned file whose existing test is not listed, an owned
+      contract file whose charter file is not listed, and an owned file that
+      many other files use. List each warned file in Owned files, or say why
+      not in the scrum comment. These are warnings for now, until the
+      baseline of #118 gives a false-positive rate.
 8. **Close the meeting.** Run `.claude/skills/qizzical/scripts/scrum.py snapshot` once more. Check:
    1. "without priority" counts only issues that you left on purpose.
    2. "p0 or p1 but not a WP" is 0.
@@ -219,11 +237,13 @@ and issues with an `upstream*` label (a human sends those).
 ## Rules
 
 1. **The outputs are changes to issues** (labels, titles, bodies,
-   comments, and closes), and the one rules PR of step 9. Do not edit any
-   other file, and open no other PR. Do not merge, and do not start
-   implementers: that is `/qizzical`.
-2. Do not close an issue that the developer did not agree to close in the
-   plan. An unclear case goes to `icebox`, not to a close.
+   comments, and closes), new issues (`"open"`), closed PRs
+   (`"close_pr"`), and the one rules PR of step 9. `apply` makes all of
+   them except the rules PR; do not make them with `gh` by hand. Do not
+   edit any other file, and open no other PR. Do not merge a PR, do not
+   reopen one, and do not start implementers: that is `/qizzical`.
+2. Do not close an issue or a PR that the developer did not agree to close
+   in the plan. An unclear case goes to `icebox`, not to a close.
 3. Do not change an issue body except through a `"wp"` entry in the plan.
 4. A GitHub comment ends with the Claude Code footer (the script adds it).
 5. Write comments and WP bodies in plain, short sentences.

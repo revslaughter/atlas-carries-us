@@ -427,6 +427,7 @@
             "docstring-google",
             "docstring-numpy",
             "docstring-sphinx",
+            "moonwave",
             "markdown",
             "plain"
           ]

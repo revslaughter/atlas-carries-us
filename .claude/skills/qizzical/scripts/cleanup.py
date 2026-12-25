@@ -43,12 +43,16 @@ def tracked(root: Path) -> dict:
     return json.loads(m.read_text()).get("agents", {}) if m.exists() else {}
 
 
-def leftovers(root: Path) -> list[Path]:
-    """Every retired agent and old copy that exists under root."""
+def leftovers(root: Path, keep=()) -> list[Path]:
+    """Every retired agent and old copy that exists under root.
+
+    keep: agent file names that the installed skill still ships (an older release tag can ship an
+    agent that main has retired). They are not leftovers.
+    """
     out = []
     agents = root / ".claude" / "agents"
     if not agents.is_symlink():  # a linked install: the source owns these files
-        out += [agents / n for n in RETIRED_AGENTS if (agents / n).exists()]
+        out += [agents / n for n in RETIRED_AGENTS if n not in keep and (agents / n).exists()]
     out += [root / rel for rel in LEGACY if (root / rel).exists() or (root / rel).is_symlink()]
     return out
 
@@ -75,11 +79,11 @@ def remove(p: Path) -> None:
         p.unlink()
 
 
-def clean(root: Path, *, dry: bool = False, say=print, only_unedited: bool = False) -> int:
-    """Delete the leftovers that can come back; return how many were kept."""
+def clean(root: Path, *, dry: bool = False, say=print, only_unedited: bool = False, keep=()) -> int:
+    """Delete the leftovers that can come back; return how many were kept. keep: as for leftovers."""
     known = tracked(root)
     kept = 0
-    for p in leftovers(root):
+    for p in leftovers(root, keep):
         rel = p.relative_to(root)
         is_agent = p.parent == root / ".claude" / "agents"
         ok = (is_agent and unedited(p, known)) or (not only_unedited and committed(root, p))

@@ -12,6 +12,8 @@ prints one line for each gate:
        When every red check also fails on the base branch's head, gate 1
        still fails and says "CI already broken on main: <check>": no code
        change of the PR fixes it, so the developer decides (not a fix round).
+       When `protected-paths` failed before the last scope grant, gate 1
+       says so, with the time and the command that re-runs the job.
     2. Without `needs-L2` on the PR or its issue: the latest L1 verdict
        reads approve, and no push came after it (an orchestrator merge
        commit that resolves only the `deps_files` keeps it, section 3.4).
@@ -67,17 +69,11 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghlib  # noqa: E402
-from ghlib import GREEN, ci_state, gate_human, pushed_at, verdicts  # noqa: E402
+from ghlib import GREEN, ci_state, gate_human, is_docs_only, pushed_at, verdicts  # noqa: E402
 from config import SETTINGS  # noqa: E402
 
 DEPS_FILES = set(SETTINGS["deps_files"])
-DOCS_ONLY = re.compile("|".join(SETTINGS["docs_only"]) or r"(?!)")
 NEEDS_L2 = "needs-L2"  # .claude/skills/qizzical/docs/process.md section 3.2
-
-
-def is_docs_only(files):
-    """Section 4.6: every changed file matches the `docs_only` setting."""
-    return bool(files) and all(DOCS_ONLY.search(f) for f in files)
 
 
 def gate_ci(files, ci, local, head, base_sha):
@@ -226,9 +222,9 @@ def collect(n, local_path):
     head = pr["head"]["sha"]
     files = [f["filename"] for f in ghlib.pages(f"pulls/{n}/files")]
     comments = ghlib.pages(f"issues/{n}/comments")
-    ci = ghlib.ci_of(head, pr["base"]["ref"])
-    labels = {l["name"] for l in pr["labels"]}
     issues = ghlib.closing_lines(pr["body"])
+    ci = ghlib.ci_of(head, pr["base"]["ref"], issues)
+    labels = {l["name"] for l in pr["labels"]}
     for i in issues:
         labels |= {l["name"] for l in ghlib.api(f"issues/{i}")["labels"]}
     reviews = ghlib.pages(f"pulls/{n}/reviews")

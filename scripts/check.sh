@@ -20,7 +20,7 @@ quick=false
 # In CI the checkout belongs to another user than the container's. Trust the
 # workspace and the corpus checkouts for this script's git calls only, so
 # acu can read the commit for its source links.
-export GIT_CONFIG_COUNT=11 \
+export GIT_CONFIG_COUNT=12 \
   GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$root" \
   GIT_CONFIG_KEY_1=safe.directory GIT_CONFIG_VALUE_1="$root/corpus/go/chi" \
   GIT_CONFIG_KEY_2=safe.directory GIT_CONFIG_VALUE_2="$root/corpus/go/cobra" \
@@ -31,7 +31,8 @@ export GIT_CONFIG_COUNT=11 \
   GIT_CONFIG_KEY_7=safe.directory GIT_CONFIG_VALUE_7="$root/corpus/rust/ripgrep" \
   GIT_CONFIG_KEY_8=safe.directory GIT_CONFIG_VALUE_8="$root/corpus/rust/axum" \
   GIT_CONFIG_KEY_9=safe.directory GIT_CONFIG_VALUE_9="$root/corpus/javascript/commander" \
-  GIT_CONFIG_KEY_10=safe.directory GIT_CONFIG_VALUE_10="$root/corpus/python/flask"
+  GIT_CONFIG_KEY_10=safe.directory GIT_CONFIG_VALUE_10="$root/corpus/python/flask" \
+  GIT_CONFIG_KEY_11=safe.directory GIT_CONFIG_VALUE_11="$root/corpus/luau/rbxutil"
 all_adapters=false
 for arg in "$@"; do
   case "$arg" in

@@ -2,12 +2,22 @@
 """Print the orchestrator's next actions (.claude/skills/qizzical/docs/process.md,
 sections 4.1 to 4.8).
 
-    .claude/skills/qizzical/scripts/orchestrate-next.py [--limit N] [--json | --brief]
+    .claude/skills/qizzical/scripts/orchestrate-next.py [--since TIME] [--limit N]
+        [--cycle-limit N] [--json | --brief]
 
---limit is the most implementers at once (the `limit` setting of
-.qizzical/agentic.json, 4.1). The script counts the running implementers
-itself: WPs with `status:in-progress` and no PR, and live `fix` claims.
---running N overrides that count.
+Two limits hold back start-implementer (4.1). Each defaults to the setting
+of the same name in .qizzical/agentic.json.
+
+--limit is concurrency: the most implementers at once. The script counts the
+running ones itself: WPs with `status:in-progress` and no PR, and live `fix`
+claims. --running N overrides that count.
+
+--cycle-limit is volume: the most WPs that one cycle starts. --since is the
+start of the cycle (UTC, the CYCLE_START of `qizzical context`). The script
+counts the issues that got `status:in-progress` since then, each one once, so
+a WP that restarts is free. Without --since it cannot count: it says so on
+stderr and applies no cycle limit. Reviews, fix rounds and merges go on when
+the limit is met.
 
 The script prints one line for each action and starts nothing. Each action
 that starts an agent carries a `claim` command: run
@@ -73,7 +83,14 @@ PR goes through the reviewer and the delegate again. Its `escalate`, or a
 second `changes`, escalates to the developer, as above.
 
 An approved, ready PR is merged only on green CI. Red CI gives a fix round
-with the failing checks; pending CI gives `wait`.
+with the failing checks; pending CI gives `wait`. When the only red check is
+a `protected-paths` job that ran before the last scope grant, the action is
+`rerun-guard`: no code change fixes it.
+
+A developer remark (`qizzical remark`) goes into the prompt of the next fix
+round. When the PR waits for a review, for CI or for the merge, the remark
+starts a fix round first. A fix claim takes the remarks before it; they come
+back when that agent stops with no push.
 
 The order of ready WPs is: priority label, wave, number. The "critical path"
 tie-break of section 4.1 is a judgment and stays with the orchestrator.
@@ -89,10 +106,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ghlib  # noqa: E402
+from records import utc_stamp  # noqa: E402
 import scrum  # noqa: E402
 from config import SETTINGS  # noqa: E402
 
 DEFAULT_LIMIT = SETTINGS["limit"]
+DEFAULT_CYCLE_LIMIT = SETTINGS["cycle_limit"]
 MAX_ROUNDS = 3  # section 4.5
 TEST_AUTHOR_MODEL = "opus"  # the tests are the spec of an epic (section 8.2)
 NEEDS_L2 = "needs-L2"  # section 3.2
@@ -160,20 +179,52 @@ def dispatch(a):
         d["prompt"] = f"Delegate review PR #{n}."
     elif a["action"] == "fix-round":
         d["prompt"] = a.get("prompt") or \
-            f"Fix round on PR #{n}. The findings are in the latest review comment."
+            fix_prompt(n)
         d["isolation"] = "worktree"
     return d
 
 
-def start_actions(rows, running, limit):
-    """Rule 1: ready WPs, in order, while running < limit."""
+def fix_prompt(n):
+    return f"Fix round on PR #{n}. The findings are in the latest review comment."
+
+
+def started_since(since):
+    """The numbers of the issues that got `status:in-progress` at or after `since`."""
+    out, page = set(), 1
+    while True:
+        events = ghlib.api(f"issues/events?per_page=100&page={page}")  # newest first
+        for e in events:
+            if e["created_at"] >= since and e["event"] == "labeled" \
+                    and (e.get("label") or {}).get("name") == "status:in-progress":
+                out.add(e["issue"]["number"])
+        if len(events) < 100 or events[-1]["created_at"] < since:
+            return out
+        page += 1
+
+
+def ready_wps(rows):
+    return sorted((r for r in rows
+                   if r["state"] == "open" and r["kind"] == "wp"
+                   and not r["icebox"] and r.get("wp_state") == "ready"),
+                  key=ready_key)
+
+
+def held_by_cycle(rows, started, cycle_limit):
+    """The ready WPs that wait for the next cycle. `started` is None when the
+    start of the cycle is not known: then none waits."""
+    if started is None:
+        return []
+    new = [r for r in ready_wps(rows) if r["number"] not in started]
+    return new[max(0, cycle_limit - len(started)):]
+
+
+def start_actions(rows, running, limit, started=None, cycle_limit=DEFAULT_CYCLE_LIMIT):
+    """Rule 1: ready WPs, in order, while running < limit and the cycle has
+    started fewer than `cycle_limit`."""
     free = max(0, limit - running)
-    ready = sorted((r for r in rows
-                    if r["state"] == "open" and r["kind"] == "wp"
-                    and not r["icebox"] and r.get("wp_state") == "ready"),
-                   key=ready_key)
+    held = {r["number"] for r in held_by_cycle(rows, started, cycle_limit)}
     out = []
-    for r in ready[:free]:
+    for r in [r for r in ready_wps(rows) if r["number"] not in held][:free]:
         tid = ghlib.title_id(r["title"]) or ""
         if is_test_wp(r):
             agent, model = "test-author", TEST_AUTHOR_MODEL
@@ -206,24 +257,65 @@ def fresh(c, pushed_at):
     return c is not None and c["created_at"] >= pushed_at
 
 
-def hours_between(a, b):
-    from datetime import datetime
-    f = "%Y-%m-%dT%H:%M:%SZ"
-    return (datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds() / 3600
-
-
 def live_claim(comments, head, now, last_verdict):
     """The claim that still holds on `head`, or None. A verdict after a
     claim ends it. A claim with no result ends after ghlib.CLAIM_HOURS."""
     c = ghlib.latest_claim(comments, head)
     if c is None or (last_verdict and c["created_at"] < last_verdict):
         return None
-    if c["kind"] != "decision" and now and hours_between(c["created_at"], now) > ghlib.CLAIM_HOURS:
+    if c["kind"] != "decision" and now and ghlib.hours_between(c["created_at"], now) > ghlib.CLAIM_HOURS:
         return None
     return c
 
 
+def open_remarks(comments, head, now):
+    """The times of the developer remarks that no fix round took. A fix claim
+    takes the remarks before it. A release on the same head, or a claim that
+    went stale with no push, gives them back."""
+    free, taken, fix = [], [], None
+    for c in sorted(comments, key=lambda c: c["created_at"]):
+        if ghlib.is_remark(c):
+            free.append(c["created_at"])
+        m = ghlib.CLAIM.match(c.get("body") or "")
+        if not m:
+            continue
+        same = fix is not None and fix[0] == m.group(2)
+        if m.group(1) == "fix":
+            taken = (taken if same else []) + free
+            free, fix = [], (m.group(2), c["created_at"])
+        elif m.group(1) == "release" and same:
+            free, taken, fix = taken + free, [], None
+    if fix and head and head.startswith(fix[0]) and now and \
+            ghlib.hours_between(fix[1], now) > ghlib.CLAIM_HOURS:
+        free = taken + free
+    return free
+
+
+# A remark goes before these steps: the PR changes, so a review or a merge now is lost work.
+AFTER_REMARK = {"start-L1", "do-L2", "do-delegate", "mark-ready", "merge-gate", "rerun-guard"}
+
+
 def pr_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None, now=None):
+    """The actions of one PR: review_actions(), with the open developer
+    remarks put into the fix round, or into a new one."""
+    out = review_actions(pr, wp_row, comments, pushed_at, human_ok, head, ci, now)
+    remarks = open_remarks(comments, head, now)
+    if not remarks or len(out) != 1:
+        return out
+    a, n = out[0], pr["number"]
+    ask = f"Do what the developer asks in the `Developer remark` comment of {', '.join(remarks)}."
+    if a["action"] == "fix-round":
+        return [dict(a, prompt=f"{a['prompt'] or fix_prompt(n)} {ask}",
+                     note=f"{a['note']}, with a developer remark")]
+    if a["action"] in AFTER_REMARK or (a["action"] == "wait" and a["note"].startswith("CI: ")):
+        labels = set(wp_row["labels"]) if wp_row else set()
+        return [action("fix-round", a["ref"], "implementer", model_of(labels), effort=effort_of(labels),
+                       claim=f"claim fix {n}", note="a developer remark",
+                       prompt=f"Fix round on PR #{n}. {ask}")]
+    return out
+
+
+def review_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None, now=None):
     """Rules 2 to 7 for one PR. `wp_row` is the WP row of the PR, or None.
     `head` is the head SHA (for claims), `ci` the ci_state() of the head, and
     `now` the current time; each may be None (then that check is skipped)."""
@@ -283,6 +375,8 @@ def pr_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None, no
                            effort=effort_of(labels), claim=f"claim fix {n}",
                            prompt=f"Fix round on PR #{n}. CI is red: {detail}. "
                                   "Read the failing job's log, fix the cause, and push.")]
+        if state == "stale-guard":
+            return [action("rerun-guard", ref, "orchestrator", note=detail)]
         if state == "base-red":
             # No code change of the PR fixes a check that the base fails too.
             return [action("needs-human", ref, "developer", note=detail)]
@@ -315,8 +409,10 @@ def pr_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None, no
         model = "sonnet"
         fix_claim += " --relabel sonnet"
         note += ", relabel to model:sonnet (4.8)"
+    prompt = f"{fix_prompt(n)} The developer's answer is in the latest `qizzical claim: decision` " \
+             "comment: follow it." if decided_fix else None
     return [action("fix-round", ref, "implementer", model, note=note,
-                   effort=effort_of(labels), claim=fix_claim)]
+                   effort=effort_of(labels), claim=fix_claim, prompt=prompt)]
 
 
 def delegate_step(n, ref, comments, dlg, pushed_at, labels, decided_fix):
@@ -345,7 +441,8 @@ def freeze_actions(freezes):
             for f in freezes]
 
 
-def plan(rows, prs, pr_info, running=None, limit=DEFAULT_LIMIT, freezes=()):
+def plan(rows, prs, pr_info, running=None, limit=DEFAULT_LIMIT, freezes=(),
+         started=None, cycle_limit=DEFAULT_CYCLE_LIMIT):
     """All actions. `pr_info` is {pr number: (comments, pushed_at, human_ok[,
     head, ci, now])}. With `running` None, the running implementers are the
     WPs with `status:in-progress` and no PR, and the live fix claims."""
@@ -363,7 +460,7 @@ def plan(rows, prs, pr_info, running=None, limit=DEFAULT_LIMIT, freezes=()):
                       and r.get("wp_state") == "in-progress" and not r.get("pr")) + \
             sum(1 for a in out if a["action"] == "wait" and a["note"] == "a fix round runs")
     if not freezes:
-        out += start_actions(rows, running, limit)
+        out += start_actions(rows, running, limit, started, cycle_limit)
     return out
 
 
@@ -379,7 +476,8 @@ def collect_pr(pr, row, now=None):
                 if r["state"] == "APPROVED" and r["commit_id"] == head]
     latest, _ = ghlib.verdicts(comments)
     ok, _ = ghlib.gate_human(labels, approved, latest.get("L2"), latest.get("D"), pushed)
-    ci = None if pr.get("draft") else ghlib.ci_of(head, pr["base"]["ref"])
+    ci = None if pr.get("draft") else ghlib.ci_of(head, pr["base"]["ref"],
+                                                       ghlib.closing_lines(pr.get("body")))
     return comments, pushed, ok, head, ci, now
 
 
@@ -418,13 +516,20 @@ def main():
                     help="implementers that run now (default: counted from the claims)")
     ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT,
                     help=f"most implementers at once (default {DEFAULT_LIMIT})")
+    ap.add_argument("--since", type=utc_stamp, help="the start of this cycle, to count its WPs")
+    ap.add_argument("--cycle-limit", type=int, default=DEFAULT_CYCLE_LIMIT,
+                    help=f"most WPs that this cycle starts (default {DEFAULT_CYCLE_LIMIT})")
     fmt = ap.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true")
     fmt.add_argument("--brief", action="store_true",
                      help="one line per action, with the prompt and isolation")
     args = ap.parse_args()
 
-    issues = scrum.fetch_issues()
+    # Open issues are enough: only an open blocker holds a WP back.
+    issues = scrum.fetch_issues("open")
+    started = started_since(args.since) if args.since else None
+    if started is None:
+        print("next: no --since, so the cycle limit is not counted", file=sys.stderr)
     rows = scrum.build(issues, scrum.fetch_links(issues))
     prs = scrum.fetch_open_prs()
     scrum.finish_flags(rows, prs)
@@ -438,7 +543,7 @@ def main():
             continue
         info[pr["number"]] = collect_pr(pr, row, now)
     actions = plan(rows, prs, info, args.running, args.limit,
-                   ghlib.freezes_of(issues))
+                   ghlib.freezes_of(issues), started, args.cycle_limit)
     if args.json:
         json.dump([dispatch(a) for a in actions], sys.stdout, indent=1)
         print()
@@ -446,7 +551,9 @@ def main():
         for a in actions:
             print(format_brief(a) if args.brief else format_line(a))
         if not actions:
-            print("nothing to do")
+            held = held_by_cycle(rows, started, args.cycle_limit)
+            print("nothing to do" + (f" (cycle limit: {len(started)} of {args.cycle_limit} WPs started; "
+                                     f"{len(held)} ready WP(s) wait for the next cycle)" if held else ""))
 
 
 if __name__ == "__main__":

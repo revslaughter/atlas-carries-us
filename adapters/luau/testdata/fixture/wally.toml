@@ -1,0 +1,7 @@
+[package]
+name = "example/lending"
+version = "0.1.0"
+
+[dependencies]
+Clock = "example/clock@^1"
+Promise = "evaera/promise@^4"

@@ -89,7 +89,7 @@ family name (`sonnet`, in `claude-sonnet-5-5`) uses that row.
 
 The table is the `token_prices` setting of `.qizzical/agentic.json`, with its
 date in `token_prices_date`. The setting replaces the whole table. When it is
-empty, the script uses `DEFAULT_PRICES`, a table of one date (the line
+empty, the script uses `DEFAULT_PRICES` of `records.py`, a table of one date (the line
 `Prices of <date>` of each report shows it). Prices change, so set the
 setting from the vendor's price page when that date is old, and for any model
 that the table lacks:
@@ -131,37 +131,3 @@ Marks on a row:
    data stays empty.
 7. The prices are a hand-kept table. Update the `token_prices` setting and
    its date when they change.
-8. The split of the cache writes (section 6) is an estimate, not a count
-   of tokens. See there.
-
-## 6. Cache writes
-
-`.claude/skills/qizzical/scripts/token-report.py writes PATH [PATH ...] [--json]` reads main and
-subagent transcripts and says where their cache-write tokens came from. It
-needs no network and no `gh`. Each response counts one time (by message
-ID). For each transcript it prints one row for each source: the tokens, the
-share, and the dollars (each write priced by its lifetime, 1.25 or 2 times
-the input price). With several paths it adds a table of totals. It also
-prints the 5 largest single writes: the tokens, the source, and the first
-80 characters of the tool input.
-
-A response whose model is `<synthetic>`, or whose usage is all zero (an
-error, with no API call behind it), does not count. The content that entered
-before it, and a `compact_boundary` before it, pass to the next real
-response, and the wait of that response counts from the real one before.
-
-The `cache_creation_input_tokens` of a response go to one source, the first
-rule that fits:
-
-| Source | Rule |
-| ------ | ---- |
-| `start` | The first response of the transcript: system prompt, tools, project instructions, first prompt. |
-| `compaction` | The first response after a `compact_boundary` entry. |
-| `cache-miss` | The `cache_read_input_tokens` fall more than 2,048 tokens below the context of the response before (its read plus its write), and that context held more than 20,000 tokens. A shared prefix of 55,000 to 60,000 tokens stays cached after a miss, so the rule compares with the whole context, not with a share of it. The table also gives the count, the median wait before them (from the `timestamp` fields), and how many followed a change of model. |
-| `other` | Nothing entered since the response before (no output, no tool result, no user text), so there is nothing to split. |
-| a tool name | Otherwise the content that entered since the response before. Each tool result counts under the name of its tool (found by `tool_use_id`; tools of one MCP server count together, `mcp__github__*`). The text of the user, and a `queued_command` attachment (a task notification, for example the result of a background agent), count under `user`, and the output of the response before (text, thinking, tool inputs) under `assistant output`. |
-
-Limit: a response that fits the last rule is split among its parts by their
-size in characters. Characters are not tokens (code, JSON, and prose differ),
-so the split is an estimate, not a count of tokens. A tool result whose tool
-call is not in the file counts under `unknown-tool`.
