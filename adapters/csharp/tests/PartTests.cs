@@ -52,6 +52,7 @@ public static class PartTests
         ("a C# file that cannot be read stays out, with a note", DanglingFileLink),
         ("two projects with one assembly name stay apart", SameAssemblyName),
         ("InternalsVisibleTo reaches each project of the name it gives", FriendsOfOneName),
+        ("a call reaches a project behind a referenced project", TransitiveReference),
         ("one inherited route on two controllers gives one entry point", OneRouteTwice),
     ];
 
@@ -172,6 +173,20 @@ public static class PartTests
             });
         }
     }
+
+    /// <summary>Maps three projects in a row of references, and checks that the first calls into the last, as the SDK allows.</summary>
+    private static void TransitiveReference() => InFolder(root =>
+    {
+        foreach (var (name, next) in new[] { ("One", "Two"), ("Two", "Three"), ("Three", "One") })
+        {
+            // The last reference closes a loop, which the adapter must survive.
+            Write(root, $"{name}/{name}.csproj", PlainProject.Replace("</Project>", $"<ItemGroup><ProjectReference Include=\"../{next}/{next}.csproj\" /></ItemGroup></Project>"));
+        }
+        Write(root, "One/Runner.cs", "namespace App; public static class Runner { public static int Go() => Tools.Words.Count(1); }");
+        Write(root, "Two/Empty.cs", "namespace Between; public static class Empty;");
+        Write(root, "Three/Words.cs", "namespace Tools; public static class Words { public static int Count(int n) => n; }");
+        CheckCall(Map(root));
+    });
 
     /// <summary>Maps a base controller whose action has a rooted route, and three controllers under it, and checks that the route appears once.</summary>
     private static void OneRouteTwice() => InFolder(root =>

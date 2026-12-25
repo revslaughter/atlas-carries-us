@@ -59,6 +59,27 @@ public sealed class Workspace
             .ToDictionary(p => Path.GetFullPath(Path.Combine(req.Root, p.RelFile)), p => p, StringComparer.Ordinal);
         var defines = req.OptionList("defineConstants");
 
+        // The projects that a project references, and those behind them, as the SDK passes them on.
+        List<Project> Reached(Project p)
+        {
+            var reached = new List<Project> { p };
+            for (var i = 0; i < reached.Count; i++)
+            {
+                foreach (var path in reached[i].ProjectRefs)
+                {
+                    if (!byFile.TryGetValue(path, out var dep))
+                    {
+                        ws.MissingProjects.Add(Path.GetRelativePath(req.Root, path).Replace('\\', '/'));
+                    }
+                    else if (!reached.Contains(dep))
+                    {
+                        reached.Add(dep);
+                    }
+                }
+            }
+            return reached.GetRange(1, reached.Count - 1);
+        }
+
         var done = new HashSet<Project>();
         var busy = new HashSet<Project>();
         void Compile(Project p)
@@ -78,13 +99,8 @@ public sealed class Workspace
                 refs.AddRange(web);
             }
             refs.AddRange(extra);
-            foreach (var path in p.ProjectRefs)
+            foreach (var dep in Reached(p))
             {
-                if (!byFile.TryGetValue(path, out var dep))
-                {
-                    ws.MissingProjects.Add(Path.GetRelativePath(req.Root, path).Replace('\\', '/'));
-                    continue;
-                }
                 Compile(dep);
                 if (ws.Compilations.TryGetValue(dep, out var c))
                 {
