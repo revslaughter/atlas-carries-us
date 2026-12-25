@@ -57,4 +57,10 @@ return [
         Assert::same("One.\n\nTwo.", DocBlock::strip("/**\n   * One.\n   *\n   * Two.\n   */"), 'raw holds the text without markers');
         Assert::same('One line.', DocBlock::strip('/** One line. */'), 'A one-line comment keeps its text');
     },
+    'text outside ASCII splits no line' => function () use ($links) {
+        $doc = $links->doc(new DocBlock("/**\r\n * Åsa keeps the ledger. Są też х и ✅.\r\n *\r\n * @return Loan Ślad Å.\r\n */"));
+        Assert::same('Åsa keeps the ledger.', $doc['summary'], 'The summary keeps its characters');
+        Assert::same([['type' => 'paragraph', 'text' => 'Åsa keeps the ledger. Są też х и ✅.']], $doc['description'], 'The description stays one paragraph');
+        Assert::same('Ślad Å.', $doc['returns'], 'A tag keeps its characters');
+    },
 ];

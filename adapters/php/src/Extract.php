@@ -69,7 +69,7 @@ final class Extract
             array_values($request['include'] ?? []),
             array_values($request['exclude'] ?? []),
             array_values($request['tests'] ?? []),
-            is_string($options['phpVersion'] ?? null) ? $options['phpVersion'] : null,
+            $options['phpVersion'] ?? null,
         );
         $wanted = [];
         foreach ($request['entryPoints'] ?? [] as $e) {

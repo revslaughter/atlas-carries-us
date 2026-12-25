@@ -28,6 +28,12 @@ final class Project
     /** @var array<string, true> Folders, relative to the root, that hold generated PHP. */
     private const SKIP_PATHS = ['storage' => true, 'bootstrap/cache' => true];
 
+    /** The oldest PHP version that the option `phpVersion` takes. */
+    private const OLDEST_PHP = '7.0';
+
+    /** The newest PHP version that the option `phpVersion` takes. */
+    private const NEWEST_PHP = '8.6';
+
     /** The absolute repository root. */
     public string $repoRoot;
 
@@ -55,8 +61,10 @@ final class Project
      * @param list<string> $include
      * @param list<string> $exclude
      * @param list<string> $tests
+     * @param mixed $phpVersion The option `phpVersion` as the request holds it.
+     * @throws BadOption When `phpVersion` names no version that the parser reads.
      */
-    public function __construct(string $repoRoot, string $root, array $include, array $exclude, array $tests, ?string $phpVersion)
+    public function __construct(string $repoRoot, string $root, array $include, array $exclude, array $tests, mixed $phpVersion)
     {
         $this->repoRoot = rtrim(str_replace('\\', '/', $repoRoot), '/');
         $this->root = rtrim(str_replace('\\', '/', $root), '/');
@@ -80,12 +88,20 @@ final class Project
 
     /**
      * Returns the parser for a PHP version such as "7.4", or for the newest grammar.
+     *
+     * @throws BadOption When the value is no version from 7.0 to 8.6 in a string.
      */
-    private static function parser(?string $version): Parser
+    private static function parser(mixed $version): Parser
     {
         $factory = new ParserFactory();
         if ($version === null || $version === '') {
             return $factory->createForNewestSupportedVersion();
+        }
+        if (!is_string($version) || preg_match('/^\d+\.\d+$/D', $version) !== 1
+            || version_compare($version, self::OLDEST_PHP, '<') || version_compare($version, self::NEWEST_PHP, '>')) {
+            throw new BadOption('the option phpVersion is ' . json_encode($version, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)
+                . '; give a version from "' . self::OLDEST_PHP . '" to "' . self::NEWEST_PHP
+                . '" in quotes, such as "7.4", or leave the option out for the newest grammar');
         }
         return $factory->createForVersion(PhpVersion::fromString($version));
     }

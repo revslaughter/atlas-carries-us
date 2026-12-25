@@ -60,7 +60,7 @@ final class Main
         }
         try {
             $doc = Extract::run($request);
-        } catch (UnknownPlugin $e) {
+        } catch (UnknownPlugin | BadOption $e) {
             self::say($e->getMessage());
             return 2;
         }

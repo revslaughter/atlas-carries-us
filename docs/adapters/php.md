@@ -39,7 +39,8 @@ golden file.
    but never maps them.
 4. The parser reads PHP 7.0 to 8.6 with its newest grammar. The option
    `phpVersion`, such as `"7.4"`, picks an older grammar for code that uses
-   syntax that PHP has since removed.
+   syntax that PHP has since removed. It takes a string from `"7.0"` to
+   `"8.6"`; any other value stops the run with a message.
 5. A file that does not parse stays out, and a note names it with the line
    of the error.
 
@@ -207,7 +208,8 @@ counts.
      `__invoke`.
    - YAML routes in `config/routes.yaml` and `config/routes/**`, with
      `path`, `controller: X::m` and `methods`. A small reader of its own
-     reads the maps and lists of route files.
+     reads the maps and lists of route files, and skips the lines of a
+     value that it does not read, such as a text after `>`.
    - Commands: `#[AsCommand(name: 'x')]` makes `x`, served by `__invoke` or
      `execute`.
 3. `wordpress`: `add_action('hook', $callback)` and `add_filter`, as entry

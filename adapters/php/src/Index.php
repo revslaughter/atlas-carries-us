@@ -475,30 +475,25 @@ final class Index
         if (property_exists($node, 'attrGroups') && $node->attrGroups !== []) {
             $start = $node->attrGroups[count($node->attrGroups) - 1]->getEndFilePos() + 1;
         }
-        $text = $f->slice($start, $node->getEndFilePos());
+        // PHP's own tokens tell a quote or a bracket in code from one in a comment or a string.
+        $text = '';
         $depth = 0;
-        $len = strlen($text);
-        $quote = null;
-        for ($i = 0; $i < $len; $i++) {
-            $c = $text[$i];
-            if ($quote !== null) {
-                if ($c === '\\') {
-                    $i++;
-                } elseif ($c === $quote) {
-                    $quote = null;
-                }
+        foreach (array_slice(\PhpToken::tokenize('<?php ' . $f->slice($start, $node->getEndFilePos())), 1) as $token) {
+            if ($token->is([T_COMMENT, T_DOC_COMMENT])) {
+                $text .= ' ';
                 continue;
             }
-            if ($c === '\'' || $c === '"') {
-                $quote = $c;
-            } elseif ($c === '(' || $c === '[') {
-                $depth++;
-            } elseif ($c === ')' || $c === ']') {
-                $depth--;
-            } elseif ($depth === 0 && ($c === '{' || $c === ';' || ($c === '=' && ($text[$i + 1] ?? '') === '>'))) {
-                $text = substr($text, 0, $i);
+            if ($depth === 0 && $token->is(['{', ';', T_DOUBLE_ARROW])) {
                 break;
             }
+            if ($token->is(['(', '[', T_ATTRIBUTE])) {
+                $depth++;
+            } elseif ($token->is([')', ']'])) {
+                $depth--;
+            } elseif ($token->is(',')) {
+                $text = rtrim($text);
+            }
+            $text .= $token->text;
         }
         $text = self::squash($text);
         $text = str_replace(['( ', ' )', ', )'], ['(', ')', ')'], $text);

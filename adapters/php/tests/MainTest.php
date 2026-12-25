@@ -40,4 +40,20 @@ return [
     'a request whose root does not exist stops the run' => function () use ($start, $refused): void {
         $refused($start([], '{"protocol":1,"root":"/nonexistent"}'));
     },
+    'an option phpVersion that names no version stops the run' => function () use ($start): void {
+        $root = dirname(__DIR__) . '/testdata/fixture';
+        foreach (['"abc"', '"7.4abc"', '"5.6"', '"9.0"', '7.4', '8.0', 'true'] as $value) {
+            [$code, $out, $err] = $start([], '{"protocol":1,"root":' . json_encode($root) . ',"options":{"phpVersion":' . $value . '}}');
+            Assert::same(2, $code, "The exit code is 2 for $value");
+            Assert::same('', $out, "No document reaches standard output for $value");
+            Assert::same("acu-adapter-php: the option phpVersion is $value; give a version from \"7.0\" to \"8.6\" in quotes, such as \"7.4\", or leave the option out for the newest grammar.\n", $err, "The message names $value and the versions that work");
+        }
+    },
+    'an option phpVersion from 7.0 to 8.6 runs' => function () use ($start): void {
+        $root = dirname(__DIR__) . '/testdata/fixture/routes';
+        foreach (['7.0', '7.4', '8.6'] as $value) {
+            [$code, , $err] = $start([], '{"protocol":1,"root":' . json_encode($root) . ',"options":{"phpVersion":"' . $value . '"}}');
+            Assert::same([0, ''], [$code, $err], "The run with $value succeeds");
+        }
+    },
 ];

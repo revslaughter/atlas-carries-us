@@ -65,7 +65,9 @@ final class DocBlock
     {
         $text = preg_replace('~^/\*\*+~', '', $comment) ?? $comment;
         $text = preg_replace('~\*+/$~', '', $text) ?? $text;
-        $lines = preg_split('/\R/', $text) ?: [];
+        // Not \R: without the flag u, it also splits at the byte 0x85, which
+        // UTF-8 uses inside characters such as Å.
+        $lines = preg_split('/\r\n?|\n/', $text) ?: [];
         $out = [];
         foreach ($lines as $line) {
             $line = rtrim($line);

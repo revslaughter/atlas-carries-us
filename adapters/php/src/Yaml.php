@@ -2,7 +2,8 @@
 
 // A small reader for the part of YAML that route files use: nested maps
 // by indentation, block lists, flow lists such as [GET, POST], and plain or
-// quoted scalars. It needs no extension and reads no other YAML.
+// quoted scalars. It needs no extension and reads no other YAML: it skips
+// the deeper lines of a value that it does not read, such as a text after >.
 
 declare(strict_types=1);
 
@@ -28,7 +29,9 @@ final class Yaml
     public static function parse(string $text): array
     {
         $y = new self();
-        foreach (preg_split('/\R/', $text) ?: [] as $i => $raw) {
+        // Not \R: without the flag u, it also splits at the byte 0x85, which
+        // UTF-8 uses inside characters such as Å.
+        foreach (preg_split('/\r\n?|\n/', $text) ?: [] as $i => $raw) {
             $line = self::uncomment($raw);
             if (trim($line) === '' || trim($line) === '---') {
                 continue;
@@ -64,7 +67,8 @@ final class Yaml
     }
 
     /**
-     * Reads the block of lines at one indent: a map or a list.
+     * Reads the block of lines at one indent: a map or a list. It skips
+     * each deeper line that no value of the block reads.
      *
      * @return array<mixed>
      */
@@ -76,15 +80,20 @@ final class Yaml
         }
         if (str_starts_with($first['text'], '- ') || $first['text'] === '-') {
             $out = [];
-            while (($l = $this->lines[$this->pos] ?? null) !== null && $l['indent'] === $indent && ($l['text'] === '-' || str_starts_with($l['text'], '- '))) {
+            while (($l = $this->lines[$this->pos] ?? null) !== null && $l['indent'] >= $indent) {
+                if ($l['indent'] === $indent && $l['text'] !== '-' && !str_starts_with($l['text'], '- ')) {
+                    break;
+                }
                 $this->pos++;
-                $out[] = self::scalar(trim(substr($l['text'], 1)));
+                if ($l['indent'] === $indent) {
+                    $out[] = self::scalar(trim(substr($l['text'], 1)));
+                }
             }
             return $out;
         }
         $out = [];
-        while (($l = $this->lines[$this->pos] ?? null) !== null && $l['indent'] === $indent) {
-            if (preg_match('/^("[^"]*"|\'[^\']*\'|[^:]+?)\s*:(?:\s+(.*))?$/', $l['text'], $m) !== 1) {
+        while (($l = $this->lines[$this->pos] ?? null) !== null && $l['indent'] >= $indent) {
+            if ($l['indent'] > $indent || preg_match('/^("[^"]*"|\'[^\']*\'|[^:]+?)\s*:(?:\s+(.*))?$/', $l['text'], $m) !== 1) {
                 $this->pos++;
                 continue;
             }
@@ -92,7 +101,7 @@ final class Yaml
             $key = (string) self::scalar($m[1]);
             $rest = $m[2] ?? '';
             if ($rest !== '') {
-                $value = self::scalar($rest);
+                $value = self::scalar($rest[0] === '[' ? $this->flow($rest, $indent) : $rest);
             } else {
                 $next = $this->lines[$this->pos] ?? null;
                 if ($next !== null && ($next['indent'] > $indent || ($next['indent'] === $indent && str_starts_with($next['text'], '- ')))) {
@@ -104,6 +113,24 @@ final class Yaml
             $out[$key] = ['value' => $value, 'line' => $l['line']];
         }
         return $out;
+    }
+
+    /**
+     * Joins a flow list that goes on over the next lines, up to its `]`.
+     * The lines must sit deeper than the key's indent, or hold the `]` alone.
+     */
+    private function flow(string $text, int $indent): string
+    {
+        $end = $this->pos;
+        while (!str_ends_with($text, ']')) {
+            $l = $this->lines[$end++] ?? null;
+            if ($l === null || ($l['indent'] <= $indent && $l['text'] !== ']')) {
+                return $text;
+            }
+            $text .= ' ' . $l['text'];
+        }
+        $this->pos = $end;
+        return rtrim(substr($text, 0, -1), ', ') . ']';
     }
 
     /**
