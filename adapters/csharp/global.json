@@ -1,0 +1,7 @@
+{
+  "$comment": "The .NET SDK that builds the C# adapter: the same as DOTNET_IMAGE in the Dockerfile (adapters/csharp/pins checks it). A newer 10.0 feature band builds it too.",
+  "sdk": {
+    "version": "10.0.404",
+    "rollForward": "latestFeature"
+  }
+}

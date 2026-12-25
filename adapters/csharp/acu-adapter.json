@@ -1,0 +1,14 @@
+{
+  "$comment": "The C# adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "csharp",
+  "title": "C#",
+  "plugins": ["aspnetcore", "csharp-main"],
+  "program": "acu-adapter-csharp",
+  "dev": {
+    "marker": "src/AcuAdapterCsharp.csproj",
+    "built": "bin/acu-adapter-csharp.dll",
+    "build": "dotnet build adapters/csharp/src/AcuAdapterCsharp.csproj -c Release",
+    "command": ["dotnet", "{dir}/bin/acu-adapter-csharp.dll"]
+  },
+  "hint": "a launcher named acu-adapter-csharp that runs dotnet on acu-adapter-csharp.dll, built with dotnet build adapters/csharp/src/AcuAdapterCsharp.csproj; it needs the .NET 10 SDK, whose reference packs it reads"
+}

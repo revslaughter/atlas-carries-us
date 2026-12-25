@@ -1,0 +1,13 @@
+# The C# adapter's pinned versions; scripts/check-pins.sh reads this file.
+# The .NET SDK: the toolchain image and global.json agree on the full version.
+NET-SDK adapters/csharp/Dockerfile ^ARG[[:space:]]DOTNET_IMAGE=.*/dotnet/sdk:([0-9.]+)-.*@.*$ adapters/csharp/global.json ^[[:space:]]*"version":[[:space:]]"([0-9.]+)",$
+# .NET's major version: the toolchain image and the framework that each project targets.
+NET-major adapters/csharp/Dockerfile ^ARG[[:space:]]DOTNET_IMAGE=.*/dotnet/sdk:([0-9]+)\..*$ adapters/csharp/src/AcuAdapterCsharp.csproj ^[[:space:]]*<TargetFramework>net([0-9]+)\.0</TargetFramework>$ adapters/csharp/tests/AcuAdapterCsharp.Tests.csproj ^[[:space:]]*<TargetFramework>net([0-9]+)\.0</TargetFramework>$
+# Roslyn: the exact version in the project file and in the lock files.
+Roslyn adapters/csharp/src/AcuAdapterCsharp.csproj ^[[:space:]]*<PackageReference[[:space:]]Include="Microsoft.CodeAnalysis.CSharp"[[:space:]]Version="\[([0-9.]+)\]"[[:space:]]/>$ adapters/csharp/src/packages.lock.json ^[[:space:]]*"requested":[[:space:]]"\[([0-9.]+),[[:space:]][0-9.]+\]",$ adapters/csharp/src/packages.lock.json ^[[:space:]]*"Microsoft.CodeAnalysis.Common":[[:space:]]"\[([0-9.]+)\]"$
+# Rust and Node, which build acu and compare the count snapshots: the same images as the main Dockerfile.
+Rust-image adapters/csharp/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
+Node-image adapters/csharp/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# Pinned in one file only, so no group above: the analyzers that Roslyn
+# brings (Microsoft.CodeAnalysis.Analyzers), resolved in the lock files,
+# which restore in locked mode.

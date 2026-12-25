@@ -1,0 +1,78 @@
+# Config for davidfowl/TodoApi at commit 307a1ea, the C# adapter's public
+# corpus project: a minimal API, a backend for the browser client, and an
+# Aspire app host. It leaves out Migrations/, which Entity Framework's tools
+# generate. The tour text cites the source; a person checks it before the
+# drafted marks go.
+version: 1
+project:
+  name: TodoApi
+  repo: davidfowl/TodoApi
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    A todo list in ASP.NET Core. Todo.Api serves the todos over HTTP with
+    minimal APIs and keeps them in SQLite through Entity Framework.
+    Todo.Web.Server signs users in and forwards their requests to the API,
+    and Todo.Web.Client runs in the browser. TodoApp.AppHost starts the
+    programs together.
+
+    The adapter restores no package, so calls into packages such as Entity
+    Framework make no edges.
+languages:
+  - adapter: csharp
+    root: ../../corpus/csharp/TodoApi
+    exclude: ["**/Migrations/**"]
+entryPoints:
+  - plugin: aspnetcore
+  - plugin: csharp-main
+regions:
+  - id: web
+    name: Front end
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Todo.Web/Server", "Todo.Web/Client", "Todo.Web/Shared"]
+    description: A server that signs users in and forwards requests, and the Blazor client that runs in the browser.
+  - id: api
+    name: Todo API
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["Todo.Api"]
+    description: The routes for todos and users, the current user, rate limits and the database context.
+    readingTip: Open the entry points to see each route.
+  - id: host
+    name: Hosting
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["TodoApp.AppHost", "TodoApp.ServiceDefaults"]
+    description: The app host that starts the programs, and the health checks and telemetry that each program shares.
+layout:
+  rows:
+    - [web]
+    - [api]
+    - [host]
+tour:
+  - title: Two programs and a host
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The front end sits on top and forwards requests to the todo API below
+      it. The app host starts both, and both call AddServiceDefaults, which
+      adds the same health checks and telemetry to each.
+  - title: The API starts
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: "cs:<global>#Main" }
+    text: >-
+      The top-level statements of Todo.Api add the services, then call
+      MapTodos and MapUsers to add the routes. Both are extension methods of
+      the project, so Roslyn binds each call exactly.
+  - title: One todo
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "GET /todos/{id}" }
+    text: >-
+      MapTodos makes the group /todos, and a lambda serves /{id} inline. It
+      finds the todo through TodoDbContext.Todos, and answers only when the
+      todo belongs to the current user or the user counts as an admin.
+  - title: Sign in through the front end
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "POST /auth/login" }
+    text: >-
+      The front end asks Todo.Api for a token with AuthClient.GetTokenAsync.
+      SignIn stores the token in the cookie's properties, and the /todos
+      forwarder of the front end sends it to the API as a Bearer header.

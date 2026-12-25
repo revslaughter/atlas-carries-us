@@ -1,0 +1,3 @@
+# Build output of the C# adapter and its tests.
+bin/
+obj/
