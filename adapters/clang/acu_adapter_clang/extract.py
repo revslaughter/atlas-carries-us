@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import posixpath
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from . import docs as docparse
@@ -95,8 +95,10 @@ class Entity:
     places: list[Occurrence]
     #: The owning class or enum, for a member.
     owner: Optional["Entity"] = None
-    #: The names of the owners and the entity, such as `Library.borrow`.
-    path_name: str = ""
+    #: True for a member of an instance of the owner, as in `Box<char>::get`.
+    through_instance: bool = False
+    #: The names of the owners and the entity, such as `Library` and `borrow`.
+    names: list[str] = field(default_factory=list)
     #: The namespaces, joined, or `<global>`.
     scope: str = ""
     #: The ID on the map.
@@ -168,9 +170,10 @@ class Output:
             if id(record) in self.of_decl:
                 self.of_decl[typedef] = self.of_decl[id(record)]
         listed = {id(e): e for e in self.of_decl.values()}
+        shown = set(self.of_decl)
         # A member that leaves the map takes its own members along, so the
         # search for owners repeats until every owner stays.
-        while lost := {k for k, e in listed.items() if self._set_owner(e)}:
+        while lost := {k for k, e in listed.items() if self._set_owner(e, shown)}:
             self.lost += len(lost)
             listed = {k: e for k, e in listed.items() if k not in lost}
             self.of_decl = {k: e for k, e in self.of_decl.items() if id(e) not in lost}
@@ -214,46 +217,53 @@ class Output:
         """Reports whether a file is a unit of its own, which no other file includes."""
         return not is_header(path) and path not in self.included
 
-    def _set_owner(self, e: Entity) -> bool:
+    def _set_owner(self, e: Entity, shown: set[int]) -> bool:
         """Finds the class or enum that owns a member; returns True when the member has no place on the map.
 
         A member of a class without a name belongs to the class around it, as
-        C++ itself reads it.
+        C++ itself reads it. A member of a template's instance belongs to the
+        template. A class that never had a place among the `shown` ones, such
+        as one of a header outside the root, leaves its members to their file;
+        their IDs keep its name.
         """
         d = e.decl
-        key = d.owner
         for _ in range(16):
-            if key is None:
-                return False
-            above = self.index.find(key)
+            above = self.index.find(d.owner)
+            e.through_instance = above is None and d.of_instance
             if above is None:
-                # The owner sits outside the project.
+                above = self.index.first(d.patterns)
+            if above is None:
                 return False
             if not above.unnamed:
                 e.owner = self.of_decl.get(id(above))
-                return e.owner is None
-            key = above.owner
-            if key is None:
+                return e.owner is None and id(above) in shown
+            if not above.member:
                 # An unnamed enum at namespace level leaves its constants to
                 # the namespace; an unnamed class keeps its members.
                 return above.kind != "enum"
+            d = above
         return True
+
+    def _names_of(self, e: Entity) -> list[str]:
+        """Returns the names of the classes around an entity, outer first, and its own.
+
+        The map's own classes give their names as their symbols have them.
+        Clang gives the others, and those of a template's instance.
+        """
+        if e.owner is None or e.through_instance:
+            return [*e.decl.around, e.decl.name]
+        return [*self._names_of(e.owner), e.decl.name]
 
     def _set_ids(self) -> None:
         """Gives each entity its ID; a second declaration of one name gains its place."""
         taken: set[str] = set()
         for e in self.entities:
-            names = [e.decl.name]
-            at = e.owner
-            while at is not None and len(names) < 64:
-                names.insert(0, at.decl.name)
-                at = at.owner
-            e.path_name = ".".join(names)
+            e.names = self._names_of(e)
             e.scope = "::".join(e.decl.scope) or "<global>"
             e.path = self.p.rel(e.main.path)
             e.local = self.p.local(e.main.path)
             e.line = e.main.line
-            new = f"cpp:{e.scope}#{e.path_name}"
+            new = f"cpp:{e.scope}#{'.'.join(e.names)}"
             if new in taken:
                 new += f"@{self.p.rel(e.home.path)}:{e.home.line}"
             if new in taken:
@@ -267,9 +277,9 @@ class Output:
             taken.add(unique)
             e.id = unique
             self.by_id[unique] = e
-            if e.owner is not None and e.decl.kind == "method":
+            if e.owner is not None and e.decl.kind == "method" and not e.through_instance:
                 self.members.setdefault(id(e.owner), []).append(e)
-            scoped = "::".join(e.decl.scope + names)
+            scoped = "::".join(e.decl.scope + e.names)
             self.names.setdefault(scoped, e)
 
     def entity(self, keys: list[Key]) -> Optional[Entity]:
@@ -293,7 +303,7 @@ class Output:
             return False
         if e.owner is not None:
             return self.exported(e.owner)
-        return not self._is_source(e.home.path)
+        return d.public_outside or not self._is_source(e.home.path)
 
     # Containers.
 
@@ -408,10 +418,9 @@ class Output:
         """Returns an entity's doc, with the text of the one it copies or overrides."""
         at, seen = e, {id(e)}
         for _ in range(64):
-            names = at.path_name.split(".")
             copied = re.fullmatch(r"\s*[\\@]copy(?:doc|brief|details)\s+(\S[^\n]*)\s*", at.raw)
             if copied:
-                named = self.resolver(at.decl.scope + names[:-1])(copied.group(1))
+                named = self.resolver(at.decl.scope + at.names[:-1])(copied.group(1))
                 above = self.by_id.get(named or "")
             elif at.raw:
                 break
@@ -424,11 +433,10 @@ class Output:
         deprecated = "deprecated" in e.decl.modifiers
         if not at.raw:
             return None
-        names = at.path_name.split(".")
-        inside = names if at.decl.kind in {"class", "struct"} else names[:-1]
+        inside = at.names if at.decl.kind in {"class", "struct"} else at.names[:-1]
         doc = docparse.parse(at.raw, self.resolver(at.decl.scope + inside))
         if at is not e:
-            tag = f"Copied from {docparse.link(at.path_name.replace('.', '::'), '::'.join(at.decl.scope + names), self.resolver([]))}."
+            tag = f"Copied from {docparse.link('::'.join(at.names), '::'.join(at.decl.scope + at.names), self.resolver([]))}."
             doc.setdefault("tags", []).append({"name": "inherited", "text": tag})
         if deprecated and "deprecated" not in doc:
             message = next((m.group(1) for a in e.decl.attributes if (m := re.search(r'deprecated\s*\(\s*"((?:\\.|[^"\\])*)"', a))), "")
@@ -567,7 +575,7 @@ class Output:
         """Maps each member function's name that one class alone declares to that function."""
         seen: dict[str, list[Entity]] = {}
         for e in self.entities:
-            if e.decl.kind == "method" and e.owner is not None:
+            if e.decl.kind == "method" and not e.through_instance:
                 seen.setdefault(e.decl.name, []).append(e)
         return {n: v[0] for n, v in seen.items() if len(v) == 1 and n not in STANDARD_MEMBERS}
 
@@ -578,7 +586,7 @@ class Output:
             if use.how == "call":
                 # A call that stays without a symbol may still reach the map,
                 # as a constructor that the compiler writes does.
-                self.stats["map" if use.targets else "outside"] += 1
+                self.stats["map" if target is not None or any(path for _, path in use.targets) else "outside"] += 1
             if target is not None and (target.decl.kind in {"function", "method", "constructor", "macro"}):
                 self.edge(e.id, target.id, "calls", line, "exact" if use.how == "call" else "heuristic")
             return

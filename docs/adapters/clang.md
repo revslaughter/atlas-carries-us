@@ -91,7 +91,10 @@ and `<anonymous>` for a namespace without a name. An inline namespace stays
 out, as callers do not write it: fmt's `format` takes `cpp:fmt#format`. A
 second declaration of one path, such as an overload, gains
 `@<file>:<line>`; the first, in file and line order, keeps the plain ID. A
-specialization keeps its arguments: `cpp:lending#ItemName<Book>`.
+specialization keeps its arguments: `cpp:lending#ItemName<Book>`. When code
+specializes one member of a class template, as `Box<char>::put` does, the ID
+holds the arguments too (`cpp:lib#Box<char>.put`), and `parent` names the
+class template.
 
 A function that a header declares and a source file defines makes one
 symbol. Its `parent` names the header, and its `location` the definition.
@@ -119,6 +122,11 @@ symbol. Its `parent` names the header, and its `location` the definition.
   it. At namespace level no class surrounds it, so the map shows the
   variable, as in `struct { int width; } config;`, without the members. A
   note of the run counts them.
+- A source file may define members of a class that the map leaves out, as
+  with `root: src` and the headers in `../include`. Their IDs keep the name
+  of the class, as in `cpp:lib#Cache.put`, and their `parent` names the
+  source file. `exported` still follows the header. The class itself, and the
+  edges to its type, stay out. A wider `root` or `include` adds them.
 - `typedef struct Tag { ... } Tag;` makes one symbol.
 - A macro that guards a header makes none.
 

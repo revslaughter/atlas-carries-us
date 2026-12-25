@@ -160,8 +160,19 @@ class Decl:
     name: str
     #: The namespaces around it, outer first; inline namespaces stay out.
     scope: list[str]
-    #: The key of the record or enum that owns a member.
+    #: True for a member: a class or an enum directly holds it.
+    member: bool = False
+    #: The key of the record or enum that owns a member, when it sits in scope.
     owner: Optional[Key] = None
+    #: The names of the classes around it, outer first, with the arguments of a
+    #: specialization, as in `Box<int>`. A class without a name stays out.
+    around: list[str] = field(default_factory=list)
+    #: True when the owner is a specialization or an instance of a template.
+    of_instance: bool = False
+    #: The keys of the templates that the owner comes from, best first.
+    patterns: list[Key] = field(default_factory=list)
+    #: True when a header outside the scope declares it, in no private class.
+    public_outside: bool = False
     #: Every declaration, in the order the walker met them.
     occurrences: list[Occurrence] = field(default_factory=list)
     #: The doc comments with their markers, by file and offset.
@@ -204,6 +215,8 @@ class Decl:
         self.modifiers |= other.modifiers
         self.params = better_params(self.params, other.params)
         self.owner = self.owner or other.owner
+        self.patterns = self.patterns or other.patterns
+        self.public_outside = self.public_outside or other.public_outside
         self.result = self.result or other.result
         self.type = self.type or other.type
         self.type_params = self.type_params or other.type_params
@@ -404,11 +417,14 @@ class Walker:
         usr = self.lib.usr(c)
         return (usr, path) if usr else None
 
-    def keys_of(self, c: L.Cursor) -> list[Key]:
+    def keys_of(self, c: L.Cursor, defined_here: bool = False) -> list[Key]:
         """Returns the keys that may name a referenced declaration, best first.
 
         An instance of a template leads to the template it comes from. The
-        list stays empty when all of them sit outside the project.
+        list stays empty when all of them sit outside the project. With
+        `defined_here`, a function that a header outside the project declares
+        gives a key without a file, since a source file of the project may
+        define it.
         """
         out: list[Key] = []
         at: Optional[L.Cursor] = c
@@ -418,6 +434,8 @@ class Walker:
             key = self.key_of(at)
             if key is not None:
                 out.append(key)
+            elif defined_here and at.kind in CALLABLES and self.lib.clang_getCursorLinkage(at) == L.LINKAGE_EXTERNAL:
+                out.append((self.lib.usr(at), ""))
             at = self.lib.template_of(at)
         return out
 
@@ -594,11 +612,9 @@ class Walker:
         root = self.index.root_of(key)
         d = self.index.decls.get(root)
         if d is None:
-            scope, owner = self.qualify(c)
-            d = Decl(ckind=c.kind, name=self.lib.spelling(c), scope=scope, owner=owner)
+            d = self.qualify(c, self.lib.spelling(c))
             constant = re.search(r"\b(constexpr|const)\b", head) is not None
             d.kind, d.lkind = "constant" if constant else "variable", "variable template"
-            d.access = self.access(c)
             self.index.decls[root] = d
         arguments = source.template_arguments(head.lstrip()[len("template") :])
         d.type_params = d.type_params or arguments
@@ -622,31 +638,44 @@ class Walker:
         """Returns a member's access, or ""."""
         return {L.PUBLIC: "public", L.PROTECTED: "protected", L.PRIVATE: "private"}.get(self.lib.clang_getCXXAccessSpecifier(c), "")
 
-    def qualify(self, c: L.Cursor) -> tuple[list[str], Optional[Key]]:
-        """Returns the namespaces around a declaration, and the key of its owner."""
-        owner: Optional[Key] = None
-        scope: list[str] = []
-        parent = self.lib.semantic_parent(c)
-        first = True
+    def qualify(self, c: L.Cursor, name: str) -> Decl:
+        """Starts a new entity with the namespaces and the classes around it."""
+        lib = self.lib
+        d = Decl(ckind=c.kind, name=name, scope=[], access=self.access(c))
+        parent = lib.semantic_parent(c)
+        first, hidden = True, False
         while parent is not None and parent.kind != L.TRANSLATION_UNIT:
             if parent.kind == L.NAMESPACE:
-                if self.lib.clang_Cursor_isAnonymous(parent):
-                    scope.insert(0, "<anonymous>")
-                elif not self.lib.clang_Cursor_isInlineNamespace(parent):
-                    scope.insert(0, self.lib.spelling(parent))
-            elif first and (parent.kind in RECORDS or parent.kind == L.ENUM_DECL):
-                owner = self.key_of(parent)
+                if lib.clang_Cursor_isAnonymous(parent):
+                    d.scope.insert(0, "<anonymous>")
+                elif not lib.clang_Cursor_isInlineNamespace(parent):
+                    d.scope.insert(0, lib.spelling(parent))
+            elif parent.kind in RECORDS or parent.kind == L.ENUM_DECL:
+                if first:
+                    d.member = True
+                    d.owner = self.key_of(parent)
+                    pattern = lib.template_of(parent)
+                    if pattern is not None:
+                        d.of_instance, d.patterns = True, self.keys_of(pattern)
+                if not lib.clang_Cursor_isAnonymous(parent):
+                    # A template shows its own parameters as arguments.
+                    shown = lib.spelling(parent) if parent.kind == L.CLASS_TEMPLATE else lib.display_name(parent)
+                    d.around.insert(0, source.without_places(shown))
+                hidden = hidden or self.access(parent) == "private"
             if parent.kind != L.LINKAGE_SPEC:
                 first = False
-            parent = self.lib.semantic_parent(parent)
-        return scope, owner
+            parent = lib.semantic_parent(parent)
+        # The header declares a member's template, not its specializations.
+        pattern = lib.template_of(c) if d.member else None
+        declared, _, _, _ = lib.location(lib.clang_getCanonicalCursor(pattern if pattern is not None else c))
+        d.public_outside = not hidden and is_header(declared) and self.file_of(declared) is None
+        return d
 
     def describe(self, c: L.Cursor, name: str, occ: Occurrence) -> Decl:
         """Decides the name, the kind and the language's word of a new entity."""
         lib, k = self.lib, c.kind
-        scope, owner = self.qualify(c)
-        d = Decl(ckind=k, name=name, scope=scope, owner=owner, access=self.access(c))
-        d.internal = lib.clang_getCursorLinkage(c) in (L.LINKAGE_INTERNAL, L.LINKAGE_UNIQUE_EXTERNAL) or "<anonymous>" in scope
+        d = self.qualify(c, name)
+        d.internal = lib.clang_getCursorLinkage(c) in (L.LINKAGE_INTERNAL, L.LINKAGE_UNIQUE_EXTERNAL) or "<anonymous>" in d.scope
         special = k in RECORDS | CALLABLES and k not in (L.FUNCTION_TEMPLATE, L.CLASS_TEMPLATE) and lib.template_of(c) is not None
         if special or k == L.CLASS_TEMPLATE_PARTIAL_SPECIALIZATION:
             after = self.slice(occ.path, occ.name_at, occ.end)
@@ -673,11 +702,10 @@ class Walker:
         elif k == L.FIELD_DECL:
             d.kind, d.lkind = "field", "data member"
         elif k == L.VAR_DECL:
-            member = owner is not None
             if lib.is_const_type(c):
-                d.kind, d.lkind = "constant", "static constant" if member else "constant"
+                d.kind, d.lkind = "constant", "static constant" if d.member else "constant"
             else:
-                d.kind, d.lkind = ("field", "static data member") if member else ("variable", "variable")
+                d.kind, d.lkind = ("field", "static data member") if d.member else ("variable", "variable")
         elif k in (L.TYPEDEF_DECL, L.TYPE_ALIAS_DECL, L.TYPE_ALIAS_TEMPLATE_DECL):
             d.kind = "type_alias"
             d.lkind = {L.TYPEDEF_DECL: "typedef", L.TYPE_ALIAS_DECL: "type alias"}.get(k, "alias template")
@@ -709,7 +737,9 @@ class Walker:
             d.kind, d.lkind = "method", "operator" if operator else word + " template" if template else word
         else:
             d.kind, d.lkind = "function", "operator" if operator else "function template" if template else "function"
-        if special and d.name != name and d.kind in ("function", "method"):
+        # `Box<char>::get` specializes a member through the arguments of its class.
+        through_class = inner == L.CXX_METHOD and d.of_instance
+        if special and (through_class or d.name != name and d.kind in ("function", "method")):
             d.lkind = "explicit specialization"
 
     def words(self, c: L.Cursor, d: Decl, head: str, occ: Occurrence, kids: list[L.Cursor]) -> None:
@@ -718,6 +748,8 @@ class Walker:
         if owner_word(d):
             mods.add(d.access)
         mods |= written_words(head)
+        if d.member and k == L.VAR_DECL:
+            mods.add("static")  # Only the class writes the word, not a definition outside it.
         for ch in kids:
             if ch.kind == L.CXX_FINAL_ATTR:
                 mods.add("final")
@@ -734,7 +766,7 @@ class Walker:
         if k in CALLABLES:
             if lib.clang_getCursorExceptionSpecificationType(c) in L.NOTHROW_SPECS:
                 mods.add("noexcept")
-            if d.owner is not None:
+            if d.member:
                 for test, word in [
                     (lib.clang_CXXMethod_isStatic, "static"),
                     (lib.clang_CXXMethod_isVirtual, "virtual"),
@@ -837,7 +869,7 @@ class Walker:
         if d.result is None and d.kind in ("function", "method") and d.lkind != "destructor":
             d.result = (self.type_text(lib.result_spelling(c)), self.type_refs(kids, path))
         if not d.overrides:
-            d.overrides = [keys for keys in (self.keys_of(o) for o in lib.overridden(c)) if keys]
+            d.overrides = [keys for keys in (self.keys_of(o, True) for o in lib.overridden(c)) if keys]
         if not occ.definition:
             return
         body = [ch for ch in kids if ch.kind not in (L.PARM_DECL, L.TYPE_REF, L.TEMPLATE_REF, L.NAMESPACE_REF) and ch.kind not in TEMPLATE_PARAMS]
@@ -920,7 +952,7 @@ class Walker:
                 ref = lib.referenced(n)
                 if ref is not None and ref.kind in CALLABLES:
                     if lib.usr(ref) != counted:
-                        keys = self.keys_of(ref)
+                        keys = self.keys_of(ref, True)
                         if keys:
                             occ.uses.append(Use(lib.location(n)[1], "value", keys))
                     counted = ""
@@ -937,7 +969,7 @@ class Walker:
                 # the variable, not the code that runs.
                 occ.uses.append(Use(line, "pointer", []))
                 return ""
-            occ.uses.append(Use(line, "call", self.keys_of(ref)))
+            occ.uses.append(Use(line, "call", self.keys_of(ref, True)))
             return lib.usr(ref)
         arguments = lib.clang_Cursor_getNumArguments(n)
         callee = kids[0] if kids else None
@@ -986,7 +1018,7 @@ class Walker:
             if n.kind in USES:
                 ref = self.lib.referenced(n)
                 if ref is not None and ref.kind in DECLS:
-                    keys = self.keys_of(ref)
+                    keys = self.keys_of(ref, True)
                     if keys and keys not in out:
                         out.append(keys)
             stack.extend(self.lib.children(n))
@@ -999,7 +1031,7 @@ def real_text(text: str) -> str:
 
 def owner_word(d: Decl) -> bool:
     """Reports whether a declaration's access counts as one of its modifiers."""
-    return d.owner is not None and bool(d.access) and d.ckind != L.ENUM_CONSTANT_DECL
+    return d.member and bool(d.access) and d.ckind != L.ENUM_CONSTANT_DECL
 
 
 def raw_template_arguments(text: str) -> str:

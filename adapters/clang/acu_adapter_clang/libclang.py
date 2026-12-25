@@ -74,8 +74,8 @@ CONCEPT_DECL = 604
 # Access specifiers.
 PUBLIC, PROTECTED, PRIVATE = 1, 2, 3
 
-# Linkage kinds that keep a name inside its translation unit.
-LINKAGE_INTERNAL, LINKAGE_UNIQUE_EXTERNAL = 2, 3
+# Linkage kinds: the first two keep a name inside its translation unit.
+LINKAGE_INTERNAL, LINKAGE_UNIQUE_EXTERNAL, LINKAGE_EXTERNAL = 2, 3, 4
 
 # The availability of a declaration that carries a deprecation mark.
 AVAILABILITY_DEPRECATED = 1

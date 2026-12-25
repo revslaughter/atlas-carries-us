@@ -191,6 +191,59 @@ class Small(unittest.TestCase):
                 self.assertEqual(ids(doc), {"cpp:" + name, "cpp:<global>#f"})
                 self.assertIn(f"leaves out {count} member(s)", notes(doc))
 
+    def test_members_of_a_class_off_the_map_keep_its_name(self) -> None:
+        """A class in a header that the map leaves out still names its members, and calls reach them."""
+        header = (
+            "#pragma once\nnamespace lib {\nstruct Base { virtual void draw(); };\n"
+            "class Cache : public Base {\n public:\n  Cache();\n  void put(int);\n  void draw() override;\n  static int count;\n"
+            "  struct In { void go(); };\n private:\n  void hide();\n  struct Deep { void go(); };\n};\n"
+            "template <class T> struct Box { void put(T); };\ntemplate <> struct Box<int> { void put(int); };\nvoid put(int);\n}\n"
+        )
+        source_file = (
+            '#include "lib/cache.h"\nnamespace lib {\nCache::Cache() {}\nvoid Cache::put(int) { hide(); }\nvoid Cache::draw() {}\nint Cache::count = 0;\n'
+            "void Cache::In::go() {}\nvoid Cache::hide() {}\nvoid Cache::Deep::go() {}\ntemplate <class T> void Box<T>::put(T) {}\n"
+            "template <> void Box<char>::put(char) {}\nvoid Box<int>::put(int) {}\nvoid put(int) {}\n}\nstatic void put(int, int) {}\n"
+        )
+        user = '#include "lib/cache.h"\nstruct Mine : lib::Cache { void draw() override; };\nvoid use(lib::Cache& c, lib::Box<char>& b) { c.put(1); b.put(1); lib::put(1); }\n'
+        files = {"include/lib/cache.h": header, "src/cache.cc": source_file, "src/user.cc": user}
+        want = {"Cache.Cache", "Cache.put", "Cache.draw", "Cache.count", "Cache.In.go", "Cache.hide", "Cache.Deep.go", "Box.put", "Box<char>.put", "Box<int>.put", "put"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, body in files.items():
+                path = os.path.join(folder, name)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(body)
+            for request in [
+                {"root": os.path.join(folder, "src"), "options": {"includeDirs": ["../include"]}},
+                {"root": folder, "exclude": ["include/**"], "options": {"includeDirs": ["include"]}},
+            ]:
+                with self.subTest(request=request):
+                    doc = extract({"protocol": 1, "repoRoot": folder, **request})
+                    found = {s["id"]: s for s in doc["symbols"]}
+                    self.assertEqual({i for i in found if i.startswith("cpp:lib#")}, {"cpp:lib#" + n for n in want})
+                    self.assertIn("cpp:<global>#put", found)
+                    count = found["cpp:lib#Cache.count"]
+                    self.assertEqual((count["kind"], count["languageKind"], count["parent"]), ("field", "static data member", "cpp:file:src/cache.cc"))
+                    self.assertEqual({i for i, s in found.items() if s["exported"]}, {"cpp:lib#" + n for n in want - {"Cache.hide", "Cache.Deep.go"}})
+                    edges = {(e["from"].split("#")[1], e["kind"], e["to"].split("#")[1]) for e in doc["edges"]}
+                    calls = {("use", "calls", n) for n in ["Cache.put", "Box<char>.put", "put"]} | {("Cache.put", "calls", "Cache.hide")}
+                    self.assertLessEqual(calls | {("Mine.draw", "overrides", "Cache.draw")}, edges)
+                    self.assertNotIn("leaves out", notes(doc))
+
+    def test_a_specialized_member_belongs_to_its_class_template(self) -> None:
+        """`Box<char>::put` keeps the arguments in its ID, and its parent is the template."""
+        box = "template <class T> struct Box {\n  void put(T) {}\n  static int size;\n  struct In { void go() {} };\n};\n"
+        special = "template <> void Box<char>::put(char) {}\ntemplate <> int Box<char>::size = 1;\ntemplate <> void Box<char>::In::go() {}\n"
+        user = "void put(int) {}\nvoid use(Box<char>& c, Box<long>& l) { c.put('a'); l.put(1); }\ntemplate <class T> void open(T t) { t.put(1); }\n"
+        doc = map_files({"box.h": box + special, "a.cc": '#include "box.h"\n' + user})
+        parents = {s["id"].split("#")[1]: s["parent"].split("#")[-1] for s in doc["symbols"]}
+        self.assertEqual({n: p for n, p in parents.items() if "<char>" in n}, {"Box<char>.put": "Box", "Box<char>.size": "Box", "Box<char>.In.go": "Box.In"})
+        self.assertLessEqual({"Box.put", "Box.size", "Box.In.go", "put"}, set(parents))
+        self.assertEqual({s["languageKind"] for s in doc["symbols"] if s["id"].endswith("Box<char>.put")}, {"explicit specialization"})
+        calls = {(e["from"].split("#")[1], e["to"].split("#")[1]) for e in doc["edges"] if e["kind"] == "calls"}
+        # The open call points at the template, not at one specialization.
+        self.assertEqual(calls, {("use", "Box<char>.put"), ("use", "Box.put"), ("open", "Box.put")})
+
     def test_a_type_without_a_name_shows_no_path_of_the_machine(self) -> None:
         """Clang spells the place of an unnamed type, and the map drops it."""
         code = "struct { int width; } config;\nnamespace n { union { int i; } u[2]; }\nauto twice = [](int x) { return x + x; };\n"
