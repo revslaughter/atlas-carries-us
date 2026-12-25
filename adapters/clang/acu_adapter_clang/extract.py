@@ -131,6 +131,8 @@ class Output:
         self.of_decl: dict[int, Entity] = {}
         #: The member functions of each class, by the identity of its entity.
         self.members: dict[int, list[Entity]] = {}
+        #: How many members have no place on the map, because no name leads to their class.
+        self.lost = 0
         #: The entities by qualified name with `::`, for the names in docs.
         self.names: dict[str, Entity] = {}
         #: The entities by ID.
@@ -165,15 +167,13 @@ class Output:
         for typedef, record in typedefs.items():
             if id(record) in self.of_decl:
                 self.of_decl[typedef] = self.of_decl[id(record)]
-        listed: dict[int, Entity] = {}
-        for e in self.of_decl.values():
-            listed[id(e)] = e
-        for e in listed.values():
-            lost = self._set_owner(e)
-            if lost:
-                del listed[id(e)]
-                listed = dict(listed)
-                self.of_decl = {k: v for k, v in self.of_decl.items() if v is not e}
+        listed = {id(e): e for e in self.of_decl.values()}
+        # A member that leaves the map takes its own members along, so the
+        # search for owners repeats until every owner stays.
+        while lost := {k for k, e in listed.items() if self._set_owner(e)}:
+            self.lost += len(lost)
+            listed = {k: e for k, e in listed.items() if k not in lost}
+            self.of_decl = {k: e for k, e in self.of_decl.items() if id(e) not in lost}
         self.entities = sorted(listed.values(), key=lambda e: (*place(e.home), e.decl.name, e.decl.lkind))
         self._set_ids()
 
@@ -656,16 +656,28 @@ class Output:
                 f"(heuristic), {s['pointer']} go through a variable, and {s['open']} stay open in a template."
             )
         if self.index.errors:
-            first = min(self.index.errors)
-            message = re.sub(r"^\S*?:(\d+):\d+: ", r"line \1: ", self.index.errors[first])
+            unit = min(self.index.errors)
+            first = self.index.errors[unit]
+            where = f"{self._error_file(first.file)}, line {first.line}" if first.file else self.p.local(unit)
             out.append(
                 f"Clang reported errors in {len(self.index.errors)} of {self.index.parsed} units, so part of their code may be missing or wrong. "
-                f"The first: {self.p.local(first)}, {printable(message)}"
+                f"The first: {where}: {printable(first.message)}"
             )
+        if self.lost:
+            out.append(f"The map leaves out {self.lost} member(s) of classes without a name, such as the fields of `struct {{ int x; }} point;`.")
         never = parts_never_read(self.p, self.index)
         if never:
             out.append("No unit includes " + some(never) + ", so the map shows the file without its symbols.")
         return out
+
+    def _error_file(self, path: str) -> str:
+        """Names the file of an error: relative to the root, or by its last part when it sits outside the repository."""
+        try:
+            if not (self.p.local(path).startswith("../") and self.p.rel(path).startswith("../")):
+                return self.p.local(path)
+        except ValueError:
+            pass  # On Windows, no relative path leads to another drive.
+        return printable(os.path.basename(path)) + " (outside the project)"
 
     def document(self, entry_points: list[dict]) -> dict:
         """Assembles the sorted document."""

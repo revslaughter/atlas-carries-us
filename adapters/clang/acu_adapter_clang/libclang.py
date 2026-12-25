@@ -16,6 +16,7 @@ import platform
 import re
 import shutil
 import subprocess
+from dataclasses import dataclass
 from typing import Callable, Optional
 
 #: The LLVM release that the adapter's tests run with; adapters/clang/pins
@@ -146,6 +147,7 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_getDiagnostic", [ctypes.c_void_p, ctypes.c_uint], ctypes.c_void_p),
     ("clang_getDiagnosticSeverity", [ctypes.c_void_p], ctypes.c_int),
     ("clang_formatDiagnostic", [ctypes.c_void_p, ctypes.c_uint], CXString),
+    ("clang_getDiagnosticLocation", [ctypes.c_void_p], CXSourceLocation),
     ("clang_disposeDiagnostic", [ctypes.c_void_p], None),
     ("clang_visitChildren", [Cursor, VISITOR, ctypes.py_object], ctypes.c_uint),
     ("clang_getCursorKind", [Cursor], ctypes.c_int),
@@ -205,6 +207,18 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_Cursor_isInlineNamespace", [Cursor], ctypes.c_uint),
     ("clang_getCursorExceptionSpecificationType", [Cursor], ctypes.c_int),
 ]
+
+
+@dataclass(frozen=True)
+class ClangError:
+    """Holds one error that Clang reports for a unit."""
+
+    #: The message, with Clang's word for how bad it is, such as `error: ...`.
+    message: str
+    #: The file with the error as Clang names it, or "" when Clang names none.
+    file: str = ""
+    #: The line of the error in that file.
+    line: int = 0
 
 
 class LibclangError(Exception):
@@ -458,10 +472,10 @@ class Lib:
         f = self.dll.clang_getIncludedFile(cursor)
         return self.path_text(self.dll.clang_getFileName(f)) if f else ""
 
-    def parse(self, index: int, path: str, args: list[str]) -> tuple[int, list[str]]:
+    def parse(self, index: int, path: str, args: list[str]) -> tuple[int, list[ClangError]]:
         """Parses one file with the given compiler flags.
 
-        It returns the translation unit and the error messages. The unit
+        It returns the translation unit and the errors. The unit
         stays 0 when libclang could not parse at all.
         """
         self._names = {}
@@ -471,12 +485,14 @@ class Lib:
         # os.fsencode keeps a path's bytes, also when they form no UTF-8.
         err = self.dll.clang_parseTranslationUnit2(index, os.fsencode(path), argv, len(args), None, 0, options, ctypes.byref(tu))
         if err or not tu.value:
-            return 0, [f"libclang could not parse it (error {err})"]
+            return 0, [ClangError(f"libclang could not parse it (error {err})")]
         errors = []
         for i in range(self.dll.clang_getNumDiagnostics(tu)):
             d = self.dll.clang_getDiagnostic(tu, i)
             if self.dll.clang_getDiagnosticSeverity(d) >= SEVERITY_ERROR:
-                errors.append(self.text(self.dll.clang_formatDiagnostic(d, 0x1 | 0x2)))
+                # An error may sit in a header, so its place comes from Clang.
+                file, line, _, _ = self._loc(self.dll.clang_getDiagnosticLocation(d))
+                errors.append(ClangError(self.text(self.dll.clang_formatDiagnostic(d, 0)), file, line))
             self.dll.clang_disposeDiagnostic(d)
         return tu.value, errors
 

@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 import re
 from bisect import bisect_right
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Iterator, Optional
 
 from . import libclang as L
@@ -270,7 +270,7 @@ class Index:
         #: The files that some unit has read.
         self.seen_files: set[str] = set()
         #: The first error of each unit with errors, by the unit's path.
-        self.errors: dict[str, str] = {}
+        self.errors: dict[str, L.ClangError] = {}
         #: How many units the adapter parsed.
         self.parsed: int = 0
 
@@ -362,11 +362,14 @@ class Walker:
         if not name:
             return None
         if name not in self.files:
-            path = os.path.normpath(os.path.join(self.workdir, name))
-            if not self.p.in_scope(path):
-                path = os.path.realpath(path)
+            path = self.absolute(name)
             self.files[name] = path if self.p.in_scope(path) else None
         return self.files[name]
+
+    def absolute(self, name: str) -> str:
+        """Returns the absolute path of a file that Clang names, with links followed for a file out of scope."""
+        path = os.path.normpath(os.path.join(self.workdir, name))
+        return path if self.p.in_scope(path) else os.path.realpath(path)
 
     def text(self, path: str) -> str:
         """Returns a file's text, read once.
@@ -444,7 +447,8 @@ class Walker:
         self.index.parsed += 1
         self.index.seen_files.add(path)
         if errors:
-            self.index.errors[path] = errors[0]
+            first = errors[0]
+            self.index.errors[path] = replace(first, file=self.absolute(first.file) if first.file else "")
         if not tu:
             return
         try:

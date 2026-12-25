@@ -163,6 +163,34 @@ class Small(unittest.TestCase):
         self.assertIn("reported errors in 1 of 1 units", notes(doc))
         self.assertIn("gone/config.h", notes(doc))
 
+    def test_an_error_in_a_header_names_the_header(self) -> None:
+        """The note gives the file that holds the error, not the unit that includes it."""
+        files = {"src/a.cpp": '#include "../inc/h.h"\nint f();\n', "inc/h.h": '#pragma once\n\n\n\n#include "nothere.h"\nint g();\n'}
+        self.assertIn("The first: inc/h.h, line 5: error: 'nothere.h' file not found", notes(map_files(files)))
+        # A path with a space, and an error in the unit itself.
+        self.assertIn("The first: my dir/b.cpp, line 2: error: ", notes(map_files({"my dir/b.cpp": "int f();\nint x = nothing;\n"})))
+
+    def test_an_error_outside_the_repository_shows_no_path_of_the_machine(self) -> None:
+        """A header outside the repository appears by its file name alone."""
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "far.h"), "w", encoding="utf-8") as f:
+                f.write("int x = nothing;\n")
+            text = notes(map_files({"a.cpp": "#include <far.h>\n"}, options={"includeDirs": [folder]}))
+        self.assertIn("The first: far.h (outside the project), line 1: error: ", text)
+
+    def test_members_without_a_named_class_stay_off_the_map(self) -> None:
+        """A variable of an unnamed struct or union keeps its symbol, and a note counts the members."""
+        for code, name, count in [
+            ("struct { int width; int height; } config;\n", "<global>#config", 2),
+            ("namespace n { union { int i; float f; } u; }\n", "n#u", 2),
+            ("typedef struct { int y; } *P;\n", "<global>#P", 1),
+            ("struct { struct In { int a; void go() {} } in; enum { ONE }; } outer;\n", "<global>#outer", 5),
+        ]:
+            with self.subTest(code=code):
+                doc = map_files({"a.cpp": code + "int f() { return 1; }\n"})
+                self.assertEqual(ids(doc), {"cpp:" + name, "cpp:<global>#f"})
+                self.assertIn(f"leaves out {count} member(s)", notes(doc))
+
     def test_outside_libraries_go_to_external_imports(self) -> None:
         """The headers of a library count, and the system's own do not."""
         files = {"a.cc": "#include <vector>\n#include <stdio.h>\n#include <sys/types.h>\n#include <boost/asio.hpp>\n#include <zlib.h>\n"}

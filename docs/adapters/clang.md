@@ -114,7 +114,9 @@ symbol. Its `parent` names the header, and its `location` the definition.
 - `exported` holds for a name that a header declares, with external linkage,
   outside every `private` part.
 - The members of a class or union without a name belong to the class around
-  it.
+  it. At namespace level no class surrounds it, so the map shows the
+  variable, as in `struct { int width; } config;`, without the members. A
+  note of the run counts them.
 - `typedef struct Tag { ... } Tag;` makes one symbol.
 - A macro that guards a header makes none.
 
@@ -168,7 +170,8 @@ or of its folder when the file bears the name `main.cc`.
 ### Limits
 
 Each run repeats the main ones in its notes, with the number of call sites
-that resolved and the first error of the units that have one.
+that resolved and the first error of the units that have one, with the file
+and line that hold the error.
 
 1. The map shows one configuration. Code that the preprocessor removes does
    not appear, and when two units read one header under different flags, the
