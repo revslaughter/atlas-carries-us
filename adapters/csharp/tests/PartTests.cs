@@ -297,6 +297,57 @@ public static class PartTests
         new Held(app).Add();
         Shared.Api = app.MapGroup("/lost");
         Shared.Api.MapGet("/d", () => "d");
+        new Injected(app.MapGroup("/injected")).Add();
+        new Primary(app.MapGroup("/primary")).Add();
+        new Made(app).Add();
+
+        public class Injected
+        {
+            private readonly IEndpointRouteBuilder routes;
+            private readonly IEndpointRouteBuilder guarded;
+
+            public Injected(IEndpointRouteBuilder given)
+            {
+                routes = given;
+                guarded = given ?? throw new System.ArgumentNullException(nameof(given));
+            }
+
+            public void Add()
+            {
+                routes.MapGet("/e", () => "e");
+                guarded.MapGet("/f", () => "f");
+            }
+        }
+
+        public class Primary(RouteGroupBuilder group)
+        {
+            private readonly RouteGroupBuilder held = group;
+
+            public void Add() => held.MapGet("/g", () => "g");
+        }
+
+        public class Made(WebApplication app)
+        {
+            private readonly RouteGroupBuilder direct = Groups.Make(app);
+            private readonly RouteGroupBuilder extended = app.Extend();
+            private readonly RouteGroupBuilder computed = app.MapGroup(string.Concat("/", "h"));
+            private readonly IEndpointRouteBuilder built = WebApplication.CreateBuilder().Build();
+
+            public void Add()
+            {
+                direct.MapGet("/h", () => "h");
+                extended.MapGet("/i", () => "i");
+                computed.MapGet("/j", () => "j");
+                built.MapGet("/k", () => "k");
+            }
+        }
+
+        public static class Groups
+        {
+            public static RouteGroupBuilder Make(WebApplication app) => app.MapGroup("/made");
+
+            public static RouteGroupBuilder Extend(this WebApplication app) => app.MapGroup("/extended");
+        }
 
         public class Held
         {
@@ -325,8 +376,8 @@ public static class PartTests
         }
         """, doc =>
     {
-        Check.Equal("http:GET /c http:GET /d http:GET /field/a http:GET /property/b", Routes(doc), "the entry points");
-        CheckNote(doc, "1 route call uses a route builder from a field or property that the adapter cannot follow");
+        Check.Equal("http:GET /c http:GET /d http:GET /e http:GET /f http:GET /field/a http:GET /g http:GET /h http:GET /i http:GET /j http:GET /k http:GET /property/b", Routes(doc), "the entry points");
+        CheckNote(doc, "7 route calls use a route builder from a field or property that the adapter cannot follow");
     });
 
     /// <summary>Returns the IDs of a map's entry points, in their order.</summary>

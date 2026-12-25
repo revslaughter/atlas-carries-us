@@ -216,14 +216,17 @@ with `format: "xmldoc"`:
    `MapPatch`, `Map` (method `ANY`) and `MapMethods` (one route per
    method) on an ASP.NET Core route builder, with a constant pattern. The
    prefixes of `MapGroup` calls join in front; the plugin follows them
-   through locals, fluent calls, and the callers of a method that takes the
-   builder as a parameter, as `api.MapBooks()` passes `/api` into
+   through locals, fluent calls, and the callers of a method that takes
+   the builder as a parameter, as `api.MapBooks()` passes `/api` into
    `MapBooks`. For a builder in a field or property, the plugin reads the
    initializer, the expression body and the assignments in the declaring
-   type. When these give no single prefix, the route gets none, and a note
-   counts it. `MapMethods` reads constant strings and the members of
-   `HttpMethods`; a note counts each list that holds anything else. A
-   lambda makes an inline route of the registering method; a
+   type. When these give no single prefix, the route gets none, and a
+   note counts it. The note also counts a route when the plugin cannot
+   follow a value to a `WebApplication`: a constructor parameter, a
+   method of the project, a `MapGroup` prefix that is no constant, or
+   another expression. `MapMethods` reads constant strings and the
+   members of `HttpMethods`; a note counts each list that holds anything
+   else. A lambda makes an inline route of the registering method; a
    method group names its method as the handler.
 2. **Controllers.** A public class with `[ApiController]` or
    `[Controller]`, a base named `Controller` or `ControllerBase`, or a name

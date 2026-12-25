@@ -282,7 +282,7 @@ public sealed partial class Extraction
         return new Handler(registrar.Id, true, null);
     }
 
-    /// <summary>Returns the route prefixes that a route builder carries: the patterns of the <c>MapGroup</c> calls that made it, followed through locals, fluent calls, fields, properties and the callers of a method that takes the builder as a parameter.</summary>
+    /// <summary>Returns the route prefixes that a route builder carries: the patterns of the <c>MapGroup</c> calls that made it, followed through locals, fluent calls, fields, properties and the callers of a method that takes the builder as a parameter. Behind a field or property, it marks the prefix as lost where it cannot follow the value to a <c>WebApplication</c>.</summary>
     /// <param name="expr">The builder expression.</param>
     /// <param name="model">Its file's semantic model.</param>
     /// <param name="depth">The depth so far, to stop a long or circular chain.</param>
@@ -292,11 +292,16 @@ public sealed partial class Extraction
         var none = new HashSet<string>(StringComparer.Ordinal) { "" };
         if (depth > 12)
         {
-            return none;
+            return Unfollowed();
         }
         while (expr is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
         {
             expr = expr is ParenthesizedExpressionSyntax par ? par.Expression : ((PostfixUnaryExpressionSyntax)expr).Operand;
+        }
+        // The application itself is where every group starts, so it carries no prefix.
+        if (model.GetTypeInfo(expr).Type?.Name == "WebApplication")
+        {
+            return none;
         }
         switch (expr)
         {
@@ -307,10 +312,13 @@ public sealed partial class Extraction
                     var arg = Arg(inv.ArgumentList.Arguments, 0, "prefix");
                     if (arg is null || model.GetConstantValue(arg.Expression).Value is not string prefix)
                     {
+                        lostPrefix |= heldBuilders.Count > 0;
                         return inner;
                     }
                     return inner.Select(p => JoinRoute(p, prefix)).ToHashSet(StringComparer.Ordinal);
                 }
+                // A method of the map may add a group of its own, which the adapter does not follow.
+                lostPrefix |= heldBuilders.Count > 0 && model.GetSymbolInfo(inv).Symbol is IMethodSymbol called && Lookup(called.ReducedFrom ?? called) is not null;
                 return inner;
             case MemberAccessExpressionSyntax member when model.GetSymbolInfo(member).Symbol is IFieldSymbol or IPropertySymbol:
                 return HeldPrefixes(model.GetSymbolInfo(member).Symbol!, depth, seen);
@@ -323,7 +331,7 @@ public sealed partial class Extraction
                 if (sym is ILocalSymbol local)
                 {
                     var init = local.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<VariableDeclaratorSyntax>().FirstOrDefault()?.Initializer?.Value;
-                    return init is null ? none : Prefixes(init, Model(Workspace.RelPath(init.SyntaxTree, req.Root)), depth + 1, seen);
+                    return init is null ? Unfollowed() : Prefixes(init, Model(Workspace.RelPath(init.SyntaxTree, req.Root)), depth + 1, seen);
                 }
                 if (sym is IParameterSymbol param && param.ContainingSymbol is IMethodSymbol method && Lookup(method) is { } me && seen.Add(me))
                 {
@@ -336,11 +344,18 @@ public sealed partial class Extraction
                         }
                     }
                     seen.Remove(me);
-                    return found.Count > 0 ? found : none;
+                    return found.Count > 0 ? found : Unfollowed();
                 }
-                return none;
+                return Unfollowed();
         }
-        return none;
+        return Unfollowed();
+
+        // No prefix is known here; behind a field or property, one may be lost.
+        HashSet<string> Unfollowed()
+        {
+            lostPrefix |= heldBuilders.Count > 0;
+            return none;
+        }
     }
 
     /// <summary>Returns the prefixes of a route builder that a field or property of the map holds. It reads the initializer, the expression body and the assignments in the declaring type; when they give no single answer, it returns no prefix and marks the prefix as lost.</summary>
