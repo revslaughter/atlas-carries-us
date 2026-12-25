@@ -1,0 +1,64 @@
+# Config for the Clang adapter's test fixture: an invented lending library.
+# adapters/clang/check.sh maps it and compares the count snapshot, so the
+# adapter's plugin runs in every check of the adapter.
+version: 1
+project:
+  name: Lending library in C++ (fixture)
+  repo: revslaughter/atlas-carries-us
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+  description: |
+    An invented lending library that exercises every feature of the Clang
+    adapter. The headers in include/lending hold the types and the rules,
+    src holds their code, and two programs, lendctl and report, use them.
+
+    The fixture never builds; compile_commands.json gives the flags.
+languages:
+  - adapter: clang
+    root: ../../adapters/clang/testdata/fixture
+entryPoints:
+  - plugin: cpp-main
+regions:
+  - id: programs
+    name: Programs
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    paths: ["app", "tools/**"]
+    description: lendctl lends one book, and report prints a small catalogue.
+    readingTip: Open the entry points to start at each main.
+  - id: headers
+    name: Public headers
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    paths: ["include/**"]
+    description: The books, the lending rules, the storage contract and the catalogue.
+  - id: sources
+    name: Sources
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    paths: ["src", "src/**"]
+    description: The names that only one source file, or the library itself, can see.
+layout:
+  rows:
+    - [programs]
+    - [headers]
+    - [sources]
+tour:
+  - title: Programs, headers, sources
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      The programs sit on top and include the public headers. Each symbol
+      sits with the header that declares it, even when a source file in src
+      defines it.
+  - title: A loan
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: trace, symbol: "cpp:lending#Library.borrow" }
+    text: >-
+      borrow finds the book, asks may_borrow whether the member may take one
+      more, and remembers the book in the cache. find reaches the store
+      through the abstract class Store.
+  - title: A program
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: trace, entryPoint: "report" }
+    text: >-
+      The file bears the name main.cc, so the program takes the name of its
+      folder. main hands the function print to visit without a call of its
+      own, so that edge counts as heuristic.

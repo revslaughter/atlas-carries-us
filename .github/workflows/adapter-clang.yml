@@ -1,0 +1,19 @@
+# Checks the Clang adapter in its own toolchain image.
+name: Adapter clang
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/clang/**", "examples/lending-cpp/**", "examples/fmt/**", "corpus/cpp/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/clang/**", "examples/lending-cpp/**", "examples/fmt/**", "corpus/cpp/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: clang

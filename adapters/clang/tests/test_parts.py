@@ -177,6 +177,12 @@ class Small(unittest.TestCase):
         self.assertEqual(ids(map_files({"a.cc": code, "compile_commands.json": json.dumps([entry])})), {"cpp:<global>#big"})
         self.assertEqual(ids(map_files({"a.cc": code})), {"cpp:<global>#small"})
 
+    def test_an_option_takes_one_value_or_a_list(self) -> None:
+        """`defines: BIG=1` counts as `defines: [BIG=1]` does."""
+        files = {"a.cc": '#include "gen.h"\n#if BIG\nint big();\n#endif\n', "inc/gen.h": "int gen();\n"}
+        for options in [{"defines": "BIG=1", "includeDirs": "inc"}, {"defines": ["BIG=1"], "includeDirs": ["inc"]}]:
+            self.assertEqual(ids(map_files(files, options=options)), {"cpp:<global>#big", "cpp:<global>#gen"})
+
     def test_text_beyond_ascii_keeps_its_place(self) -> None:
         """Clang counts bytes, so letters of several bytes must not shift the text."""
         doc = map_files({"a.h": "/// Größe über alles.\nint größe(int länge = 3);\nint after(int x);\n"})

@@ -271,12 +271,19 @@ def some(names: list[str], limit: int = 5) -> str:
     return text if len(names) <= limit else f"{text} and {len(names) - limit} more"
 
 
+def as_list(value: object) -> list:
+    """Returns an option's list; a config may write one value without a list."""
+    if value is None or value == "":
+        return []
+    return value if isinstance(value, list) else [value]
+
+
 def fallback_flags(p: Project, options: dict) -> list[str]:
     """Builds the flags from the options, for files that no database names."""
     args = ["-std=" + str(options.get("std") or "c++20"), "-working-directory=" + p.root]
-    for d in options.get("includeDirs") or []:
+    for d in as_list(options.get("includeDirs")):
         args.append("-I" + os.path.normpath(os.path.join(p.root, str(d))))
-    for d in options.get("defines") or []:
+    for d in as_list(options.get("defines")):
         args.append("-D" + str(d))
     return args + extra_flags(p, options, p.root)
 
@@ -288,7 +295,7 @@ def extra_flags(p: Project, options: dict, directory: str) -> list[str]:
     from a config file that may travel with the code under analysis, so it
     passes the same list as a compile command.
     """
-    wanted = [str(f) for f in options.get("flags") or []]
+    wanted = [str(f) for f in as_list(options.get("flags"))]
     kept = keep_flags(wanted, directory)
     if wanted and not kept:
         note = f"The adapter knows none of the flags in the option flags ({some(wanted)}); it kept none."

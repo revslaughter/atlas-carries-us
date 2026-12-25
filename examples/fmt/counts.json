@@ -1,0 +1,32 @@
+{
+  "containers": {
+    "directory": 2,
+    "file": 18,
+    "package": 1
+  },
+  "symbols": {
+    "class": 72,
+    "constant": 408,
+    "constructor": 189,
+    "enum": 15,
+    "field": 299,
+    "function": 480,
+    "macro": 31,
+    "method": 733,
+    "struct": 284,
+    "trait": 1,
+    "type_alias": 178
+  },
+  "edges": {
+    "calls": 1991,
+    "extends": 83,
+    "field_type": 143,
+    "imports": 1,
+    "param_type": 745,
+    "return_type": 193
+  },
+  "entryPoints": 0,
+  "symbolsWithTests": 253,
+  "regions": 2,
+  "tourSteps": 5
+}

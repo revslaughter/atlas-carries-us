@@ -37,7 +37,7 @@ code that follows it rewrites most of those files.
 5. **Heuristic edges for templates.** Clang leaves a call open when it
    depends on a template parameter. The adapter then counts the arguments:
    when one candidate alone fits, it writes a `heuristic` edge, and none
-   otherwise. fmt shows why this pays: of about 4,250 call sites, some 635
+   otherwise. fmt shows why this pays: of about 4,250 call sites, some 650
    resolve this way.
 
 ## Answers to the open questions
