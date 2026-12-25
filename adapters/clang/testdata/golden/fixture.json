@@ -1,0 +1,5239 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-clang",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "cpp"
+    ],
+    "adapters": [
+      {
+        "name": "clang",
+        "version": "0.1.0",
+        "language": "cpp",
+        "root": ".",
+        "notes": [
+          "The map shows one build configuration: code that the preprocessor removes under the flags of the first unit that reads a file does not appear.",
+          "The adapter runs no build, so a header that the build writes is missing, and code that needs it reads wrong or not at all.",
+          "A template counts once, as written. A call that depends on a template parameter makes a heuristic edge when one function alone fits, and none otherwise.",
+          "A virtual call points at the declared function; the viewer follows overrides edges to the code that can run.",
+          "A call through a function pointer, a std::function or another callable object makes no edge. A function that a body names without a call makes a heuristic edge.",
+          "Calls in the initializers of variables and data members make no edges, and neither do destructors that run at the end of a scope.",
+          "When two source files define one function that a header declares, as for two systems, the symbol points at one of them.",
+          "Namespaces, using declarations and namespace aliases make no symbols, and neither does a class that the project only declares.",
+          "Plain comments (//) do not count as docs; the adapter reads Doxygen comments only.",
+          "The adapter finds tests of GoogleTest, Catch2 and doctest, by their macros.",
+          "Of 119 call sites, 35 resolved to the project's code, 78 to outside code, 3 to the one function that fits (heuristic), 2 go through a variable, and 1 stay open in a template."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "cpp:dir:app",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "app",
+      "path": "app",
+      "parent": "cpp:proj:lending",
+      "language": "cpp",
+      "unit": true
+    },
+    {
+      "id": "cpp:dir:include/lending",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "include/lending",
+      "path": "include/lending",
+      "parent": "cpp:proj:lending",
+      "language": "cpp",
+      "unit": true,
+      "doc": {
+        "raw": "\\dir include/lending\nThe public headers of the lending library.",
+        "format": "markdown",
+        "summary": "The public headers of the lending library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The public headers of the lending library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:dir:src",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src",
+      "path": "src",
+      "parent": "cpp:proj:lending",
+      "language": "cpp",
+      "unit": true
+    },
+    {
+      "id": "cpp:dir:src/store",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "src/store",
+      "path": "src/store",
+      "parent": "cpp:proj:lending",
+      "language": "cpp",
+      "unit": true
+    },
+    {
+      "id": "cpp:dir:tools/report",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "tools/report",
+      "path": "tools/report",
+      "parent": "cpp:proj:lending",
+      "language": "cpp",
+      "unit": true
+    },
+    {
+      "id": "cpp:file:app/lendctl.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "lendctl.cc",
+      "path": "app/lendctl.cc",
+      "parent": "cpp:dir:app",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:include/lending/book.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "book.h",
+      "path": "include/lending/book.h",
+      "parent": "cpp:dir:include/lending",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\file\nThe shared vocabulary of the lending library: books, genres and loans.\n\nEvery other file speaks these words.",
+        "format": "markdown",
+        "summary": "The shared vocabulary of the lending library: books, genres and loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The shared vocabulary of the lending library: books, genres and loans."
+          },
+          {
+            "type": "paragraph",
+            "text": "Every other file speaks these words."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:file:include/lending/catalogue.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "catalogue.h",
+      "path": "include/lending/catalogue.h",
+      "parent": "cpp:dir:include/lending",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\file\nThe catalogue: how readers search books, sort them and walk over them.",
+        "format": "markdown",
+        "summary": "The catalogue: how readers search books, sort them and walk over them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The catalogue: how readers search books, sort them and walk over them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:file:include/lending/library.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "library.h",
+      "path": "include/lending/library.h",
+      "parent": "cpp:dir:include/lending",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\file\nThe lending rules: who may borrow which book, and for how long.",
+        "format": "markdown",
+        "summary": "The lending rules: who may borrow which book, and for how long.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The lending rules: who may borrow which book, and for how long."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:file:include/lending/memory_store.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "memory_store.h",
+      "path": "include/lending/memory_store.h",
+      "parent": "cpp:dir:include/lending",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\file\nA store that keeps its books in memory, for tests and small libraries.",
+        "format": "markdown",
+        "summary": "A store that keeps its books in memory, for tests and small libraries.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store that keeps its books in memory, for tests and small libraries."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:file:include/lending/store.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "store.h",
+      "path": "include/lending/store.h",
+      "parent": "cpp:dir:include/lending",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\file\nThe storage contract: an abstract store, and a small cache in front of it.",
+        "format": "markdown",
+        "summary": "The storage contract: an abstract store, and a small cache in front of it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The storage contract: an abstract store, and a small cache in front of it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:file:src/book.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "book.cc",
+      "path": "src/book.cc",
+      "parent": "cpp:dir:src",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:src/catalogue.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "catalogue.cc",
+      "path": "src/catalogue.cc",
+      "parent": "cpp:dir:src",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:src/library.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "library.cc",
+      "path": "src/library.cc",
+      "parent": "cpp:dir:src",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:src/shelf_mark.h",
+      "kind": "file",
+      "languageKind": "header",
+      "name": "shelf_mark.h",
+      "path": "src/shelf_mark.h",
+      "parent": "cpp:dir:src",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:src/store/memory_store.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "memory_store.cc",
+      "path": "src/store/memory_store.cc",
+      "parent": "cpp:dir:src/store",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:file:tools/report/main.cc",
+      "kind": "file",
+      "languageKind": "source file",
+      "name": "main.cc",
+      "path": "tools/report/main.cc",
+      "parent": "cpp:dir:tools/report",
+      "language": "cpp"
+    },
+    {
+      "id": "cpp:proj:lending",
+      "kind": "package",
+      "languageKind": "project",
+      "name": "lending",
+      "path": ".",
+      "language": "cpp",
+      "doc": {
+        "raw": "\\mainpage The lending library\n\nAn invented library that lends books. Start at lending::Library.",
+        "format": "markdown",
+        "summary": "An invented library that lends books.",
+        "description": [
+          {
+            "type": "heading",
+            "level": 1,
+            "text": "The lending library"
+          },
+          {
+            "type": "paragraph",
+            "text": "An invented library that lends books. Start at [lending::Library](sym:cpp:lending#Library)."
+          }
+        ]
+      }
+    }
+  ],
+  "symbols": [
+    {
+      "id": "cpp:<anonymous>#parse_number",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "parse_number",
+      "parent": "cpp:file:app/lendctl.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "app/lendctl.cc",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Reads a number from an argument, or 0.",
+        "format": "markdown",
+        "summary": "Reads a number from an argument, or 0.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reads a number from an argument, or 0."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "const char *"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int parse_number(const char* text)"
+      }
+    },
+    {
+      "id": "cpp:<global>#main",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "cpp:file:app/lendctl.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "app/lendctl.cc",
+        "line": 16,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Lends the book that the first argument names to member 1.",
+        "format": "markdown",
+        "summary": "Lends the book that the first argument names to member 1.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends the book that the first argument names to member 1."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "argc",
+            "type": "int"
+          },
+          {
+            "name": "argv",
+            "type": "char **"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int main(int argc, char** argv)"
+      }
+    },
+    {
+      "id": "cpp:<global>#LENDING_VERSION",
+      "kind": "constant",
+      "languageKind": "macro",
+      "name": "LENDING_VERSION",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "The version of the library, as text.",
+        "format": "markdown",
+        "summary": "The version of the library, as text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The version of the library, as text."
+          }
+        ]
+      },
+      "value": "\"1.0\""
+    },
+    {
+      "id": "cpp:<global>#LENDING_CHECK",
+      "kind": "macro",
+      "languageKind": "function-like macro",
+      "name": "LENDING_CHECK",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Stops the program when `cond` does not hold.\n\\param cond the condition to check",
+        "format": "markdown",
+        "summary": "Stops the program when `cond` does not hold.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Stops the program when `cond` does not hold."
+          }
+        ],
+        "params": {
+          "cond": "the condition to check"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "cond",
+            "type": ""
+          }
+        ],
+        "results": [],
+        "text": "LENDING_CHECK(cond)"
+      }
+    },
+    {
+      "id": "cpp:lending#BookId",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "BookId",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "A book's catalogue number.",
+        "format": "markdown",
+        "summary": "A book's catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book's catalogue number."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      }
+    },
+    {
+      "id": "cpp:lending#MemberId",
+      "kind": "type_alias",
+      "languageKind": "typedef",
+      "name": "MemberId",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "A member's card number, the C way.",
+        "format": "markdown",
+        "summary": "A member's card number, the C way.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A member's card number, the C way."
+          }
+        ]
+      },
+      "type": {
+        "text": "long"
+      }
+    },
+    {
+      "id": "cpp:lending#kMaxLoans",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "kMaxLoans",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "How many books one member may hold at once.",
+        "format": "markdown",
+        "summary": "How many books one member may hold at once.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many books one member may hold at once."
+          }
+        ]
+      },
+      "type": {
+        "text": "const int"
+      },
+      "value": "3",
+      "modifiers": [
+        "constexpr"
+      ]
+    },
+    {
+      "id": "cpp:lending#Genre",
+      "kind": "enum",
+      "languageKind": "enum class",
+      "name": "Genre",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 32,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Says what kind of book a copy holds.",
+        "format": "markdown",
+        "summary": "Says what kind of book a copy holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says what kind of book a copy holds."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Genre.fiction",
+      "kind": "constant",
+      "languageKind": "enumerator",
+      "name": "fiction",
+      "parent": "cpp:lending#Genre",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 33,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Stories.",
+        "format": "markdown",
+        "summary": "Stories.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Stories."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Genre.science",
+      "kind": "constant",
+      "languageKind": "enumerator",
+      "name": "science",
+      "parent": "cpp:lending#Genre",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 34,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Facts about the world.",
+        "format": "markdown",
+        "summary": "Facts about the world.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Facts about the world."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Genre.history",
+      "kind": "constant",
+      "languageKind": "enumerator",
+      "name": "history",
+      "parent": "cpp:lending#Genre",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 35,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Facts about the past.",
+        "format": "markdown",
+        "summary": "Facts about the past.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Facts about the past."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Shelf",
+      "kind": "enum",
+      "languageKind": "enum",
+      "name": "Shelf",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 39,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Says where a copy sits, as plain numbers for older code.",
+        "format": "markdown",
+        "summary": "Says where a copy sits, as plain numbers for older code.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says where a copy sits, as plain numbers for older code."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Shelf.kBack",
+      "kind": "constant",
+      "languageKind": "enumerator",
+      "name": "kBack",
+      "parent": "cpp:lending#Shelf",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 39,
+        "endLine": 39
+      },
+      "value": "2"
+    },
+    {
+      "id": "cpp:lending#Shelf.kFront",
+      "kind": "constant",
+      "languageKind": "enumerator",
+      "name": "kFront",
+      "parent": "cpp:lending#Shelf",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 39,
+        "endLine": 39
+      },
+      "value": "1"
+    },
+    {
+      "id": "cpp:lending#Book",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Book",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 45,
+        "endLine": 52
+      },
+      "doc": {
+        "raw": "One copy of a book.\n\nA copy carries its catalogue number and its title, as printed.\n\\see Library",
+        "format": "markdown",
+        "summary": "One copy of a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One copy of a book."
+          },
+          {
+            "type": "paragraph",
+            "text": "A copy carries its catalogue number and its title, as printed."
+          }
+        ],
+        "seeAlso": [
+          "[Library](sym:cpp:lending#Library)"
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Book.id",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "id",
+      "parent": "cpp:lending#Book",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 46,
+        "endLine": 46
+      },
+      "doc": {
+        "raw": "The catalogue number.",
+        "format": "markdown",
+        "summary": "The catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The catalogue number."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "cpp:lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Book.title",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "title",
+      "parent": "cpp:lending#Book",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 47,
+        "endLine": 47
+      },
+      "doc": {
+        "raw": "The title, as printed.",
+        "format": "markdown",
+        "summary": "The title, as printed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The title, as printed."
+          }
+        ]
+      },
+      "type": {
+        "text": "std::string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Book.genre",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "genre",
+      "parent": "cpp:lending#Book",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 48,
+        "endLine": 48
+      },
+      "type": {
+        "text": "Genre",
+        "refs": [
+          "cpp:lending#Genre"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Tag",
+      "kind": "struct",
+      "languageKind": "union",
+      "name": "Tag",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 55,
+        "endLine": 58
+      },
+      "doc": {
+        "raw": "Holds either a number or a short code, in the same bytes.",
+        "format": "markdown",
+        "summary": "Holds either a number or a short code, in the same bytes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds either a number or a short code, in the same bytes."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Tag.number",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "number",
+      "parent": "cpp:lending#Tag",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 56,
+        "endLine": 56
+      },
+      "doc": {
+        "raw": "A numeric tag.",
+        "format": "markdown",
+        "summary": "A numeric tag.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A numeric tag."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Tag.code",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "code",
+      "parent": "cpp:lending#Tag",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 57,
+        "endLine": 57
+      },
+      "doc": {
+        "raw": "A short code.",
+        "format": "markdown",
+        "summary": "A short code.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A short code."
+          }
+        ]
+      },
+      "type": {
+        "text": "char[4]"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Loan",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Loan",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 61,
+        "endLine": 64
+      },
+      "doc": {
+        "raw": "Records that a member holds a book.",
+        "format": "markdown",
+        "summary": "Records that a member holds a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records that a member holds a book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Loan.book",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "book",
+      "parent": "cpp:lending#Loan",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 62,
+        "endLine": 62
+      },
+      "doc": {
+        "raw": "The book on loan.",
+        "format": "markdown",
+        "summary": "The book on loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book on loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "cpp:lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Loan.member",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "member",
+      "parent": "cpp:lending#Loan",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/book.h",
+        "line": 63,
+        "endLine": 63
+      },
+      "doc": {
+        "raw": "The member who holds it.",
+        "format": "markdown",
+        "summary": "The member who holds it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The member who holds it."
+          }
+        ]
+      },
+      "type": {
+        "text": "MemberId",
+        "refs": [
+          "cpp:lending#MemberId"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Numbered",
+      "kind": "trait",
+      "languageKind": "concept",
+      "name": "Numbered",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 22,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Holds for a type that carries a catalogue number, as Book does.",
+        "format": "markdown",
+        "summary": "Holds for a type that carries a catalogue number, as Book does.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds for a type that carries a catalogue number, as Book does."
+          }
+        ]
+      },
+      "typeParams": "<typename T>",
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#kShelvesFor",
+      "kind": "constant",
+      "languageKind": "variable template",
+      "name": "kShelvesFor",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 30,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "The number of shelves that a kind of item takes.",
+        "format": "markdown",
+        "summary": "The number of shelves that a kind of item takes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number of shelves that a kind of item takes."
+          }
+        ]
+      },
+      "typeParams": "<typename T>",
+      "value": "1",
+      "modifiers": [
+        "constexpr",
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#ItemName",
+      "kind": "struct",
+      "languageKind": "struct template",
+      "name": "ItemName",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 35,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Names a type of item, as the catalogue prints it.\n\\tparam T the type of the item",
+        "format": "markdown",
+        "summary": "Names a type of item, as the catalogue prints it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names a type of item, as the catalogue prints it."
+          }
+        ],
+        "typeParams": {
+          "T": "the type of the item"
+        }
+      },
+      "typeParams": "<typename T>",
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#ItemName.get",
+      "kind": "method",
+      "languageKind": "static member function",
+      "name": "get",
+      "parent": "cpp:lending#ItemName",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 38,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Returns the name of the type.",
+        "format": "markdown",
+        "summary": "Returns the name of the type.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the name of the type."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "const char *"
+          }
+        ],
+        "text": "static const char* get()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#ItemName<Book>",
+      "kind": "struct",
+      "languageKind": "explicit specialization",
+      "name": "ItemName<Book>",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 42,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "Names a book.",
+        "format": "markdown",
+        "summary": "Names a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names a book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#ItemName<Book>.get",
+      "kind": "method",
+      "languageKind": "static member function",
+      "name": "get",
+      "parent": "cpp:lending#ItemName<Book>",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 44,
+        "endLine": 44
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "const char *"
+          }
+        ],
+        "text": "static const char* get()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#ItemName<std::vector<T>>",
+      "kind": "struct",
+      "languageKind": "partial specialization",
+      "name": "ItemName<std::vector<T>>",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 48,
+        "endLine": 51
+      },
+      "doc": {
+        "raw": "Names a list after its items.",
+        "format": "markdown",
+        "summary": "Names a list after its items.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names a list after its items."
+          }
+        ]
+      },
+      "typeParams": "<typename T>"
+    },
+    {
+      "id": "cpp:lending#ItemName<std::vector<T>>.get",
+      "kind": "method",
+      "languageKind": "static member function",
+      "name": "get",
+      "parent": "cpp:lending#ItemName<std::vector<T>>",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 50,
+        "endLine": 50
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "const char *"
+          }
+        ],
+        "text": "static const char* get()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#Filter",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "Filter",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 54,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Decides whether a book belongs in a result.",
+        "format": "markdown",
+        "summary": "Decides whether a book belongs in a result.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Decides whether a book belongs in a result."
+          }
+        ]
+      },
+      "type": {
+        "text": "bool (*)(const Book &)",
+        "refs": [
+          "cpp:lending#Book"
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Entry",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Entry",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 57,
+        "endLine": 67
+      },
+      "doc": {
+        "raw": "One entry of the catalogue.",
+        "format": "markdown",
+        "summary": "One entry of the catalogue.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One entry of the catalogue."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Entry.shelf",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "shelf",
+      "parent": "cpp:lending#Entry",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 60,
+        "endLine": 60
+      },
+      "doc": {
+        "raw": "The shelf, for a book in the house.",
+        "format": "markdown",
+        "summary": "The shelf, for a book in the house.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The shelf, for a book in the house."
+          }
+        ]
+      },
+      "type": {
+        "text": "Shelf",
+        "refs": [
+          "cpp:lending#Shelf"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Entry.note",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "note",
+      "parent": "cpp:lending#Entry",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 61,
+        "endLine": 61
+      },
+      "doc": {
+        "raw": "The note, for a lost book.",
+        "format": "markdown",
+        "summary": "The note, for a lost book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The note, for a lost book."
+          }
+        ]
+      },
+      "type": {
+        "text": "const char *"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Entry.lost",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "lost",
+      "parent": "cpp:lending#Entry",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 63,
+        "endLine": 63
+      },
+      "doc": {
+        "raw": "Says which member of the union holds.",
+        "format": "markdown",
+        "summary": "Says which member of the union holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says which member of the union holds."
+          }
+        ]
+      },
+      "type": {
+        "text": "bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#same_state",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "same_state",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 66,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "Compares two entries by their state.",
+        "format": "markdown",
+        "summary": "Compares two entries by their state.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Compares two entries by their state."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "a",
+            "type": "const Entry &",
+            "refs": [
+              "cpp:lending#Entry"
+            ]
+          },
+          {
+            "name": "b",
+            "type": "const Entry &",
+            "refs": [
+              "cpp:lending#Entry"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "friend bool same_state(const Entry& a, const Entry& b)"
+      },
+      "modifiers": [
+        "friend"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Catalogue",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 79,
+        "endLine": 109
+      },
+      "doc": {
+        "raw": "Sorts and searches books.\n\nRead it with \\ref Catalogue::search, or walk it with visit(). See also\n`Entry` and the \\link Library lending rules\\endlink, and\n<a href=\"https://example.org/catalogue\">the manual</a>.\n\n\\note The catalogue copies each book.\n\\warning It does **not** lock.",
+        "format": "markdown",
+        "summary": "Sorts and searches books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Sorts and searches books."
+          },
+          {
+            "type": "paragraph",
+            "text": "Read it with [Catalogue::search](sym:cpp:lending#Catalogue.search), or walk it with [visit()](sym:cpp:lending#Catalogue.visit). See also `Entry` and the [lending rules](sym:cpp:lending#Library), and [the manual](https://example.org/catalogue)."
+          }
+        ],
+        "tags": [
+          {
+            "name": "note",
+            "text": "The catalogue copies each book."
+          },
+          {
+            "name": "warning",
+            "text": "It does **not** lock."
+          }
+        ]
+      },
+      "satisfies": [
+        "std::vector<Book>"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.kPage",
+      "kind": "constant",
+      "languageKind": "static constant",
+      "name": "kPage",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 82,
+        "endLine": 82
+      },
+      "doc": {
+        "raw": "The most books that one search returns.",
+        "format": "markdown",
+        "summary": "The most books that one search returns.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The most books that one search returns."
+          }
+        ]
+      },
+      "type": {
+        "text": "const int"
+      },
+      "value": "20",
+      "modifiers": [
+        "constexpr",
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.operator()",
+      "kind": "method",
+      "languageKind": "operator",
+      "name": "operator()",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 95,
+        "endLine": 95
+      },
+      "doc": {
+        "raw": "Compares two books by number, for sorting.",
+        "format": "markdown",
+        "summary": "Compares two books by number, for sorting.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Compares two books by number, for sorting."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "a",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          },
+          {
+            "name": "b",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "bool operator()(const Book& a, const Book& b) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.visit",
+      "kind": "method",
+      "languageKind": "member function template",
+      "name": "visit",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 98,
+        "endLine": 101
+      },
+      "doc": {
+        "raw": "Calls a visitor with each book.",
+        "format": "markdown",
+        "summary": "Calls a visitor with each book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Calls a visitor with each book."
+          }
+        ]
+      },
+      "typeParams": "<typename Visitor>",
+      "signature": {
+        "params": [
+          {
+            "name": "visitor",
+            "type": "Visitor &&"
+          }
+        ],
+        "results": [],
+        "text": "template <typename Visitor> void visit(Visitor&& visitor) const"
+      },
+      "modifiers": [
+        "const",
+        "public",
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.operator List*",
+      "kind": "method",
+      "languageKind": "conversion operator",
+      "name": "operator List*",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 104,
+        "endLine": 105
+      },
+      "doc": {
+        "raw": "Copies the catalogue into another kind of list.",
+        "format": "markdown",
+        "summary": "Copies the catalogue into another kind of list.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Copies the catalogue into another kind of list."
+          }
+        ]
+      },
+      "typeParams": "<typename List>",
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "List *"
+          }
+        ],
+        "text": "template <typename List> operator List*() const"
+      },
+      "modifiers": [
+        "const",
+        "public",
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#number_of",
+      "kind": "function",
+      "languageKind": "function template",
+      "name": "number_of",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 114,
+        "endLine": 117
+      },
+      "doc": {
+        "raw": "Returns the number of an item.",
+        "format": "markdown",
+        "summary": "Returns the number of an item.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the number of an item."
+          }
+        ]
+      },
+      "typeParams": "<Numbered T>",
+      "signature": {
+        "params": [
+          {
+            "name": "item",
+            "type": "const T &",
+            "refs": [
+              "cpp:lending#Numbered"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "BookId",
+            "refs": [
+              "cpp:lending#BookId"
+            ]
+          }
+        ],
+        "text": "template <Numbered T> BookId number_of(const T& item)"
+      },
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#label",
+      "kind": "function",
+      "languageKind": "function template",
+      "name": "label",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 120,
+        "endLine": 125
+      },
+      "doc": {
+        "raw": "Writes one item for a reader.",
+        "format": "markdown",
+        "summary": "Writes one item for a reader.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes one item for a reader."
+          }
+        ]
+      },
+      "typeParams": "<typename T>",
+      "signature": {
+        "params": [
+          {
+            "name": "item",
+            "type": "const T &"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::string"
+          }
+        ],
+        "text": "template <typename T> std::string label(const T& item)"
+      },
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:<global>#LENDING_BRANCH",
+      "kind": "macro",
+      "languageKind": "function-like macro",
+      "name": "LENDING_BRANCH",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 131,
+        "endLine": 133
+      },
+      "doc": {
+        "raw": "Declares a pair of functions that open and close a branch.",
+        "format": "markdown",
+        "summary": "Declares a pair of functions that open and close a branch.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Declares a pair of functions that open and close a branch."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "name",
+            "type": ""
+          }
+        ],
+        "results": [],
+        "text": "LENDING_BRANCH(name)"
+      }
+    },
+    {
+      "id": "cpp:lending#close_harbour",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "close_harbour",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 135,
+        "endLine": 135
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void close_harbour()"
+      }
+    },
+    {
+      "id": "cpp:lending#open_harbour",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "open_harbour",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/catalogue.h",
+        "line": 135,
+        "endLine": 135
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void open_harbour()"
+      }
+    },
+    {
+      "id": "cpp:lending#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "cpp:file:include/lending/library.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 24,
+        "endLine": 75
+      },
+      "doc": {
+        "raw": "Applies the lending rules to the books of one store.\n\nA library never owns its books; it reaches them through a Store.\n\n```\nlending::MemoryStore store;\nlending::Library library(store);\nlibrary.borrow(7, 1);\n```",
+        "format": "markdown",
+        "summary": "Applies the lending rules to the books of one store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to the books of one store."
+          },
+          {
+            "type": "paragraph",
+            "text": "A library never owns its books; it reaches them through a Store."
+          },
+          {
+            "type": "code",
+            "code": "lending::MemoryStore store;\nlending::Library library(store);\nlibrary.borrow(7, 1);",
+            "language": "cpp"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#Library.Refusal",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "Refusal",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 27,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Tells a caller why a loan failed.",
+        "format": "markdown",
+        "summary": "Tells a caller why a loan failed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells a caller why a loan failed."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.Refusal.book",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "book",
+      "parent": "cpp:lending#Library.Refusal",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 28,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "The book that stays on the shelf.",
+        "format": "markdown",
+        "summary": "The book that stays on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book that stays on the shelf."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "cpp:lending#BookId"
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.Refusal.reason",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "reason",
+      "parent": "cpp:lending#Library.Refusal",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 29,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Why, in words.",
+        "format": "markdown",
+        "summary": "Why, in words.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Why, in words."
+          }
+        ]
+      },
+      "type": {
+        "text": "std::string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.open_loans",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "open_loans",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 69,
+        "endLine": 69
+      },
+      "doc": {
+        "raw": "Says how many loans stand open.",
+        "format": "markdown",
+        "summary": "Says how many loans stand open.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says how many loans stand open."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int open_loans() const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.store_",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "store_",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 72,
+        "endLine": 72
+      },
+      "doc": {
+        "raw": "Where the books live.",
+        "format": "markdown",
+        "summary": "Where the books live.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where the books live."
+          }
+        ]
+      },
+      "type": {
+        "text": "Store &",
+        "refs": [
+          "cpp:lending#Store"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.loans_",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "loans_",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 73,
+        "endLine": 73
+      },
+      "doc": {
+        "raw": "The open loans.",
+        "format": "markdown",
+        "summary": "The open loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The open loans."
+          }
+        ]
+      },
+      "type": {
+        "text": "std::vector<Loan>",
+        "refs": [
+          "cpp:lending#Loan"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.cache_",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "cache_",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "include/lending/library.h",
+        "line": 74,
+        "endLine": 74
+      },
+      "doc": {
+        "raw": "Recent lookups.",
+        "format": "markdown",
+        "summary": "Recent lookups.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Recent lookups."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookCache",
+        "refs": [
+          "cpp:lending#BookCache"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "cpp:file:include/lending/memory_store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/memory_store.h",
+        "line": 12,
+        "endLine": 32
+      },
+      "doc": {
+        "raw": "Keeps books in a map, in memory.",
+        "format": "markdown",
+        "summary": "Keeps books in a map, in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in a map, in memory."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.MemoryStore",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "MemoryStore",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/memory_store.h",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Makes an empty store.",
+        "format": "markdown",
+        "summary": "Makes an empty store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes an empty store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "MemoryStore() = default"
+      },
+      "modifiers": [
+        "defaulted",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:20",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "MemoryStore",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/memory_store.h",
+        "line": 20,
+        "endLine": 20
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "",
+            "type": "const MemoryStore &",
+            "refs": [
+              "cpp:lending#MemoryStore"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "MemoryStore(const MemoryStore&) = delete"
+      },
+      "modifiers": [
+        "deleted",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.books_",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "books_",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "include/lending/memory_store.h",
+        "line": 30,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "The books, by number.",
+        "format": "markdown",
+        "summary": "The books, by number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The books, by number."
+          }
+        ]
+      },
+      "type": {
+        "text": "std::map<BookId, Book>",
+        "refs": [
+          "cpp:lending#BookId",
+          "cpp:lending#Book"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cpp:lending#Store",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Store",
+      "parent": "cpp:file:include/lending/store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 18,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Keeps books somewhere: in memory, in a file or in a database.\n\nEach implementation overrides every member function.",
+        "format": "markdown",
+        "summary": "Keeps books somewhere: in memory, in a file or in a database.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books somewhere: in memory, in a file or in a database."
+          },
+          {
+            "type": "paragraph",
+            "text": "Each implementation overrides every member function."
+          }
+        ]
+      },
+      "modifiers": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "cpp:lending#Store.~Store",
+      "kind": "method",
+      "languageKind": "destructor",
+      "name": "~Store",
+      "parent": "cpp:lending#Store",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 20,
+        "endLine": 20
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "virtual ~Store() = defaul"
+      },
+      "modifiers": [
+        "defaulted",
+        "noexcept",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#Store.find",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "find",
+      "parent": "cpp:lending#Store",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 28,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "Finds a book by its catalogue number.\n\n@param id the catalogue number\n@return the book, or nothing when the store holds no such book",
+        "format": "markdown",
+        "summary": "Finds a book by its catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its catalogue number."
+          }
+        ],
+        "params": {
+          "id": "the catalogue number"
+        },
+        "returns": "the book, or nothing when the store holds no such book"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cpp:lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::optional<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "virtual std::optional<Book> find(BookId id) const = 0"
+      },
+      "modifiers": [
+        "abstract",
+        "const",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#Store.save",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "save",
+      "parent": "cpp:lending#Store",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Saves a book, and replaces any book with the same number.",
+        "format": "markdown",
+        "summary": "Saves a book, and replaces any book with the same number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, and replaces any book with the same number."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "virtual void save(const Book& book) = 0"
+      },
+      "modifiers": [
+        "abstract",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#Store.all",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "all",
+      "parent": "cpp:lending#Store",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 34,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Lists every book, in no fixed order.",
+        "format": "markdown",
+        "summary": "Lists every book, in no fixed order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every book, in no fixed order."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "std::vector<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "virtual std::vector<Book> all() const = 0"
+      },
+      "modifiers": [
+        "abstract",
+        "const",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#Cache",
+      "kind": "class",
+      "languageKind": "class template",
+      "name": "Cache",
+      "parent": "cpp:file:include/lending/store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 40,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Remembers the last values that a lookup returned.\n\n\\tparam T the type of the values",
+        "format": "markdown",
+        "summary": "Remembers the last values that a lookup returned.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Remembers the last values that a lookup returned."
+          }
+        ],
+        "typeParams": {
+          "T": "the type of the values"
+        }
+      },
+      "typeParams": "<typename T>",
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#Cache.put",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "put",
+      "parent": "cpp:lending#Cache",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 44,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "Remembers a value under a key.",
+        "format": "markdown",
+        "summary": "Remembers a value under a key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Remembers a value under a key."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "int"
+          },
+          {
+            "name": "value",
+            "type": "T"
+          }
+        ],
+        "results": [],
+        "text": "void put(int key, T value)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Cache.size",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "size",
+      "parent": "cpp:lending#Cache",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 50,
+        "endLine": 50
+      },
+      "doc": {
+        "raw": "Says how many values the cache holds.",
+        "format": "markdown",
+        "summary": "Says how many values the cache holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says how many values the cache holds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "std::size_t"
+          }
+        ],
+        "text": "std::size_t size() const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Cache.items_",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "items_",
+      "parent": "cpp:lending#Cache",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 53,
+        "endLine": 53
+      },
+      "doc": {
+        "raw": "The values, by key.",
+        "format": "markdown",
+        "summary": "The values, by key.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The values, by key."
+          }
+        ]
+      },
+      "type": {
+        "text": "std::map<int, T>"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "cpp:lending#Cache.get",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "get",
+      "parent": "cpp:lending#Cache",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 56,
+        "endLine": 61
+      },
+      "doc": {
+        "raw": "Returns the value under a key, if the cache holds one.",
+        "format": "markdown",
+        "summary": "Returns the value under a key, if the cache holds one.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the value under a key, if the cache holds one."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "key",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::optional<T>"
+          }
+        ],
+        "text": "std::optional<T> get(int key) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#find_or",
+      "kind": "function",
+      "languageKind": "function template",
+      "name": "find_or",
+      "parent": "cpp:file:include/lending/store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 69,
+        "endLine": 73
+      },
+      "doc": {
+        "raw": "Returns the value under a key, or a fallback.\n\n\\tparam T the type of the values\n\\param cache the cache to read\n\\param key the key to look up\n\\param fallback the value to return when the key is missing",
+        "format": "markdown",
+        "summary": "Returns the value under a key, or a fallback.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the value under a key, or a fallback."
+          }
+        ],
+        "params": {
+          "cache": "the cache to read",
+          "key": "the key to look up",
+          "fallback": "the value to return when the key is missing"
+        },
+        "typeParams": {
+          "T": "the type of the values"
+        }
+      },
+      "typeParams": "<typename T>",
+      "signature": {
+        "params": [
+          {
+            "name": "cache",
+            "type": "const Cache<T> &",
+            "refs": [
+              "cpp:lending#Cache"
+            ]
+          },
+          {
+            "name": "key",
+            "type": "int"
+          },
+          {
+            "name": "fallback",
+            "type": "T"
+          }
+        ],
+        "results": [
+          {
+            "type": "T"
+          }
+        ],
+        "text": "template <typename T> T find_or(const Cache<T>& cache, int key, T fallback)"
+      },
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#CacheOf",
+      "kind": "type_alias",
+      "languageKind": "alias template",
+      "name": "CacheOf",
+      "parent": "cpp:file:include/lending/store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 76,
+        "endLine": 77
+      },
+      "doc": {
+        "raw": "A cache of books, as most callers need one.",
+        "format": "markdown",
+        "summary": "A cache of books, as most callers need one.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A cache of books, as most callers need one."
+          }
+        ]
+      },
+      "typeParams": "<typename T>",
+      "type": {
+        "text": "Cache<T>",
+        "refs": [
+          "cpp:lending#Cache"
+        ]
+      },
+      "modifiers": [
+        "template"
+      ]
+    },
+    {
+      "id": "cpp:lending#BookCache",
+      "kind": "type_alias",
+      "languageKind": "type alias",
+      "name": "BookCache",
+      "parent": "cpp:file:include/lending/store.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "include/lending/store.h",
+        "line": 80,
+        "endLine": 80
+      },
+      "doc": {
+        "raw": "The cache that a library keeps in front of its store.",
+        "format": "markdown",
+        "summary": "The cache that a library keeps in front of its store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The cache that a library keeps in front of its store."
+          }
+        ]
+      },
+      "type": {
+        "text": "CacheOf<Book>",
+        "refs": [
+          "cpp:lending#CacheOf",
+          "cpp:lending#Book"
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#loans_made",
+      "kind": "variable",
+      "languageKind": "variable",
+      "name": "loans_made",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/book.cc",
+        "line": 8,
+        "endLine": 8
+      },
+      "doc": {
+        "raw": "Counts the loans that the library made since it started.",
+        "format": "markdown",
+        "summary": "Counts the loans that the library made since it started.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the loans that the library made since it started."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "extern"
+      ]
+    },
+    {
+      "id": "cpp:lending::<anonymous>#quoted",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "quoted",
+      "parent": "cpp:file:src/book.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/book.cc",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Puts a title in quotes.",
+        "format": "markdown",
+        "summary": "Puts a title in quotes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Puts a title in quotes."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "const std::string &"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::string"
+          }
+        ],
+        "text": "std::string quoted(const std::string& text)"
+      }
+    },
+    {
+      "id": "cpp:lending#Book.operator==",
+      "kind": "method",
+      "languageKind": "operator",
+      "name": "operator==",
+      "parent": "cpp:lending#Book",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/book.cc",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Reports whether two copies carry the same number.",
+        "format": "markdown",
+        "summary": "Reports whether two copies carry the same number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether two copies carry the same number."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "other",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "bool operator==(const Book& other) const noexcept"
+      },
+      "modifiers": [
+        "const",
+        "noexcept",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#fail",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "fail",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/book.cc",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Stops the program with a message.\n\n@param what the condition that failed\n@throws std::logic_error always, when the build allows exceptions",
+        "format": "markdown",
+        "summary": "Stops the program with a message.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Stops the program with a message."
+          }
+        ],
+        "params": {
+          "what": "the condition that failed"
+        },
+        "throws": [
+          {
+            "type": "std::logic_error",
+            "text": "always, when the build allows exceptions"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "what",
+            "type": "const char *"
+          }
+        ],
+        "results": [],
+        "text": "void fail(const char* what)"
+      },
+      "annotations": [
+        "[[noreturn]]"
+      ]
+    },
+    {
+      "id": "cpp:lending#describe",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "describe",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/book.cc",
+        "line": 21,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "Formats a book for a person to read.",
+        "format": "markdown",
+        "summary": "Formats a book for a person to read.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Formats a book for a person to read."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::string"
+          }
+        ],
+        "text": "std::string describe(const Book& book)"
+      }
+    },
+    {
+      "id": "cpp:lending#describe@include/lending/book.h:78",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "describe",
+      "parent": "cpp:file:include/lending/book.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/book.cc",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Formats a book with a prefix.\n\n\\deprecated Use describe(const Book&) and add the prefix yourself.",
+        "format": "markdown",
+        "summary": "Formats a book with a prefix.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Formats a book with a prefix."
+          }
+        ],
+        "deprecated": "Use describe(const Book&) and add the prefix yourself."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          },
+          {
+            "name": "prefix",
+            "type": "const std::string &"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::string"
+          }
+        ],
+        "text": "std::string describe(const Book& book, const std::string& prefix)"
+      }
+    },
+    {
+      "id": "cpp:lending#Catalogue.add",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "add",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 10,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Adds a book.",
+        "format": "markdown",
+        "summary": "Adds a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds a book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "Book",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Catalogue &",
+            "refs": [
+              "cpp:lending#Catalogue"
+            ]
+          }
+        ],
+        "text": "Catalogue& add(Book book)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.search",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "search",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 15,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Returns the books that a filter lets through.\n\n\\param filter the test that each book must pass\n\\retval empty no book passed",
+        "format": "markdown",
+        "summary": "Returns the books that a filter lets through.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the books that a filter lets through."
+          }
+        ],
+        "params": {
+          "filter": "the test that each book must pass"
+        },
+        "returns": "`empty`: no book passed"
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "filter",
+            "type": "Filter",
+            "refs": [
+              "cpp:lending#Filter"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::vector<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::vector<Book> search(Filter filter) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.search@include/lending/catalogue.h:92",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "search",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 23,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Returns the books that a filter lets through.\n\n\\param filter the test that each book must pass\n\\retval empty no book passed",
+        "format": "markdown",
+        "summary": "Returns the books that a filter lets through.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the books that a filter lets through."
+          }
+        ],
+        "params": {
+          "filter": "the test that each book must pass"
+        },
+        "returns": "`empty`: no book passed",
+        "tags": [
+          {
+            "name": "inherited",
+            "text": "Copied from [Catalogue::search](sym:cpp:lending#Catalogue.search)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "filter",
+            "type": "const std::function<bool (const Book &)> &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "optional": true,
+            "default": "kPage"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::vector<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::vector<Book> search(const std::function<bool(const Book&)>& filter, int limit = kPage) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Catalogue.sort",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "sort",
+      "parent": "cpp:lending#Catalogue",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Sorts the books by number.",
+        "format": "markdown",
+        "summary": "Sorts the books by number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Sorts the books by number."
+          }
+        ],
+        "deprecated": "Add the books in order."
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "void sort()"
+      },
+      "modifiers": [
+        "deprecated",
+        "public"
+      ],
+      "annotations": [
+        "[[deprecated(\"Add the books in order.\")]]"
+      ]
+    },
+    {
+      "id": "cpp:lending#half",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "half",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 33,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Halves a number of books, and halves a number of loans.",
+        "format": "markdown",
+        "summary": "Halves a number of books, and halves a number of loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Halves a number of books, and halves a number of loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "books",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int half(int books)"
+      }
+    },
+    {
+      "id": "cpp:lending#half@include/lending/catalogue.h:128",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "half",
+      "parent": "cpp:file:include/lending/catalogue.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 35,
+        "endLine": 35
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loans",
+            "type": "long"
+          }
+        ],
+        "results": [
+          {
+            "type": "long"
+          }
+        ],
+        "text": "long half(long loans)"
+      }
+    },
+    {
+      "id": "cpp:lending#is_fiction",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "is_fiction",
+      "parent": "cpp:file:src/catalogue.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 38,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Tells fiction from the rest.",
+        "format": "markdown",
+        "summary": "Tells fiction from the rest.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells fiction from the rest."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "static bool is_fiction(const Book& book)"
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#fiction_of",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "fiction_of",
+      "parent": "cpp:file:src/catalogue.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 41,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "Lists the fiction of a catalogue.",
+        "format": "markdown",
+        "summary": "Lists the fiction of a catalogue.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the fiction of a catalogue."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "catalogue",
+            "type": "const Catalogue &",
+            "refs": [
+              "cpp:lending#Catalogue"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::vector<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::vector<Book> fiction_of(const Catalogue& catalogue)"
+      }
+    },
+    {
+      "id": "cpp:lending#count_marks",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "count_marks",
+      "parent": "cpp:file:src/catalogue.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/catalogue.cc",
+        "line": 44,
+        "endLine": 48
+      },
+      "doc": {
+        "raw": "Counts the books of a catalogue, and their marks.",
+        "format": "markdown",
+        "summary": "Counts the books of a catalogue, and their marks.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books of a catalogue, and their marks."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "catalogue",
+            "type": "const Catalogue &",
+            "refs": [
+              "cpp:lending#Catalogue"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int count_marks(const Catalogue& catalogue)"
+      }
+    },
+    {
+      "id": "cpp:lending#may_borrow",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "may_borrow",
+      "parent": "cpp:file:src/library.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/library.cc",
+        "line": 11,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "Says whether a member may take one more book.",
+        "format": "markdown",
+        "summary": "Says whether a member may take one more book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says whether a member may take one more book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loans",
+            "type": "const std::vector<Loan> &",
+            "refs": [
+              "cpp:lending#Loan"
+            ]
+          },
+          {
+            "name": "member",
+            "type": "MemberId",
+            "refs": [
+              "cpp:lending#MemberId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "static bool may_borrow(const std::vector<Loan>& loans, MemberId member)"
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.Library",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "Library",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 16,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "Makes a library on top of a store.\n\n\\param store the store that holds the books; it must outlive the library",
+        "format": "markdown",
+        "summary": "Makes a library on top of a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a library on top of a store."
+          }
+        ],
+        "params": {
+          "store": "the store that holds the books; it must outlive the library"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "store",
+            "type": "Store &",
+            "refs": [
+              "cpp:lending#Store"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "explicit Library(Store& store)"
+      },
+      "modifiers": [
+        "explicit",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.~Library",
+      "kind": "method",
+      "languageKind": "destructor",
+      "name": "~Library",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 18,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "Closes the library.",
+        "format": "markdown",
+        "summary": "Closes the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Closes the library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [],
+        "text": "~Library()"
+      },
+      "modifiers": [
+        "defaulted",
+        "noexcept",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.borrow",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "borrow",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 20,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Lends a book to a member.\n\n- The book must sit on the shelf.\n- The member must hold fewer than kMaxLoans books.\n\n\\param[in] id the book's catalogue number\n\\param[in] member the member's card number\n\\return the loan\n\\throws Library::Refusal when the rules forbid the loan\n\\since 1.0",
+        "format": "markdown",
+        "summary": "Lends a book to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book to a member."
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "The book must sit on the shelf.",
+              "The member must hold fewer than kMaxLoans books."
+            ]
+          }
+        ],
+        "since": "1.0",
+        "params": {
+          "id": "the book's catalogue number",
+          "member": "the member's card number"
+        },
+        "returns": "the loan",
+        "throws": [
+          {
+            "type": "Library::Refusal",
+            "text": "when the rules forbid the loan"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cpp:lending#BookId"
+            ]
+          },
+          {
+            "name": "member",
+            "type": "MemberId",
+            "refs": [
+              "cpp:lending#MemberId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "cpp:lending#Loan"
+            ]
+          }
+        ],
+        "text": "Loan borrow(BookId id, MemberId member)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.give_back",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "give_back",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 35,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "Takes a book back.\n\\param loan the loan that ends",
+        "format": "markdown",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ],
+        "params": {
+          "loan": "the loan that ends"
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "loan",
+            "type": "const Loan &",
+            "refs": [
+              "cpp:lending#Loan"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "void give_back(const Loan& loan)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.find",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "find",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 39,
+        "endLine": 42
+      },
+      "doc": {
+        "raw": "Finds a book by number.",
+        "format": "markdown",
+        "summary": "Finds a book by number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by number."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cpp:lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::optional<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::optional<Book> find(BookId id) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.find@include/lending/library.h:60",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "find",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 44,
+        "endLine": 49
+      },
+      "doc": {
+        "raw": "Finds a book by its title.",
+        "format": "markdown",
+        "summary": "Finds a book by its title.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its title."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "title",
+            "type": "const std::string &"
+          }
+        ],
+        "results": [
+          {
+            "type": "std::optional<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::optional<Book> find(const std::string& title) const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.operator bool",
+      "kind": "method",
+      "languageKind": "conversion operator",
+      "name": "operator bool",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 51,
+        "endLine": 51
+      },
+      "doc": {
+        "raw": "Says whether the library has open loans.",
+        "format": "markdown",
+        "summary": "Says whether the library has open loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says whether the library has open loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "explicit operator bool() const"
+      },
+      "modifiers": [
+        "const",
+        "explicit",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#Library.in_memory",
+      "kind": "method",
+      "languageKind": "static member function",
+      "name": "in_memory",
+      "parent": "cpp:lending#Library",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 53,
+        "endLine": 56
+      },
+      "doc": {
+        "raw": "Makes a library with an empty store in memory.",
+        "format": "markdown",
+        "summary": "Makes a library with an empty store in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a library with an empty store in memory."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "std::unique_ptr<Library>",
+            "refs": [
+              "cpp:lending#Library"
+            ]
+          }
+        ],
+        "text": "static std::unique_ptr<Library> in_memory()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#operator<<",
+      "kind": "function",
+      "languageKind": "operator",
+      "name": "operator<<",
+      "parent": "cpp:file:include/lending/library.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 58,
+        "endLine": 60
+      },
+      "doc": {
+        "raw": "Writes a short report of a library to a stream.",
+        "format": "markdown",
+        "summary": "Writes a short report of a library to a stream.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes a short report of a library to a stream."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "out",
+            "type": "std::ostream &"
+          },
+          {
+            "name": "library",
+            "type": "const Library &",
+            "refs": [
+              "cpp:lending#Library"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::ostream &"
+          }
+        ],
+        "text": "std::ostream& operator<<(std::ostream& out, const Library& library)"
+      }
+    },
+    {
+      "id": "cpp:lending#total_loans",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "total_loans",
+      "parent": "cpp:file:include/lending/library.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/library.cc",
+        "line": 62,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "Counts the open loans of every library in a list.",
+        "format": "markdown",
+        "summary": "Counts the open loans of every library in a list.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the open loans of every library in a list."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "libraries",
+            "type": "const std::vector<const Library *> &",
+            "refs": [
+              "cpp:lending#Library"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int total_loans(const std::vector<const Library*>& libraries)"
+      }
+    },
+    {
+      "id": "cpp:lending#ShelfMark",
+      "kind": "struct",
+      "languageKind": "struct",
+      "name": "ShelfMark",
+      "parent": "cpp:file:src/shelf_mark.h",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/shelf_mark.h",
+        "line": 9,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "The mark on a book's spine.",
+        "format": "markdown",
+        "summary": "The mark on a book's spine.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The mark on a book's spine."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpp:lending#ShelfMark.number",
+      "kind": "field",
+      "languageKind": "data member",
+      "name": "number",
+      "parent": "cpp:lending#ShelfMark",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/shelf_mark.h",
+        "line": 10,
+        "endLine": 10
+      },
+      "doc": {
+        "raw": "The number on the mark.",
+        "format": "markdown",
+        "summary": "The number on the mark.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The number on the mark."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#ShelfMark.shelf_mark",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "shelf_mark",
+      "parent": "cpp:lending#ShelfMark",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/shelf_mark.h",
+        "line": 13,
+        "endLine": 13
+      },
+      "doc": {
+        "raw": "Returns the text of the mark. Größe zählt nicht.",
+        "format": "markdown",
+        "summary": "Returns the text of the mark.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the text of the mark. Größe zählt nicht."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "std::string"
+          }
+        ],
+        "text": "std::string shelf_mark() const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#ShelfMark.width",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "width",
+      "parent": "cpp:lending#ShelfMark",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/shelf_mark.h",
+        "line": 15,
+        "endLine": 15
+      },
+      "doc": {
+        "raw": "Returns how many characters the mark takes.",
+        "format": "markdown",
+        "summary": "Returns how many characters the mark takes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns how many characters the mark takes."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int width() const"
+      },
+      "modifiers": [
+        "const",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.made_",
+      "kind": "field",
+      "languageKind": "static data member",
+      "name": "made_",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 6,
+        "endLine": 6
+      },
+      "doc": {
+        "raw": "How many stores the program made.",
+        "format": "markdown",
+        "summary": "How many stores the program made.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many stores the program made."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "private",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:18",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "MemoryStore",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 8,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Makes a store that holds the given books.",
+        "format": "markdown",
+        "summary": "Makes a store that holds the given books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a store that holds the given books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "books",
+            "type": "const std::vector<Book> &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "explicit MemoryStore(const std::vector<Book>& books)"
+      },
+      "modifiers": [
+        "explicit",
+        "public"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.find",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "find",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 13,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Finds a book by its catalogue number.\n\n@param id the catalogue number\n@return the book, or nothing when the store holds no such book",
+        "format": "markdown",
+        "summary": "Finds a book by its catalogue number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its catalogue number."
+          }
+        ],
+        "params": {
+          "id": "the catalogue number"
+        },
+        "returns": "the book, or nothing when the store holds no such book",
+        "tags": [
+          {
+            "name": "inherited",
+            "text": "Copied from [Store::find](sym:cpp:lending#Store.find)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "BookId",
+            "refs": [
+              "cpp:lending#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "std::optional<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::optional<Book> find(BookId id) const override"
+      },
+      "modifiers": [
+        "const",
+        "override",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.save",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "save",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Saves a book, and replaces any book with the same number.",
+        "format": "markdown",
+        "summary": "Saves a book, and replaces any book with the same number.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, and replaces any book with the same number."
+          }
+        ],
+        "tags": [
+          {
+            "name": "inherited",
+            "text": "Copied from [Store::save](sym:cpp:lending#Store.save)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "void save(const Book& book) override"
+      },
+      "modifiers": [
+        "override",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.all",
+      "kind": "method",
+      "languageKind": "member function",
+      "name": "all",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Lists every book, in no fixed order.",
+        "format": "markdown",
+        "summary": "Lists every book, in no fixed order.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists every book, in no fixed order."
+          }
+        ],
+        "tags": [
+          {
+            "name": "inherited",
+            "text": "Copied from [Store::all](sym:cpp:lending#Store.all)."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "std::vector<Book>",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "text": "std::vector<Book> all() const override"
+      },
+      "modifiers": [
+        "const",
+        "override",
+        "public",
+        "virtual"
+      ]
+    },
+    {
+      "id": "cpp:lending#MemoryStore.count",
+      "kind": "method",
+      "languageKind": "static member function",
+      "name": "count",
+      "parent": "cpp:lending#MemoryStore",
+      "language": "cpp",
+      "exported": true,
+      "location": {
+        "path": "src/store/memory_store.cc",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Says how many stores the program made.",
+        "format": "markdown",
+        "summary": "Says how many stores the program made.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says how many stores the program made."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "static int count()"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:<global>#print",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "print",
+      "parent": "cpp:file:tools/report/main.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "tools/report/main.cc",
+        "line": 11,
+        "endLine": 11
+      },
+      "doc": {
+        "raw": "Prints one book.",
+        "format": "markdown",
+        "summary": "Prints one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "book",
+            "type": "const lending::Book &",
+            "refs": [
+              "cpp:lending#Book"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "static void print(const lending::Book& book)"
+      },
+      "modifiers": [
+        "static"
+      ]
+    },
+    {
+      "id": "cpp:<global>#main@tools/report/main.cc:14",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "main",
+      "parent": "cpp:file:tools/report/main.cc",
+      "language": "cpp",
+      "exported": false,
+      "location": {
+        "path": "tools/report/main.cc",
+        "line": 14,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Prints the catalogue.",
+        "format": "markdown",
+        "summary": "Prints the catalogue.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the catalogue."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "int main()"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:18",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:lending#Library.Library",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:<anonymous>#parse_number",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:lending#describe",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:<global>#main",
+      "to": "cpp:lending#operator<<",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:<global>#main@tools/report/main.cc:14",
+      "to": "cpp:lending#Catalogue.add",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 16,
+      "count": 2
+    },
+    {
+      "from": "cpp:<global>#main@tools/report/main.cc:14",
+      "to": "cpp:<global>#print",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 17
+    },
+    {
+      "from": "cpp:<global>#main@tools/report/main.cc:14",
+      "to": "cpp:lending#Catalogue.visit",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cpp:<global>#main@tools/report/main.cc:14",
+      "to": "cpp:lending#number_of",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 18
+    },
+    {
+      "from": "cpp:<global>#print",
+      "to": "cpp:lending#describe",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cpp:<global>#print",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cpp:dir:app",
+      "to": "cpp:dir:include/lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "cpp:dir:src",
+      "to": "cpp:dir:include/lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 4
+    },
+    {
+      "from": "cpp:dir:src/store",
+      "to": "cpp:dir:include/lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "cpp:dir:tools/report",
+      "to": "cpp:dir:include/lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "cpp:lending#Book.genre",
+      "to": "cpp:lending#Genre",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 48
+    },
+    {
+      "from": "cpp:lending#Book.id",
+      "to": "cpp:lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cpp:lending#Book.operator==",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "cpp:lending#Catalogue.add",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "cpp:lending#Catalogue.add",
+      "to": "cpp:lending#Catalogue",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "cpp:lending#Catalogue.operator()",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 95,
+      "count": 2
+    },
+    {
+      "from": "cpp:lending#Catalogue.search",
+      "to": "cpp:lending#Filter",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "cpp:lending#Catalogue.search",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "cpp:lending#Catalogue.search@include/lending/catalogue.h:92",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cpp:lending#Catalogue.search@include/lending/catalogue.h:92",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cpp:lending#Entry.shelf",
+      "to": "cpp:lending#Shelf",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 60
+    },
+    {
+      "from": "cpp:lending#Library.Library",
+      "to": "cpp:lending#Store",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 16
+    },
+    {
+      "from": "cpp:lending#Library.Refusal.book",
+      "to": "cpp:lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#Library.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#may_borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#Cache.put",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#MemberId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cpp:lending#Library.borrow",
+      "to": "cpp:lending#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cpp:lending#Library.cache_",
+      "to": "cpp:lending#BookCache",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 74
+    },
+    {
+      "from": "cpp:lending#Library.find",
+      "to": "cpp:lending#Cache.get",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 40
+    },
+    {
+      "from": "cpp:lending#Library.find",
+      "to": "cpp:lending#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "cpp:lending#Library.find",
+      "to": "cpp:lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 39
+    },
+    {
+      "from": "cpp:lending#Library.find",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 39
+    },
+    {
+      "from": "cpp:lending#Library.find@include/lending/library.h:60",
+      "to": "cpp:lending#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 45
+    },
+    {
+      "from": "cpp:lending#Library.find@include/lending/library.h:60",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "cpp:lending#Library.give_back",
+      "to": "cpp:lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 35
+    },
+    {
+      "from": "cpp:lending#Library.in_memory",
+      "to": "cpp:lending#MemoryStore.MemoryStore",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 54
+    },
+    {
+      "from": "cpp:lending#Library.in_memory",
+      "to": "cpp:lending#Library",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 53
+    },
+    {
+      "from": "cpp:lending#Library.loans_",
+      "to": "cpp:lending#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 73
+    },
+    {
+      "from": "cpp:lending#Library.store_",
+      "to": "cpp:lending#Store",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 72
+    },
+    {
+      "from": "cpp:lending#Loan.book",
+      "to": "cpp:lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 62
+    },
+    {
+      "from": "cpp:lending#Loan.member",
+      "to": "cpp:lending#MemberId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 63
+    },
+    {
+      "from": "cpp:lending#MemoryStore",
+      "to": "cpp:lending#Store",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 12
+    },
+    {
+      "from": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:18",
+      "to": "cpp:lending#MemoryStore.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 10
+    },
+    {
+      "from": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:18",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 8
+    },
+    {
+      "from": "cpp:lending#MemoryStore.MemoryStore@include/lending/memory_store.h:20",
+      "to": "cpp:lending#MemoryStore",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "cpp:lending#MemoryStore.all",
+      "to": "cpp:lending#Store.all",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:lending#MemoryStore.all",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:lending#MemoryStore.books_",
+      "to": "cpp:lending#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cpp:lending#MemoryStore.books_",
+      "to": "cpp:lending#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "cpp:lending#MemoryStore.find",
+      "to": "cpp:lending#Store.find",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cpp:lending#MemoryStore.find",
+      "to": "cpp:lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cpp:lending#MemoryStore.find",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 13
+    },
+    {
+      "from": "cpp:lending#MemoryStore.save",
+      "to": "cpp:lending#Store.save",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cpp:lending#MemoryStore.save",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "cpp:lending#ShelfMark.width",
+      "to": "cpp:lending#ShelfMark.shelf_mark",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 15
+    },
+    {
+      "from": "cpp:lending#Store.all",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "cpp:lending#Store.find",
+      "to": "cpp:lending#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cpp:lending#Store.find",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "cpp:lending#Store.save",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "cpp:lending#count_marks",
+      "to": "cpp:lending#Catalogue.visit",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cpp:lending#count_marks",
+      "to": "cpp:lending#ShelfMark.width",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "cpp:lending#count_marks",
+      "to": "cpp:lending#half",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 47
+    },
+    {
+      "from": "cpp:lending#count_marks",
+      "to": "cpp:lending#Catalogue",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "cpp:lending#describe",
+      "to": "cpp:<global>#LENDING_CHECK",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cpp:lending#describe",
+      "to": "cpp:lending#fail",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "cpp:lending#describe",
+      "to": "cpp:lending::<anonymous>#quoted",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "cpp:lending#describe",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cpp:lending#describe@include/lending/book.h:78",
+      "to": "cpp:lending#describe",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "cpp:lending#describe@include/lending/book.h:78",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "cpp:lending#fiction_of",
+      "to": "cpp:lending#Catalogue.search",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "cpp:lending#fiction_of",
+      "to": "cpp:lending#is_fiction",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 41
+    },
+    {
+      "from": "cpp:lending#fiction_of",
+      "to": "cpp:lending#Catalogue",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "cpp:lending#fiction_of",
+      "to": "cpp:lending#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 41
+    },
+    {
+      "from": "cpp:lending#find_or",
+      "to": "cpp:lending#Cache.get",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 71
+    },
+    {
+      "from": "cpp:lending#find_or",
+      "to": "cpp:lending#Cache",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 69
+    },
+    {
+      "from": "cpp:lending#is_fiction",
+      "to": "cpp:lending#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "cpp:lending#label",
+      "to": "cpp:lending#ShelfMark.shelf_mark",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 124
+    },
+    {
+      "from": "cpp:lending#label",
+      "to": "cpp:lending#number_of",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 124
+    },
+    {
+      "from": "cpp:lending#may_borrow",
+      "to": "cpp:lending#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cpp:lending#may_borrow",
+      "to": "cpp:lending#MemberId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 11
+    },
+    {
+      "from": "cpp:lending#number_of",
+      "to": "cpp:lending#Numbered",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 114
+    },
+    {
+      "from": "cpp:lending#number_of",
+      "to": "cpp:lending#BookId",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 114
+    },
+    {
+      "from": "cpp:lending#operator<<",
+      "to": "cpp:lending#Library.open_loans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 59
+    },
+    {
+      "from": "cpp:lending#operator<<",
+      "to": "cpp:lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 58
+    },
+    {
+      "from": "cpp:lending#same_state",
+      "to": "cpp:lending#Entry",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 66,
+      "count": 2
+    },
+    {
+      "from": "cpp:lending#total_loans",
+      "to": "cpp:lending#Library.open_loans",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "cpp:lending#total_loans",
+      "to": "cpp:lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 62
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:lendctl",
+      "kind": "cli",
+      "name": "lendctl",
+      "handler": "cpp:<global>#main",
+      "registeredAt": {
+        "path": "app/lendctl.cc",
+        "line": 16
+      },
+      "plugin": "cpp-main"
+    },
+    {
+      "id": "cli:report",
+      "kind": "cli",
+      "name": "report",
+      "handler": "cpp:<global>#main@tools/report/main.cc:14",
+      "registeredAt": {
+        "path": "tools/report/main.cc",
+        "line": 14
+      },
+      "plugin": "cpp-main"
+    }
+  ],
+  "tests": {
+    "cpp:lending#Book": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      },
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Cache": [
+      {
+        "name": "CacheTest.StartsEmpty",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 36
+        }
+      },
+      {
+        "name": "a cache returns its fallback",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 12
+        }
+      }
+    ],
+    "cpp:lending#Catalogue": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Catalogue.add": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Catalogue.search@include/lending/catalogue.h:92": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Genre": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      },
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Genre.fiction": [
+      {
+        "name": "Scenario: a reader searches the catalogue",
+        "location": {
+          "path": "tests/catalogue_test.cc",
+          "line": 6
+        }
+      },
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#Library": [
+      {
+        "name": "Library.BorrowsABook",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 18
+        }
+      }
+    ],
+    "cpp:lending#Library.Library": [
+      {
+        "name": "Library.BorrowsABook",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 18
+        }
+      }
+    ],
+    "cpp:lending#Library.borrow": [
+      {
+        "name": "LibraryTest.CountsOpenLoans",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 24
+        }
+      }
+    ],
+    "cpp:lending#Library.open_loans": [
+      {
+        "name": "LibraryTest.CountsOpenLoans",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 24
+        }
+      }
+    ],
+    "cpp:lending#Library.operator bool": [
+      {
+        "name": "Library.BorrowsABook",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 18
+        }
+      }
+    ],
+    "cpp:lending#MemoryStore": [
+      {
+        "name": "Library.BorrowsABook",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 18
+        }
+      },
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#MemoryStore.MemoryStore": [
+      {
+        "name": "Library.BorrowsABook",
+        "location": {
+          "path": "tests/library_test.cc",
+          "line": 18
+        }
+      },
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#MemoryStore.find": [
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#MemoryStore.save": [
+      {
+        "name": "a memory store finds what it saves",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 6
+        }
+      }
+    ],
+    "cpp:lending#find_or": [
+      {
+        "name": "a cache returns its fallback",
+        "location": {
+          "path": "tests/store_test.cc",
+          "line": 12
+        }
+      }
+    ]
+  }
+}

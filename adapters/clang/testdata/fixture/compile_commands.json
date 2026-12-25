@@ -21,12 +21,27 @@
   },
   {
     "directory": ".",
-    "command": "c++ -std=c++17 -Iinclude -Itests -o tests/library_test.o -c tests/library_test.cc",
+    "command": "c++ -std=c++17 -Iinclude -o tests/library_test.o -c tests/library_test.cc",
     "file": "tests/library_test.cc"
   },
   {
     "directory": ".",
-    "command": "c++ -std=c++17 -Iinclude -Itests -o tests/store_test.o -c tests/store_test.cc",
+    "command": "c++ -std=c++17 -Iinclude -o tests/store_test.o -c tests/store_test.cc",
     "file": "tests/store_test.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -Iinclude -DLENDING_WITH_AUDIT=1 -o src/catalogue.o -c src/catalogue.cc",
+    "file": "src/catalogue.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -Iinclude -o tools/report/main.o -c tools/report/main.cc",
+    "file": "tools/report/main.cc"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -Iinclude -o tests/catalogue_test.o -c tests/catalogue_test.cc",
+    "file": "tests/catalogue_test.cc"
   }
 ]

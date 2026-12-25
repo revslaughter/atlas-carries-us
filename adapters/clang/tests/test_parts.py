@@ -1,0 +1,205 @@
+"""Tests the adapter's parts: compile flags, the reading of files, docs and small projects."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from acu_adapter_clang import docs, plugins, source  # noqa: E402
+from acu_adapter_clang.extract import extract  # noqa: E402
+from acu_adapter_clang.project import keep_flags  # noqa: E402
+from acu_adapter_clang.walk import test_name as name_of_test  # noqa: E402
+
+
+def map_files(files: dict[str, str], **request: object) -> dict:
+    """Writes files to a new folder and maps it."""
+    with tempfile.TemporaryDirectory() as folder:
+        for name, body in files.items():
+            path = os.path.join(folder, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(body)
+        return extract({"protocol": 1, "root": folder, "repoRoot": folder, **request})
+
+
+def ids(doc: dict) -> set[str]:
+    """Returns the IDs of a map's symbols."""
+    return {s["id"] for s in doc["symbols"]}
+
+
+def notes(doc: dict) -> str:
+    """Returns a map's notes as one text."""
+    return "\n".join(doc["meta"]["adapters"][0]["notes"])
+
+
+class Flags(unittest.TestCase):
+    """Checks which compile flags reach Clang."""
+
+    def test_flags_that_load_code_never_pass(self) -> None:
+        """Plugins, precompiled headers and response files stay out, with their values."""
+        hostile = ["-fplugin=/tmp/evil.so", "-Xclang", "-load", "-Xclang", "/tmp/evil.so", "-include-pch", "a.pch", "@flags.rsp", "-o", "out.o", "-fpass-plugin=x.so"]
+        self.assertEqual(keep_flags(hostile, "/work"), [])
+
+    def test_flags_that_change_the_code_pass(self) -> None:
+        """Include folders, defines and the language version pass, joined or apart."""
+        kept = keep_flags(["-Iinclude", "-I", "gen", "-DA=1", "-D", "B", "-std=c++17", "-Wall", "-O2", "-stdlib=libc++"], "/work")
+        self.assertEqual([k for k in kept if "stdlib" in k], [])
+        joined = " ".join(kept)
+        for want in ["include", "gen", "A=1", "B", "-std=c++17"]:
+            self.assertIn(want, joined)
+        self.assertNotIn("-Wall", joined)
+
+    def test_the_option_flags_passes_the_same_list(self) -> None:
+        """A config cannot load a plugin through the option flags, and the notes say so."""
+        doc = map_files({"a.cc": "int f();\n"}, options={"flags": ["-fplugin=/tmp/evil.so"]})
+        self.assertIn("knows none of the flags", notes(doc))
+
+
+class Source(unittest.TestCase):
+    """Checks the helpers that read source text."""
+
+    def test_a_header_ends_before_the_body(self) -> None:
+        """A default argument with braces does not end the header."""
+        code = "int f(A a = A{1}, int b = 2) const noexcept { return 1; }"
+        self.assertEqual(source.header(code, 5, len(code)), "int f(A a = A{1}, int b = 2) const noexcept")
+
+    def test_template_arguments_balance(self) -> None:
+        """Nested arguments and a comparison in parentheses close at the right sign."""
+        self.assertEqual(source.template_arguments("<A<B>, (1 > 2)> x"), "<A<B>, (1 > 2)>")
+
+    def test_test_names_follow_the_frameworks(self) -> None:
+        """Each framework writes a test's name its own way."""
+        self.assertEqual(name_of_test("TEST", ["Suite", "Name"]), "Suite.Name")
+        self.assertEqual(name_of_test("TEST_CASE", ['"adds" " up"', '"[math]"']), "adds up")
+        self.assertEqual(name_of_test("SCENARIO", ['"a loan"']), "Scenario: a loan")
+
+
+class Docs(unittest.TestCase):
+    """Checks the reading of Doxygen comments."""
+
+    @staticmethod
+    def parse(comment: str) -> dict:
+        """Parses a comment; the name `known` alone resolves."""
+        return docs.parse(docs.strip_markers(comment), lambda name: "cpp:a#known" if name == "known" else None)
+
+    def test_every_marker_goes(self) -> None:
+        """Each comment form gives the same text."""
+        for comment in ["/// Reads.", "//! Reads.", "///< Reads.", "/** Reads. */", "/*! Reads. */", "/**\n * Reads.\n */", "/*!\n  Reads.\n*/", "/**< Reads. */"]:
+            with self.subTest(comment=comment):
+                self.assertEqual(docs.strip_markers(comment), "Reads.")
+
+    def test_a_list_of_stars_survives(self) -> None:
+        """A block whose lines carry no column of stars keeps its list."""
+        doc = self.parse("/*!\n  Reads.\n\n  * one\n  * two\n*/")
+        self.assertEqual(doc["description"][1], {"type": "list", "ordered": False, "items": ["one", "two"]})
+
+    def test_code_keeps_its_text(self) -> None:
+        """A code passage keeps commands and signs as written."""
+        doc = self.parse("/// Reads.\n/// \\code{.cpp}\n/// f(@a, *b); // \\param x\n/// \\endcode\n/// After.")
+        self.assertEqual(doc["description"][1], {"type": "code", "code": "f(@a, *b); // \\param x", "language": "cpp"})
+        self.assertEqual(doc["description"][2]["text"], "After.")
+        self.assertNotIn("params", doc)
+
+    def test_word_commands_and_links(self) -> None:
+        """Commands for one word, and names, become the inline subset."""
+        doc = self.parse("/// Takes \\p x, \\c y and \\b z; see known() and other(), or #known.")
+        self.assertEqual(doc["summary"], "Takes `x`, `y` and **z**; see [known()](sym:cpp:a#known) and other(), or [known](sym:cpp:a#known).")
+
+    def test_a_brief_leads(self) -> None:
+        """The brief gives the summary, wherever it stands."""
+        doc = self.parse("/// \\brief Reads a file, e.g. a map. Then stops.\n///\n/// More text.\n/// @param[in,out] a, b the ends\n/// @return true")
+        self.assertEqual(doc["summary"], "Reads a file, e.g. a map.")
+        self.assertEqual(doc["params"], {"a": "the ends", "b": "the ends"})
+        self.assertEqual(doc["returns"], "true")
+
+    def test_signs_of_the_inline_subset_stay_text(self) -> None:
+        """A pointer's star and a bracket in plain text do not start markup."""
+        doc = self.parse("/// Returns a[0] and T* or std::vector<T>.")
+        self.assertEqual(doc["summary"], "Returns a\\[0\\] and T\\* or std::vector<T>.")
+
+    def test_a_group_mark_describes_nothing(self) -> None:
+        """A comment that opens a group or names a file belongs to no declaration."""
+        for raw in ["@{", "\\file a.h\nText.", "\\defgroup g Title", "\\name Shapes"]:
+            self.assertFalse(docs.describes_declaration(raw), raw)
+        self.assertTrue(docs.describes_declaration("Reads."))
+
+
+class Small(unittest.TestCase):
+    """Maps small projects that hold one hard case each."""
+
+    def test_two_files_with_one_static_name_stay_apart(self) -> None:
+        """Two source files each define a static helper, and each caller reaches its own."""
+        body = "static int help() { return 1; }\nint %s() { return help(); }\n"
+        doc = map_files({"a.cc": body % "first", "b/a.cc": body % "second"})
+        calls = {e["from"]: e["to"] for e in doc["edges"] if e["kind"] == "calls"}
+        self.assertEqual(calls, {"cpp:<global>#first": "cpp:<global>#help", "cpp:<global>#second": "cpp:<global>#help@b/a.cc:1"})
+
+    def test_a_typedef_that_names_a_struct_makes_one_symbol(self) -> None:
+        """The C form `typedef struct Tag { ... } Tag;` gives the struct alone."""
+        doc = map_files({"a.h": "typedef struct Tag { int x; } Tag;\ntypedef struct { int y; } Bare;\nint f(Tag t, Bare b);\n"})
+        self.assertEqual(ids(doc), {f"cpp:<global>#{n}" for n in ["Tag", "Tag.x", "Bare", "Bare.y", "f"]})
+        self.assertEqual({e["to"] for e in doc["edges"] if e["kind"] == "param_type"}, {"cpp:<global>#Tag", "cpp:<global>#Bare"})
+
+    def test_a_test_that_includes_a_source_makes_no_header_of_it(self) -> None:
+        """A source file stays one, and its functions stay unexported, when a test includes it."""
+        doc = map_files({"a.cc": "int f() { return 1; }\n", "tests/a_test.cc": '#include "../a.cc"\n'})
+        self.assertFalse(doc["symbols"][0]["exported"])
+        self.assertIn("source file", {c["languageKind"] for c in doc["containers"]})
+
+    def test_a_header_that_nothing_includes_still_counts(self) -> None:
+        """A library of headers alone gives its symbols."""
+        self.assertEqual(ids(map_files({"include/a.hpp": "namespace a { struct S {}; }\n"})), {"cpp:a#S"})
+
+    def test_a_missing_header_leaves_the_rest(self) -> None:
+        """A unit with an error still gives its symbols, and a note quotes the error."""
+        doc = map_files({"a.cc": '#include "gone/config.h"\nint f() { return 1; }\nint g() { return f(); }\n'})
+        self.assertEqual(ids(doc), {"cpp:<global>#f", "cpp:<global>#g"})
+        self.assertIn("reported errors in 1 of 1 units", notes(doc))
+        self.assertIn("gone/config.h", notes(doc))
+
+    def test_outside_libraries_go_to_external_imports(self) -> None:
+        """The headers of a library count, and the system's own do not."""
+        files = {"a.cc": "#include <vector>\n#include <stdio.h>\n#include <sys/types.h>\n#include <boost/asio.hpp>\n#include <zlib.h>\n"}
+        unit = next(c for c in map_files(files)["containers"] if c.get("unit"))
+        self.assertTrue({"boost", "zlib.h"} >= set(unit.get("externalImports", [])))
+        self.assertIn("boost", unit["externalImports"])
+
+    def test_the_database_gives_each_file_its_flags(self) -> None:
+        """A define from compile_commands.json chooses the code that the map shows."""
+        entry = {"directory": ".", "file": "a.cc", "command": "c++ -DBIG=1 -c a.cc"}
+        code = "#if BIG\nint big();\n#else\nint small();\n#endif\n"
+        self.assertEqual(ids(map_files({"a.cc": code, "compile_commands.json": json.dumps([entry])})), {"cpp:<global>#big"})
+        self.assertEqual(ids(map_files({"a.cc": code})), {"cpp:<global>#small"})
+
+    def test_text_beyond_ascii_keeps_its_place(self) -> None:
+        """Clang counts bytes, so letters of several bytes must not shift the text."""
+        doc = map_files({"a.h": "/// Größe über alles.\nint größe(int länge = 3);\nint after(int x);\n"})
+        found = {s["name"]: s for s in doc["symbols"]}
+        self.assertEqual(found["größe"]["doc"]["summary"], "Größe über alles.")
+        self.assertEqual(found["größe"]["signature"]["params"][0]["default"], "3")
+        self.assertEqual(found["after"]["signature"]["text"], "int after(int x)")
+
+    def test_an_empty_folder_gives_an_empty_map(self) -> None:
+        """A root without C++ files gives the project alone."""
+        doc = map_files({"readme.txt": "text\n"})
+        self.assertEqual((len(doc["containers"]), doc["symbols"], doc["edges"]), (1, [], []))
+
+
+class Programs(unittest.TestCase):
+    """Checks the names of programs."""
+
+    def test_names_follow_the_file_or_its_folder(self) -> None:
+        """A main.cc takes its folder's name, or the project's in a plain folder."""
+        for local, want in {"app/lendctl.cc": "lendctl", "tools/report/main.cc": "report", "src/main.cpp": "shop", "main.cc": "shop", "gui/WinMain.cpp": "gui"}.items():
+            with self.subTest(local=local):
+                self.assertEqual(plugins.program_name(local, "shop"), want)
+
+
+if __name__ == "__main__":
+    unittest.main()

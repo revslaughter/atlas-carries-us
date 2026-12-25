@@ -1,8 +1,8 @@
 """Binds the parts of libclang, Clang's stable C interface, that the adapter needs.
 
 The binding uses ctypes from the standard library, so the adapter needs no
-package from PyPI. It needs the libclang shared library of LLVM 16 or later
-at run time; `find_library` says where it looks. Nothing here runs the code
+package from PyPI. It needs the libclang shared library of LLVM 17 or later
+at run time; `candidates` says where it looks. Nothing here runs the code
 under analysis: libclang parses it, as `clang -fsyntax-only` does.
 """
 
@@ -18,7 +18,12 @@ import shutil
 import subprocess
 from typing import Callable, Optional
 
+#: The LLVM release that the adapter's tests run with; adapters/clang/pins
+#: keeps it in step with the toolchain image.
+TESTED_LLVM = "22.1.8"
+
 # Cursor kinds, from clang-c/Index.h.
+UNEXPOSED_DECL = 1
 STRUCT_DECL = 2
 UNION_DECL = 3
 CLASS_DECL = 4
@@ -52,6 +57,7 @@ OVERLOADED_DECL_REF = 49
 DECL_REF_EXPR = 101
 MEMBER_REF_EXPR = 102
 CALL_EXPR = 103
+TRANSLATION_UNIT = 350
 LAMBDA_EXPR = 144
 COMPOUND_STMT = 202
 CXX_FINAL_ATTR = 404
@@ -67,8 +73,11 @@ CONCEPT_DECL = 604
 # Access specifiers.
 PUBLIC, PROTECTED, PRIVATE = 1, 2, 3
 
-# Linkage kinds.
-LINKAGE_NONE, LINKAGE_INTERNAL, LINKAGE_UNIQUE_EXTERNAL, LINKAGE_EXTERNAL = 1, 2, 3, 4
+# Linkage kinds that keep a name inside its translation unit.
+LINKAGE_INTERNAL, LINKAGE_UNIQUE_EXTERNAL = 2, 3
+
+# The availability of a declaration that carries a deprecation mark.
+AVAILABILITY_DEPRECATED = 1
 
 # Exception specification kinds that mean the function never throws.
 NOTHROW_SPECS = {1, 4, 5, 9}
@@ -81,9 +90,6 @@ TU_KEEP_GOING = 0x200
 # Diagnostic severities.
 SEVERITY_ERROR = 3
 SEVERITY_FATAL = 4
-
-# Token kinds.
-TOKEN_PUNCTUATION, TOKEN_KEYWORD, TOKEN_IDENTIFIER, TOKEN_LITERAL, TOKEN_COMMENT = 0, 1, 2, 3, 4
 
 # Visitor results.
 CHILD_VISIT_CONTINUE = 1
@@ -119,12 +125,6 @@ class CXSourceRange(ctypes.Structure):
     _fields_ = [("ptr_data", ctypes.c_void_p * 2), ("begin_int_data", ctypes.c_uint), ("end_int_data", ctypes.c_uint)]
 
 
-class CXToken(ctypes.Structure):
-    """Holds one CXToken, passed by value."""
-
-    _fields_ = [("int_data", ctypes.c_uint * 4), ("ptr_data", ctypes.c_void_p)]
-
-
 #: The visitor callback type of clang_visitChildren.
 VISITOR = ctypes.CFUNCTYPE(ctypes.c_int, Cursor, Cursor, ctypes.py_object)
 
@@ -153,7 +153,6 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_getCursorDisplayName", [Cursor], CXString),
     ("clang_getCursorUSR", [Cursor], CXString),
     ("clang_getCursorReferenced", [Cursor], Cursor),
-    ("clang_getCursorDefinition", [Cursor], Cursor),
     ("clang_getCanonicalCursor", [Cursor], Cursor),
     ("clang_getCursorSemanticParent", [Cursor], Cursor),
     ("clang_isCursorDefinition", [Cursor], ctypes.c_uint),
@@ -173,7 +172,15 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_getTypeSpelling", [CXType], CXString),
     ("clang_getTypedefDeclUnderlyingType", [Cursor], CXType),
     ("clang_isConstQualifiedType", [CXType], ctypes.c_uint),
+    ("clang_getArrayElementType", [CXType], CXType),
+    ("clang_isFunctionTypeVariadic", [CXType], ctypes.c_uint),
+    ("clang_getCanonicalType", [CXType], CXType),
+    ("clang_getTypeDeclaration", [CXType], Cursor),
+    ("clang_getPointeeType", [CXType], CXType),
+    ("clang_getCursorAvailability", [Cursor], ctypes.c_int),
+    ("clang_Cursor_getNumArguments", [Cursor], ctypes.c_int),
     ("clang_Cursor_getRawCommentText", [Cursor], CXString),
+    ("clang_Cursor_getCommentRange", [Cursor], CXSourceRange),
     ("clang_getOverriddenCursors", [Cursor, ctypes.POINTER(ctypes.POINTER(Cursor)), ctypes.POINTER(ctypes.c_uint)], None),
     ("clang_disposeOverriddenCursors", [ctypes.POINTER(Cursor)], None),
     ("clang_CXXMethod_isVirtual", [Cursor], ctypes.c_uint),
@@ -197,11 +204,6 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_Cursor_isAnonymous", [Cursor], ctypes.c_uint),
     ("clang_Cursor_isInlineNamespace", [Cursor], ctypes.c_uint),
     ("clang_getCursorExceptionSpecificationType", [Cursor], ctypes.c_int),
-    ("clang_tokenize", [ctypes.c_void_p, CXSourceRange, ctypes.POINTER(ctypes.POINTER(CXToken)), ctypes.POINTER(ctypes.c_uint)], None),
-    ("clang_getTokenSpelling", [ctypes.c_void_p, CXToken], CXString),
-    ("clang_getTokenKind", [CXToken], ctypes.c_int),
-    ("clang_disposeTokens", [ctypes.c_void_p, ctypes.POINTER(CXToken), ctypes.c_uint], None),
-    ("clang_Cursor_getTranslationUnit", [Cursor], ctypes.c_void_p),
 ]
 
 
@@ -209,14 +211,15 @@ class LibclangError(Exception):
     """Reports that libclang could not be found or loaded."""
 
 
-def candidates(option: Optional[str]) -> list[str]:
+def candidates() -> list[str]:
     """Lists the places where the adapter looks for libclang, in order.
 
-    The order: the option `libclang` of the request, the variable
-    `ACU_LIBCLANG`, the folder that `llvm-config --libdir` names, the
-    folders of the `clang` on the PATH, the usual folders of Debian, Fedora,
-    Homebrew, Xcode and the LLVM installer for Windows, and last the name
-    that the system's loader finds. A folder in the first two counts too.
+    The order: the variable `ACU_LIBCLANG` (a file or a folder), the folder
+    that `llvm-config --libdir` names, the folders of the `clang` on the
+    PATH, the usual folders of Debian, Fedora, Homebrew, Xcode and the LLVM
+    installer for Windows, and last the name that the system's loader finds.
+    No option of the request names the library: a config file that comes
+    with the code under analysis must not choose what the adapter loads.
     """
     names = {"Darwin": ["libclang.dylib"], "Windows": ["libclang.dll"]}.get(platform.system(), ["libclang.so", "libclang.so.1"])
     out: list[str] = []
@@ -230,9 +233,9 @@ def candidates(option: Optional[str]) -> list[str]:
         else:
             out.append(path)
 
-    for value in (option, os.environ.get("ACU_LIBCLANG")):
-        if value:
-            add_path(value)
+    chosen = os.environ.get("ACU_LIBCLANG")
+    if chosen:
+        add_path(chosen)
     llvm_config = shutil.which("llvm-config")
     if llvm_config:
         try:
@@ -271,12 +274,16 @@ def _version_key(path: str) -> tuple:
 class Lib:
     """Holds the loaded libclang and wraps the calls that the walker makes."""
 
-    def __init__(self, option: Optional[str] = None) -> None:
+    def __init__(self) -> None:
         """Loads the first libclang that `candidates` names and binds its functions."""
-        tried = []
+        tried: list[str] = []
+        #: The path of the library that loaded.
         self.path = ""
+        #: The loaded library.
         self.dll = None
-        for path in candidates(option):
+        #: The path of each file of the current unit, by its handle.
+        self._names: dict[int, str] = {}
+        for path in candidates():
             if os.path.sep in path or "/" in path:
                 if not os.path.exists(path):
                     continue
@@ -292,18 +299,26 @@ class Lib:
         if self.dll is None:
             raise LibclangError(
                 "found no libclang of LLVM 17 or later (tried " + (", ".join(tried) or "nothing") + "); install LLVM, "
-                "or name the library with the option libclang or the variable ACU_LIBCLANG"
+                "or name the library with the variable ACU_LIBCLANG"
             )
         for name, args, res in _FUNCTIONS:
             fn = getattr(self.dll, name)
             fn.argtypes = args
             fn.restype = res
+        #: The visitor that collects children, kept alive for the C side.
         self._visit = VISITOR(_collect)
 
     def text(self, s: CXString) -> str:
         """Turns a CXString into Python text and frees it."""
         raw = self.dll.clang_getCString(s)
         out = raw.decode("utf-8", "replace") if raw else ""
+        self.dll.clang_disposeString(s)
+        return out
+
+    def path_text(self, s: CXString) -> str:
+        """Turns a CXString that holds a path into a Python path and frees it."""
+        raw = self.dll.clang_getCString(s)
+        out = os.fsdecode(raw) if raw else ""
         self.dll.clang_disposeString(s)
         return out
 
@@ -357,7 +372,11 @@ class Lib:
         f = ctypes.c_void_p()
         line, col, off = ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint()
         self.dll.clang_getExpansionLocation(loc, ctypes.byref(f), ctypes.byref(line), ctypes.byref(col), ctypes.byref(off))
-        name = self.text(self.dll.clang_getFileName(f)) if f.value else ""
+        name = ""
+        if f.value:
+            name = self._names.get(f.value, "")
+            if not name:
+                name = self._names[f.value] = self.path_text(self.dll.clang_getFileName(f))
         return name, line.value, col.value, off.value
 
     def location(self, cursor: Cursor) -> tuple[str, int, int, int]:
@@ -382,12 +401,43 @@ class Lib:
         return self.text(self.dll.clang_getTypeSpelling(self.dll.clang_getTypedefDeclUnderlyingType(cursor)))
 
     def is_const_type(self, cursor: Cursor) -> bool:
-        """Reports whether a declaration's type carries const."""
-        return bool(self.dll.clang_isConstQualifiedType(self.dll.clang_getCursorType(cursor)))
+        """Reports whether a declaration's type, or its array's elements, carry const."""
+        t = self.dll.clang_getCursorType(cursor)
+        for _ in range(8):
+            if self.dll.clang_isConstQualifiedType(t):
+                return True
+            t = self.dll.clang_getArrayElementType(t)
+            if t.kind == 0:
+                return False
+        return False
 
-    def raw_comment(self, cursor: Cursor) -> str:
-        """Returns the doc comment that Clang attaches to a declaration, markers included."""
-        return self.text(self.dll.clang_Cursor_getRawCommentText(cursor))
+    def is_variadic(self, cursor: Cursor) -> bool:
+        """Reports whether a function takes C's `...` after its parameters."""
+        return bool(self.dll.clang_isFunctionTypeVariadic(self.dll.clang_getCursorType(cursor)))
+
+    def record_of_type(self, cursor: Cursor) -> Optional[Cursor]:
+        """Returns the class behind the type of a cursor, with aliases, pointers and references followed."""
+        t = self.dll.clang_getCanonicalType(self.dll.clang_getCursorType(cursor))
+        for _ in range(4):
+            pointee = self.dll.clang_getPointeeType(t)
+            if pointee.kind == 0:
+                break
+            t = pointee
+        c = self.dll.clang_getTypeDeclaration(t)
+        # The kinds from 70 to 73 stand for "no declaration".
+        return None if self.dll.clang_Cursor_isNull(c) or 70 <= c.kind <= 73 else c
+
+    def raw_comment(self, cursor: Cursor) -> tuple[str, str, int]:
+        """Returns the doc comment that Clang attaches to a declaration, and its file and offset.
+
+        The comment keeps its markers. It may sit at another declaration of
+        the same entity.
+        """
+        text = self.text(self.dll.clang_Cursor_getRawCommentText(cursor))
+        if not text:
+            return "", "", 0
+        name, _, _, off = self._loc(self.dll.clang_getRangeStart(self.dll.clang_Cursor_getCommentRange(cursor)))
+        return text, name, off
 
     def overridden(self, cursor: Cursor) -> list[Cursor]:
         """Returns the methods that a method overrides directly."""
@@ -406,17 +456,7 @@ class Lib:
     def included_file(self, cursor: Cursor) -> str:
         """Returns the path of the file that an #include brings in, or ""."""
         f = self.dll.clang_getIncludedFile(cursor)
-        return self.text(self.dll.clang_getFileName(f)) if f else ""
-
-    def tokens(self, tu: int, cursor: Cursor) -> list[tuple[int, str]]:
-        """Returns the kind and text of each token in a cursor's extent."""
-        ptr = ctypes.POINTER(CXToken)()
-        n = ctypes.c_uint()
-        self.dll.clang_tokenize(tu, self.dll.clang_getCursorExtent(cursor), ctypes.byref(ptr), ctypes.byref(n))
-        out = [(self.dll.clang_getTokenKind(ptr[i]), self.text(self.dll.clang_getTokenSpelling(tu, ptr[i]))) for i in range(n.value)]
-        if n.value:
-            self.dll.clang_disposeTokens(tu, ptr, n)
-        return out
+        return self.path_text(self.dll.clang_getFileName(f)) if f else ""
 
     def parse(self, index: int, path: str, args: list[str]) -> tuple[int, list[str]]:
         """Parses one file with the given compiler flags.
@@ -424,10 +464,12 @@ class Lib:
         It returns the translation unit and the error messages. The unit
         stays 0 when libclang could not parse at all.
         """
-        argv = (ctypes.c_char_p * len(args))(*[a.encode() for a in args])
+        self._names = {}
+        argv = (ctypes.c_char_p * len(args))(*[os.fsencode(a) for a in args])
         tu = ctypes.c_void_p()
         options = TU_DETAILED_PREPROCESSING_RECORD | TU_KEEP_GOING
-        err = self.dll.clang_parseTranslationUnit2(index, path.encode(), argv, len(args), None, 0, options, ctypes.byref(tu))
+        # os.fsencode keeps a path's bytes, also when they form no UTF-8.
+        err = self.dll.clang_parseTranslationUnit2(index, os.fsencode(path), argv, len(args), None, 0, options, ctypes.byref(tu))
         if err or not tu.value:
             return 0, [f"libclang could not parse it (error {err})"]
         errors = []

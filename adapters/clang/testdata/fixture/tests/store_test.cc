@@ -1,6 +1,7 @@
 // Tests of the stores, in the Catch2 style.
+#include <catch2/catch_test_macros.hpp>
+
 #include "lending/memory_store.h"
-#include "testing.h"
 
 TEST_CASE("a memory store finds what it saves", "[store]") {
   lending::MemoryStore store;
