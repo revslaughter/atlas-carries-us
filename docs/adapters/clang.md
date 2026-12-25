@@ -24,7 +24,9 @@ analysis, and it downloads nothing. On fmt the counts sit in
 2. The adapter looks for libclang in the usual folders. The environment
    variable `ACU_LIBCLANG` names the library file when it sits elsewhere.
    No setting in `atlas.yaml` can name it, because a config may come with
-   code that nobody has checked.
+   code that nobody has checked. For the same reason, `acu` starts Python
+   with `-P`, so that a file such as `json.py` in the current folder never
+   runs, and the adapter runs no `llvm-config` from that folder.
 3. `adapters/clang/Dockerfile` holds the pinned tools, and
    `adapters/clang/check.sh` runs every check in it:
 
@@ -133,7 +135,9 @@ symbol. Its `parent` names the header, and its `location` the definition.
 
 `externalImports` holds the first part of each `#include` that leads out of
 the project, such as `boost`. The headers of C, C++, POSIX and Windows stay
-out.
+out. So does a file under the root that the map does not show, such as
+`detail/table.inc` or a vendored copy of a library, and an `#include` that
+starts with `./`, `../` or an absolute path.
 
 ### Docs
 

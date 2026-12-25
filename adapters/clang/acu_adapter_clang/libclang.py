@@ -232,8 +232,9 @@ def candidates() -> list[str]:
     that `llvm-config --libdir` names, the folders of the `clang` on the
     PATH, the usual folders of Debian, Fedora, Homebrew, Xcode and the LLVM
     installer for Windows, and last the name that the system's loader finds.
-    No option of the request names the library: a config file that comes
-    with the code under analysis must not choose what the adapter loads.
+    No option of the request names the library, and no program runs from the
+    current folder: the code under analysis, which may bring both, must not
+    choose what the adapter loads.
     """
     names = {"Darwin": ["libclang.dylib"], "Windows": ["libclang.dll"]}.get(platform.system(), ["libclang.so", "libclang.so.1"])
     out: list[str] = []
@@ -250,7 +251,7 @@ def candidates() -> list[str]:
     chosen = os.environ.get("ACU_LIBCLANG")
     if chosen:
         add_path(chosen)
-    llvm_config = shutil.which("llvm-config")
+    llvm_config = _program("llvm-config")
     if llvm_config:
         try:
             libdir = subprocess.run([llvm_config, "--libdir"], capture_output=True, text=True, timeout=30).stdout.strip()
@@ -258,7 +259,7 @@ def candidates() -> list[str]:
                 add_path(libdir)
         except (OSError, subprocess.SubprocessError):
             pass
-    clang = shutil.which("clang")
+    clang = _program("clang")
     if clang:
         real = os.path.realpath(clang)
         add_path(os.path.join(os.path.dirname(os.path.dirname(real)), "lib"))
@@ -278,6 +279,16 @@ def candidates() -> list[str]:
     if found:
         out.append(found)
     return out
+
+
+def _program(name: str) -> str | None:
+    """Finds a program on the PATH, but none that sits in the current folder.
+
+    Windows searches the current folder first, and a PATH may hold `.`. Such
+    a find comes back as a relative path.
+    """
+    found = shutil.which(name)
+    return found if found and os.path.isabs(found) else None
 
 
 def _version_key(path: str) -> tuple:

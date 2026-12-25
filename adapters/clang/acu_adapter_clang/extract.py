@@ -357,7 +357,10 @@ class Output:
             if path not in self.p.mapped:
                 continue
             for spelled in spellings:
-                first = spelled.split("/")[0]
+                first = re.split(r"[/\\]", spelled)[0]
+                # A relative or an absolute path names a place, not a library.
+                if first in {"", ".", ".."} or first.endswith(":"):
+                    continue
                 bare = first[:-2] if first.endswith(".h") else first
                 # The C++ library's headers have no extension.
                 if bare in SYSTEM_HEADERS or (first == spelled and "." not in spelled):

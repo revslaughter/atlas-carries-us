@@ -205,6 +205,25 @@ class Small(unittest.TestCase):
         self.assertTrue({"boost", "zlib.h"} >= set(unit.get("externalImports", [])))
         self.assertIn("boost", unit["externalImports"])
 
+    def test_files_of_the_project_make_no_external_import(self) -> None:
+        """A file under the root that the map leaves out is no library, and neither is a path such as `../x.h`."""
+        lines = ["detail/t.inc", "../gen/config.h", "./missing.h", "/no/such/abs.h", "..\\gen\\other.h", "C:/sdk/x.h", "vendored/v.hpp", "zlib/zlib.h"]
+        code = "".join(f'#include "{x}"\n' for x in lines)
+        files = {"app/src/a.cc": code, "app/src/detail/t.inc": "", "app/third/vendored/v.hpp": "", "app/gen/config.h": "", "gen/config.h": ""}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, body in files.items():
+                path = os.path.join(folder, name)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(body)
+            request = {"protocol": 1, "repoRoot": folder, "exclude": ["third/**", "gen/**"], "options": {"includeDirs": ["third"]}}
+            for root in ["app", "app/src"]:
+                with self.subTest(root=root):
+                    doc = extract({**request, "root": os.path.join(folder, root)})
+                    found = {n for c in doc["containers"] for n in c.get("externalImports", [])}
+                    # From app/src, no flag leads to the vendored copy, so it counts as outside.
+                    self.assertEqual(found, {"zlib"} if root == "app" else {"zlib", "vendored"})
+
     def test_the_database_gives_each_file_its_flags(self) -> None:
         """A define from compile_commands.json chooses the code that the map shows."""
         entry = {"directory": ".", "file": "a.cc", "command": "c++ -DBIG=1 -c a.cc"}

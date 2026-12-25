@@ -6,8 +6,8 @@
   "program": "acu-adapter-clang",
   "dev": {
     "marker": "acu_adapter_clang",
-    "command": ["python3", "-m", "acu_adapter_clang"],
+    "command": ["python3", "-P", "-m", "acu_adapter_clang"],
     "env": { "PYTHONPATH": "{dir}" }
   },
-  "hint": "a launcher named acu-adapter-clang that runs python3 -m acu_adapter_clang with adapters/clang on PYTHONPATH; it needs the libclang library of LLVM 17 or later"
+  "hint": "a launcher named acu-adapter-clang that runs python3 -P -m acu_adapter_clang with the full path of adapters/clang as PYTHONPATH (-P keeps Python from running files of the current folder); it needs the libclang library of LLVM 17 or later"
 }

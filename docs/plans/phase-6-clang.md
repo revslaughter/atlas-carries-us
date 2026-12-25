@@ -27,7 +27,8 @@ code that follows it rewrites most of those files.
    allow-list decides which flags reach Clang: include folders, defines,
    the language version and a few of their kind. A flag that loads a plugin
    never passes. No option in a config names the libclang library; only
-   the environment variable `ACU_LIBCLANG` does.
+   the environment variable `ACU_LIBCLANG` does. The launcher passes `-P` to
+   Python, which otherwise loads modules from the current folder first.
 3. **`compile_commands.json` gives the flags.** The adapter reads it at the
    root, or where the option `compileCommands` says. Without one, the
    options `includeDirs`, `defines`, `std` and `flags` stand in, and a note

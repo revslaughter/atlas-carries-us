@@ -130,6 +130,10 @@ class Project:
         """Reports whether a file is mapped or a test file."""
         return path in self.mapped or path in self.tests
 
+    def under_root(self, path: str) -> bool:
+        """Reports whether an absolute path leads to something under the root, mapped or not."""
+        return any(p.startswith(os.path.join(self.root, "")) for p in (path, os.path.realpath(path)))
+
     def flags_near(self, path: str) -> list[str]:
         """Returns the flags for a file that the database does not name.
 

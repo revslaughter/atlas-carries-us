@@ -257,7 +257,7 @@ class Index:
         self._by_usr: Optional[dict[str, list[Decl]]] = None
         #: The mapped or test files that each file includes, with a count.
         self.includes: dict[str, dict[str, int]] = {}
-        #: The outside headers that each file includes, as written.
+        #: The headers from outside the root that each file includes, as written.
         self.outside: dict[str, set[str]] = {}
         #: The tests of each test file.
         self.test_macros: dict[str, list[TestMacro]] = {}
@@ -483,8 +483,9 @@ class Walker:
             self.declaration(c, path)
 
     def include(self, c: L.Cursor, path: str, off: int) -> None:
-        """Records one #include of a file in scope."""
-        target = self.file_of(self.lib.included_file(c))
+        """Records one #include that a file in scope writes."""
+        included = self.lib.included_file(c)
+        target = self.file_of(included)
         if target is not None:
             self.index.seen_files.add(target)
         if not self.first_time(path, off, "#include"):
@@ -492,7 +493,7 @@ class Walker:
         if target is not None:
             targets = self.index.includes.setdefault(path, {})
             targets[target] = targets.get(target, 0) + 1
-        else:
+        elif not included or not self.p.under_root(os.path.normpath(os.path.join(self.workdir, included))):
             self.index.outside.setdefault(path, set()).add(self.lib.spelling(c))
 
     def first_time(self, path: str, off: int, what: str) -> bool:

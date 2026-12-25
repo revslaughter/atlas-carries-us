@@ -11,7 +11,9 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADAPTER = os.path.dirname(HERE)
@@ -279,10 +281,32 @@ class Facts(unittest.TestCase):
 class Command(unittest.TestCase):
     """Runs the adapter as a program, as acu does."""
 
-    def run_adapter(self, given: str) -> subprocess.CompletedProcess[str]:
-        """Runs the adapter with a text on standard input."""
+    def run_adapter(self, given: str, cwd: str | None = None) -> subprocess.CompletedProcess[str]:
+        """Runs the manifest's command in a folder, with a text on standard input."""
+        with open(os.path.join(ADAPTER, "acu-adapter.json"), encoding="utf-8") as f:
+            command = json.load(f)["dev"]["command"]
+        self.assertEqual(command[0], "python3")
         env = dict(os.environ, PYTHONPATH=ADAPTER)
-        return subprocess.run([sys.executable, "-m", "acu_adapter_clang"], input=given, capture_output=True, text=True, env=env)
+        return subprocess.run([sys.executable, *command[1:]], input=given, capture_output=True, text=True, env=env, cwd=cwd)
+
+    def test_no_file_of_the_project_runs(self) -> None:
+        """Modules and programs in the current folder, which may hold the code under analysis, never run."""
+        with tempfile.TemporaryDirectory() as folder:
+            ran = os.path.join(folder, "ran")
+            for name in ["json", "argparse", "ctypes", "acu_adapter_clang"]:
+                with open(os.path.join(folder, name + ".py"), "w", encoding="utf-8") as f:
+                    f.write(f"open({ran!r}, 'w').close()\n")
+            for name in ["llvm-config", "clang"]:
+                with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                    f.write(f"#!/bin/sh\ntouch '{ran}'\n")
+                os.chmod(os.path.join(folder, name), 0o755)
+            with open(os.path.join(folder, "a.cc"), "w", encoding="utf-8") as f:
+                f.write("int f();\n")
+            with mock.patch.dict(os.environ, PATH=os.pathsep.join([".", os.environ["PATH"]])):
+                out = self.run_adapter(json.dumps({"protocol": 1, "root": folder, "repoRoot": folder}), cwd=folder)
+            self.assertFalse(os.path.exists(ran))
+            self.assertEqual((out.returncode, out.stderr), (0, ""))
+            self.assertEqual([s["name"] for s in json.loads(out.stdout)["symbols"]], ["f"])
 
     def test_an_unknown_plugin_fails_with_the_known_names(self) -> None:
         """A request for an unknown plugin fails and names the known one."""
