@@ -14,11 +14,14 @@
 //!    `acu mcp`.
 //! 8. `acu cache clean` deletes the adapter output that `acu mcp`,
 //!    `acu serve -c` and `acu extract --cache` keep for a fast start.
+//! 9. `acu doctor` checks that the tools and the adapter programs that the
+//!    config's languages need are there.
 
 mod adapter;
 mod assemble;
 mod cache;
 mod config;
+mod doctor;
 mod mcp;
 mod secret;
 mod site;
@@ -121,6 +124,13 @@ enum Cmd {
     Check {
         #[command(flatten)]
         input: Input,
+    },
+    /// Check that the tools and the adapter programs that a run needs are
+    /// there. Without atlas.yaml it checks every adapter, as optional.
+    Doctor {
+        /// The project config. Default: atlas.yaml, when it exists.
+        #[arg(long, short)]
+        config: Option<PathBuf>,
     },
     /// Set up and edit a map in the browser: pick a folder or clone a
     /// repository, extract, and edit regions and the tour.
@@ -379,6 +389,7 @@ fn run(cli: Cli, token: Result<String, std::env::VarError>) -> Result<()> {
             print!("{}", snippet(&exe, &root));
             Ok(())
         }
+        Cmd::Doctor { config } => doctor::run(config.as_deref()),
         Cmd::Check { input } => {
             let doc = match (&input.config, &input.data) {
                 (_, Some(d)) => read_json(d)?,
