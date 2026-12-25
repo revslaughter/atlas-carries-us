@@ -131,7 +131,7 @@ class Output:
         self.of_decl: dict[int, Entity] = {}
         #: The member functions of each class, by the identity of its entity.
         self.members: dict[int, list[Entity]] = {}
-        #: How many members have no place on the map, because no name leads to their class.
+        #: How many members the map leaves out, because their class has no place on it.
         self.lost = 0
         #: The entities by qualified name with `::`, for the names in docs.
         self.names: dict[str, Entity] = {}
@@ -664,7 +664,7 @@ class Output:
                 f"The first: {where}: {printable(source.without_places(first.message))}"
             )
         if self.lost:
-            out.append(f"The map leaves out {self.lost} member(s) of classes without a name, such as the fields of `struct {{ int x; }} point;`.")
+            out.append(f"The map leaves out {self.lost} member(s) whose class has no place on it, such as the fields of `struct {{ int x; }} point;`.")
         never = parts_never_read(self.p, self.index)
         if never:
             out.append("No unit includes " + some(never) + ", so the map shows the file without its symbols.")
