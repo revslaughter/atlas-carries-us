@@ -1,0 +1,33 @@
+{
+  "containers": {
+    "directory": 3,
+    "file": 32,
+    "namespace": 7,
+    "package": 1
+  },
+  "symbols": {
+    "class": 21,
+    "constant": 5,
+    "constructor": 12,
+    "enum": 1,
+    "function": 4,
+    "interface": 3,
+    "method": 54,
+    "property": 25,
+    "trait": 2
+  },
+  "edges": {
+    "calls": 59,
+    "extends": 3,
+    "field_type": 13,
+    "implements": 3,
+    "imports": 11,
+    "overrides": 6,
+    "param_type": 28,
+    "return_type": 16
+  },
+  "entryPoints": 31,
+  "symbolsWithTests": 15,
+  "regions": 3,
+  "tourSteps": 4
+}

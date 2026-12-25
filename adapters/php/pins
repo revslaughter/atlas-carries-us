@@ -1,0 +1,10 @@
+# The PHP adapter's pinned versions; scripts/check-pins.sh reads this file.
+# PHP: the toolchain image and the platform that composer.json resolves for.
+PHP adapters/php/Dockerfile ^ARG[[:space:]]PHP_IMAGE=.*php:([0-9.]+)-cli-bookworm@.*$ adapters/php/composer.json ^[[:space:]]*"php":[[:space:]]"([0-9]+\.[0-9]+\.[0-9]+)"$
+# nikic/php-parser: the exact version in composer.json and the one composer.lock holds.
+PHP-Parser adapters/php/composer.json ^[[:space:]]*"nikic/php-parser":[[:space:]]"([0-9.]+)"$ adapters/php/composer.lock ^[[:space:]]*"version":[[:space:]]"v([0-9.]+)",$
+# Rust and Node, which build acu and compare the count snapshots: the same images as the main Dockerfile.
+Rust-image adapters/php/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
+Node-image adapters/php/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# Pinned in one file only, so no group above: Composer 2.11.2 (the
+# COMPOSER_IMAGE tag).

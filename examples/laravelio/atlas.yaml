@@ -1,0 +1,148 @@
+# Atlas Carries Us config for Laravel.io (MIT licence, by Dries Vints and
+# the Laravel.io contributors), at commit 1766bc2, the PHP adapter's public
+# corpus project. The code sits in the submodule corpus/php/laravel.io:
+#
+#   git submodule update --init --checkout --depth 1 corpus/php/laravel.io
+#   acu extract -c examples/laravelio/atlas.yaml -o out/laravelio.json
+#   acu serve -d out/laravelio.json
+#
+# The adapter reads the source only: it never runs composer install, so
+# Laravel and the other libraries stay unresolved, and a call into them
+# gets no edge. The tour text cites the source; a person checks it before
+# the drafted marks go.
+version: 1
+project:
+  name: Laravel.io
+  repo: laravelio/laravel.io
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+  description: |
+    Laravel.io, the community portal of Laravel, runs a forum and a list of
+    articles that members write. Controllers take each web request and hand
+    most changes to jobs, which work on the Eloquent models of threads,
+    replies, articles and users. Filament draws the admin panel.
+
+    This map covers the commit 1766bc2 of Laravel.io, under the MIT licence.
+    The tests do not appear, except under "Tests that use it".
+languages:
+  - adapter: php
+    root: ../../corpus/php/laravel.io
+    include: ["app/**", "routes/**", "database/factories/**", "resources/helpers.php", "tests/**"]
+entryPoints:
+  - plugin: laravel
+regions:
+  - id: web
+    name: Web requests
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "routes"
+      - "app/Http/Controllers"
+      - "app/Http/Controllers/**"
+      - "app/Http/Middleware"
+      - "app/Http/Requests"
+      - "app/Http/Resources"
+      - "app/Livewire"
+      - "app/View/Components"
+    description: >-
+      The routes, the controllers that serve them, the form requests that
+      check their input, and the Livewire components of the pages.
+    readingTip: Open an entry point, then follow its controller to the jobs.
+  - id: jobs
+    name: Jobs, events and commands
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "app/Jobs"
+      - "app/Actions"
+      - "app/Events"
+      - "app/Listeners"
+      - "app/Observers"
+      - "app/Console/Commands"
+    description: >-
+      Each change to the forum or the articles runs as a job; events and
+      listeners react to it, and artisan commands run the scheduled work.
+  - id: model
+    name: Forum and article model
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "app/Models"
+      - "app/Concerns"
+      - "app/Contracts"
+      - "app/Enums"
+      - "app/Queries"
+      - "app/Policies"
+      - "app/Rules"
+    description: >-
+      The Eloquent models of threads, replies, articles and users, the
+      traits that they share, and the policies that say who may change what.
+  - id: messages
+    name: Mail, notifications and social posts
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["app/Mail", "app/Notifications", "app/Social"]
+    description: The mails and notifications that members receive, and the posts to social networks.
+  - id: admin
+    name: Admin panel
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths: ["app/Filament/**", "app/Providers/Filament"]
+    description: The Filament resources, pages and widgets of the admin panel.
+  - id: support
+    name: Services and set-up
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    paths:
+      - "app"
+      - "app/Ai/Agents"
+      - "app/Exceptions"
+      - "app/Markdown"
+      - "app/Providers"
+      - "app/Services"
+      - "resources"
+      - "database/factories"
+    description: >-
+      Markdown, embeds and moderation services, the service provider, the
+      global helpers, and the model factories that the tests use.
+layout:
+  rows:
+    - [web]
+    - [jobs, messages]
+    - [model, admin]
+    - [support]
+tour:
+  - title: Requests, jobs and models
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      Web requests enter at the top, through the routes and controllers.
+      Controllers hand most changes to jobs, which work on the models of the
+      forum and the articles. The admin panel and the mails sit beside them.
+  - title: A new thread
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "POST /forum/create-thread" }
+    text: >-
+      routes/web.php puts the forum's routes under the prefix forum.
+      ThreadsController.store refuses a user who posted too many threads
+      today. Else it builds the job with CreateThread.fromRequest, runs it at
+      once with dispatchSync, finds the new thread by its UUID and redirects
+      to it.
+  - title: The job
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, symbol: 'php:App\Jobs#CreateThread.handle' }
+    text: >-
+      handle asks ModerateForumContent to check the post. The job takes that
+      service with app(ModerateForumContent::class), and the adapter reads
+      the class from the argument, so the call to check counts as exact.
+      Then the job saves the thread, subscribes its author and fires the
+      event ThreadWasCreated.
+  - title: The thread model
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: symbol, id: 'php:App\Models#Thread' }
+    text: >-
+      Thread extends Eloquent's Model, which the map does not hold. Most of
+      its behaviour comes from the traits in App\Concerns, such as HasAuthor,
+      HasSlug and ReceivesReplies; the map draws each trait use as an
+      extends edge.
+  - title: A scheduled command
+    drafted: { by: Claude Code, at: "2026-12-17T12:00:00Z" }
+    open: { view: trace, entryPoint: "artisan lio:post-article-to-social-media" }
+    text: >-
+      routes/console.php schedules this command twice a day. Its handle
+      method takes the next article to share, posts it to Bluesky through a
+      notification, and marks it as shared.

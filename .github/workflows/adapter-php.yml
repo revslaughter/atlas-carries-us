@@ -1,0 +1,19 @@
+# Checks the PHP adapter in its own toolchain image.
+name: Adapter php
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/php/**", "examples/lending-php/**", "examples/laravelio/**", "corpus/php/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/php/**", "examples/lending-php/**", "examples/laravelio/**", "corpus/php/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: php

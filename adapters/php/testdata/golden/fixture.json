@@ -1,0 +1,6949 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-php",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "php"
+    ],
+    "adapters": [
+      {
+        "name": "php",
+        "version": "0.1.0",
+        "language": "php",
+        "root": ".",
+        "notes": [
+          "Calls on values whose type the adapter cannot tell do not appear: an untyped parameter, a value from outside code, $x->$name(), new $class, variable functions and call_user_func.",
+          "A call through an interface or an abstract method points at that method; the viewer follows implements and overrides edges.",
+          "__call, __callStatic and __get hide what code runs; a call that only a @method tag explains counts as heuristic.",
+          "Laravel facades and the container count only for a facade of the project whose accessor returns X::class (heuristic), and for app(X::class) and its kin.",
+          "Code at file level, outside functions, makes no calls on the map, and a route closure at file level has no handler.",
+          "Classes from vendor/ stay off the map; the adapter installs nothing, so their methods' return types count as unknown.",
+          "The resolver ignores the order of statements, and instanceof checks do not narrow a type.",
+          "Blade templates stay out, an anonymous class makes no symbol, and a function declared inside if (!function_exists(...)) counts once.",
+          "Of 103 call sites, 62 resolved to code on the map (2 of them heuristic), 39 to code outside the project or PHP itself, and 2 sit on values of unknown type.",
+          "Units import 2 outside namespaces (Illuminate, Symfony); the adapter installs nothing, so their types count as unknown.",
+          "Routes with a closure at file level stay out, because no symbol holds the closure: 1.",
+          "WordPress hooks with a closure at file level stay out, because no symbol holds the closure: 1.",
+          "These files stay out of the map, each for the reason in brackets: src/Broken.php (line 10: Syntax error, unexpected '{', expecting T_VARIABLE)."
+        ]
+      }
+    ]
+  },
+  "containers": [
+    {
+      "id": "php:dir:routes",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "routes",
+      "path": "routes",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Illuminate"
+      ]
+    },
+    {
+      "id": "php:dir:support",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "support",
+      "path": "support",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true
+    },
+    {
+      "id": "php:dir:wordpress",
+      "kind": "directory",
+      "languageKind": "folder",
+      "name": "wordpress",
+      "path": "wordpress",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true
+    },
+    {
+      "id": "php:file:routes/api.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "api.php",
+      "path": "routes/api.php",
+      "parent": "php:dir:routes",
+      "language": "php",
+      "doc": {
+        "raw": "The API routes of the library; Laravel serves them under /api.",
+        "format": "javadoc",
+        "summary": "The API routes of the library; Laravel serves them under /api.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The API routes of the library; Laravel serves them under /api."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:routes/web.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "web.php",
+      "path": "routes/web.php",
+      "parent": "php:dir:routes",
+      "language": "php",
+      "doc": {
+        "raw": "The web routes of the library, as Laravel reads them.",
+        "format": "javadoc",
+        "summary": "The web routes of the library, as Laravel reads them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The web routes of the library, as Laravel reads them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Audited.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Audited.php",
+      "path": "src/Audited.php",
+      "parent": "php:ns:Lending",
+      "language": "php",
+      "doc": {
+        "raw": "The attribute that marks a class whose actions an audit records.",
+        "format": "javadoc",
+        "summary": "The attribute that marks a class whose actions an audit records.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The attribute that marks a class whose actions an audit records."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Console/OverdueCommand.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "OverdueCommand.php",
+      "path": "src/Console/OverdueCommand.php",
+      "parent": "php:ns:Lending\\Console",
+      "language": "php",
+      "doc": {
+        "raw": "The artisan command that counts overdue loans.",
+        "format": "javadoc",
+        "summary": "The artisan command that counts overdue loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The artisan command that counts overdue loans."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Book.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Book.php",
+      "path": "src/Domain/Book.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "A book of the library.",
+        "format": "javadoc",
+        "summary": "A book of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A book of the library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/BookId.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookId.php",
+      "path": "src/Domain/BookId.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "The ID of a book.",
+        "format": "javadoc",
+        "summary": "The ID of a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ID of a book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Clock.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Clock.php",
+      "path": "src/Domain/Clock.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "The library's view of time.",
+        "format": "javadoc",
+        "summary": "The library's view of time.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's view of time."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Labelled.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Labelled.php",
+      "path": "src/Domain/Labelled.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "Things with a label for people.",
+        "format": "javadoc",
+        "summary": "Things with a label for people.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Things with a label for people."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Loan.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Loan.php",
+      "path": "src/Domain/Loan.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "A loan of one book to one member.",
+        "format": "javadoc",
+        "summary": "A loan of one book to one member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A loan of one book to one member."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Member.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Member.php",
+      "path": "src/Domain/Member.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "A member of the library, kept by Eloquent.",
+        "format": "javadoc",
+        "summary": "A member of the library, kept by Eloquent.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A member of the library, kept by Eloquent."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/Status.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Status.php",
+      "path": "src/Domain/Status.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "Where a book stands in the lending cycle.",
+        "format": "javadoc",
+        "summary": "Where a book stands in the lending cycle.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where a book stands in the lending cycle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Domain/SystemClock.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "SystemClock.php",
+      "path": "src/Domain/SystemClock.php",
+      "parent": "php:ns:Lending\\Domain",
+      "language": "php",
+      "doc": {
+        "raw": "The clock of the machine.",
+        "format": "javadoc",
+        "summary": "The clock of the machine.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The clock of the machine."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Http/Controllers/BookController.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "BookController.php",
+      "path": "src/Http/Controllers/BookController.php",
+      "parent": "php:ns:Lending\\Http\\Controllers",
+      "language": "php",
+      "doc": {
+        "raw": "The web pages and API of the books.",
+        "format": "javadoc",
+        "summary": "The web pages and API of the books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The web pages and API of the books."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Http/Controllers/LoanController.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LoanController.php",
+      "path": "src/Http/Controllers/LoanController.php",
+      "parent": "php:ns:Lending\\Http\\Controllers",
+      "language": "php",
+      "doc": {
+        "raw": "The web action that lends a book.",
+        "format": "javadoc",
+        "summary": "The web action that lends a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The web action that lends a book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Http/Controllers/MemberController.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MemberController.php",
+      "path": "src/Http/Controllers/MemberController.php",
+      "parent": "php:ns:Lending\\Http\\Controllers",
+      "language": "php",
+      "doc": {
+        "raw": "The web pages of the members.",
+        "format": "javadoc",
+        "summary": "The web pages of the members.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The web pages of the members."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Ledger.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Ledger.php",
+      "path": "src/Ledger.php",
+      "parent": "php:ns:Lending",
+      "language": "php",
+      "doc": {
+        "raw": "The ledger: every loan in the order the library made them.",
+        "format": "javadoc",
+        "summary": "The ledger: every loan in the order the library made them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The ledger: every loan in the order the library made them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/LendingException.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "LendingException.php",
+      "path": "src/LendingException.php",
+      "parent": "php:ns:Lending",
+      "language": "php",
+      "doc": {
+        "raw": "The library's one exception.",
+        "format": "javadoc",
+        "summary": "The library's one exception.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library's one exception."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Library.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Library.php",
+      "path": "src/Library.php",
+      "parent": "php:ns:Lending",
+      "language": "php",
+      "doc": {
+        "raw": "The library: the rules for lending books.",
+        "format": "javadoc",
+        "summary": "The library: the rules for lending books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The library: the rules for lending books."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/AbstractStore.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "AbstractStore.php",
+      "path": "src/Store/AbstractStore.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "What every store shares.",
+        "format": "javadoc",
+        "summary": "What every store shares.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "What every store shares."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/Books.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Books.php",
+      "path": "src/Store/Books.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "The facade of the store.",
+        "format": "javadoc",
+        "summary": "The facade of the store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The facade of the store."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/CountsWrites.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "CountsWrites.php",
+      "path": "src/Store/CountsWrites.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "A trait that counts writes.",
+        "format": "javadoc",
+        "summary": "A trait that counts writes.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A trait that counts writes."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/MemoryStore.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "MemoryStore.php",
+      "path": "src/Store/MemoryStore.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "A store in memory.",
+        "format": "javadoc",
+        "summary": "A store in memory.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A store in memory."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/Page.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Page.php",
+      "path": "src/Store/Page.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "One page of a list.",
+        "format": "javadoc",
+        "summary": "One page of a list.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One page of a list."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/Paged.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Paged.php",
+      "path": "src/Store/Paged.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "A trait for stores that hand out pages.",
+        "format": "javadoc",
+        "summary": "A trait for stores that hand out pages.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A trait for stores that hand out pages."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Store/Store.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Store.php",
+      "path": "src/Store/Store.php",
+      "parent": "php:ns:Lending\\Store",
+      "language": "php",
+      "doc": {
+        "raw": "The storage contract.",
+        "format": "javadoc",
+        "summary": "The storage contract.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The storage contract."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Symfony/ExportCommand.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "ExportCommand.php",
+      "path": "src/Symfony/ExportCommand.php",
+      "parent": "php:ns:Lending\\Symfony",
+      "language": "php",
+      "doc": {
+        "raw": "The console command that exports the shelf.",
+        "format": "javadoc",
+        "summary": "The console command that exports the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The console command that exports the shelf."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Symfony/HealthController.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "HealthController.php",
+      "path": "src/Symfony/HealthController.php",
+      "parent": "php:ns:Lending\\Symfony",
+      "language": "php",
+      "doc": {
+        "raw": "The health check, as an invokable Symfony controller.",
+        "format": "javadoc",
+        "summary": "The health check, as an invokable Symfony controller.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The health check, as an invokable Symfony controller."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/Symfony/ReportController.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "ReportController.php",
+      "path": "src/Symfony/ReportController.php",
+      "parent": "php:ns:Lending\\Symfony",
+      "language": "php",
+      "doc": {
+        "raw": "The reports, as a Symfony controller.",
+        "format": "javadoc",
+        "summary": "The reports, as a Symfony controller.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The reports, as a Symfony controller."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/WordPress/Hooks.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "Hooks.php",
+      "path": "src/WordPress/Hooks.php",
+      "parent": "php:ns:Lending\\WordPress",
+      "language": "php",
+      "doc": {
+        "raw": "The WordPress hooks of the library.",
+        "format": "javadoc",
+        "summary": "The WordPress hooks of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The WordPress hooks of the library."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:src/functions.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "functions.php",
+      "path": "src/functions.php",
+      "parent": "php:ns:Lending",
+      "language": "php",
+      "doc": {
+        "raw": "Functions and constants of the lending namespace.",
+        "format": "javadoc",
+        "summary": "Functions and constants of the lending namespace.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Functions and constants of the lending namespace."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:support/helpers.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "helpers.php",
+      "path": "support/helpers.php",
+      "parent": "php:dir:support",
+      "language": "php",
+      "doc": {
+        "raw": "Helpers in the global namespace, which Composer loads on every request.",
+        "format": "javadoc",
+        "summary": "Helpers in the global namespace, which Composer loads on every request.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Helpers in the global namespace, which Composer loads on every request."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:file:wordpress/lending.php",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "lending.php",
+      "path": "wordpress/lending.php",
+      "parent": "php:dir:wordpress",
+      "language": "php",
+      "doc": {
+        "raw": "Plugin Name: Lending\nDescription: Shows the shelf of the lending library in WordPress.",
+        "format": "javadoc",
+        "summary": "Plugin Name: Lending Description: Shows the shelf of the lending library in WordPress.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Plugin Name: Lending Description: Shows the shelf of the lending library in WordPress."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:ns:Lending",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending",
+      "path": "src",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true
+    },
+    {
+      "id": "php:ns:Lending\\Console",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\Console",
+      "path": "src/Console",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Illuminate"
+      ]
+    },
+    {
+      "id": "php:ns:Lending\\Domain",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\Domain",
+      "path": "src/Domain",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Illuminate"
+      ]
+    },
+    {
+      "id": "php:ns:Lending\\Http\\Controllers",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\Http\\Controllers",
+      "path": "src/Http/Controllers",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Illuminate"
+      ]
+    },
+    {
+      "id": "php:ns:Lending\\Store",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\Store",
+      "path": "src/Store",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Illuminate"
+      ]
+    },
+    {
+      "id": "php:ns:Lending\\Symfony",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\Symfony",
+      "path": "src/Symfony",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true,
+      "externalImports": [
+        "Symfony"
+      ]
+    },
+    {
+      "id": "php:ns:Lending\\WordPress",
+      "kind": "namespace",
+      "languageKind": "namespace",
+      "name": "Lending\\WordPress",
+      "path": "src/WordPress",
+      "parent": "php:pkg:acme/lending",
+      "language": "php",
+      "unit": true
+    },
+    {
+      "id": "php:pkg:acme/lending",
+      "kind": "package",
+      "languageKind": "Composer package",
+      "name": "acme/lending",
+      "path": ".",
+      "language": "php"
+    }
+  ],
+  "symbols": [
+    {
+      "id": "php:#LENDING_VERSION",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "LENDING_VERSION",
+      "parent": "php:file:support/helpers.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "support/helpers.php",
+        "line": 9,
+        "endLine": 9
+      },
+      "value": "'1.0.0'"
+    },
+    {
+      "id": "php:#lending_init",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "lending_init",
+      "parent": "php:file:wordpress/lending.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "wordpress/lending.php",
+        "line": 19,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Registers the plugin's hooks when WordPress starts.",
+        "format": "javadoc",
+        "summary": "Registers the plugin's hooks when WordPress starts.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Registers the plugin's hooks when WordPress starts."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "function lending_init(): void"
+      }
+    },
+    {
+      "id": "php:#lending_slug",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "lending_slug",
+      "parent": "php:file:support/helpers.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "support/helpers.php",
+        "line": 14,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Turns a text into a lower-case slug.",
+        "format": "javadoc",
+        "summary": "Turns a text into a lower-case slug.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Turns a text into a lower-case slug."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$text",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "function lending_slug(string $text): string"
+      }
+    },
+    {
+      "id": "php:Lending#Audited",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Audited",
+      "parent": "php:file:src/Audited.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Audited.php",
+        "line": 14,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "Marks a class whose actions the audit log records.",
+        "format": "javadoc",
+        "summary": "Marks a class whose actions the audit log records.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Marks a class whose actions the audit log records."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "annotations": [
+        "#[\\Attribute(\\Attribute::TARGET_CLASS)]"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Ledger",
+      "parent": "php:file:src/Ledger.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 16,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "Records loans.",
+        "format": "javadoc",
+        "summary": "Records loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records loans."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger.$loans",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$loans",
+      "parent": "php:Lending#Ledger",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "@var list<Loan> The loans, oldest first.",
+        "format": "javadoc",
+        "summary": "",
+        "description": []
+      },
+      "type": {
+        "text": "array",
+        "refs": [
+          "php:Lending\\Domain#Loan"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending#Ledger",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 21,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Opens a ledger, empty unless it takes over older loans.",
+        "format": "javadoc",
+        "summary": "Opens a ledger, empty unless it takes over older loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a ledger, empty unless it takes over older loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$loans",
+            "type": "array",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ],
+            "optional": true,
+            "default": "[]"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private array $loans = [],)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger.all",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "all",
+      "parent": "php:Lending#Ledger",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 40,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "Returns every loan.\n\n@return list<Loan>",
+        "format": "javadoc",
+        "summary": "Returns every loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns every loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public function all(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Ledger.record",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "record",
+      "parent": "php:Lending#Ledger",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Ledger.php",
+        "line": 30,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Records one loan.",
+        "format": "javadoc",
+        "summary": "Records one loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records one loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$loan",
+            "type": "Loan",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function record(Loan $loan): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#LendingException",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LendingException",
+      "parent": "php:file:src/LendingException.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/LendingException.php",
+        "line": 14,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "Says that a lending rule refused a request.",
+        "format": "javadoc",
+        "summary": "Says that a lending rule refused a request.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Says that a lending rule refused a request."
+          }
+        ]
+      },
+      "satisfies": [
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": "php:Lending#Library",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Library",
+      "parent": "php:file:src/Library.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 41,
+        "endLine": 159
+      },
+      "doc": {
+        "raw": "Applies the lending rules to the books of a {@see Store}.\n\nThe rules:\n\n- a member borrows a book that sits on the shelf;\n- a member holds at most `MAX_LOANS` books;\n- a loan lasts **two weeks**.\n\n```php\n$library = Library::open();\n$loan = $library->borrow(BookId::fromString('b-1'), $member);\n```\n\n@see Ledger\n@link https://example.org/lending The lending guide\n@since 1.0.0",
+        "format": "javadoc",
+        "summary": "Applies the lending rules to the books of a [Store](sym:php:Lending\\Store#Store).",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Applies the lending rules to the books of a [Store](sym:php:Lending\\Store#Store)."
+          },
+          {
+            "type": "paragraph",
+            "text": "The rules:"
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "a member borrows a book that sits on the shelf;",
+              "a member holds at most `MAX_LOANS` books;",
+              "a loan lasts **two weeks**."
+            ]
+          },
+          {
+            "type": "code",
+            "code": "$library = Library::open();\n$loan = $library->borrow(BookId::fromString('b-1'), $member);",
+            "language": "php"
+          }
+        ],
+        "seeAlso": [
+          "[Ledger](sym:php:Lending#Ledger)",
+          "[The lending guide](https://example.org/lending)"
+        ],
+        "since": "1.0.0"
+      },
+      "annotations": [
+        "#[\\Lending\\Audited]"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.$clock",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$clock",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Library.php",
+        "line": 55,
+        "endLine": 55
+      },
+      "doc": {
+        "raw": "The clock for due dates; the system clock when null.",
+        "format": "javadoc",
+        "summary": "The clock for due dates; the system clock when null.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The clock for due dates; the system clock when null."
+          }
+        ]
+      },
+      "type": {
+        "text": "?Clock",
+        "refs": [
+          "php:Lending\\Domain#Clock"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.$ledger",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "$ledger",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Library.php",
+        "line": 45,
+        "endLine": 45
+      },
+      "doc": {
+        "raw": "The loans so far; the constructor makes it.",
+        "format": "javadoc",
+        "summary": "The loans so far; the constructor makes it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The loans so far; the constructor makes it."
+          }
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.$store",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$store",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Library.php",
+        "line": 54,
+        "endLine": 54
+      },
+      "doc": {
+        "raw": "Where the books live.",
+        "format": "javadoc",
+        "summary": "Where the books live.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Where the books live."
+          }
+        ]
+      },
+      "type": {
+        "text": "Store",
+        "refs": [
+          "php:Lending\\Store#Store"
+        ]
+      },
+      "modifiers": [
+        "private",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 53,
+        "endLine": 59
+      },
+      "doc": {
+        "raw": "Opens a library on a store and a clock.\n\n@param Store $store Where the books live.\n@param Clock|null $clock The clock for due dates; the system clock when null.",
+        "format": "javadoc",
+        "summary": "Opens a library on a store and a clock.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a library on a store and a clock."
+          }
+        ],
+        "params": {
+          "$store": "Where the books live.",
+          "$clock": "The clock for due dates; the system clock when null."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$store",
+            "type": "Store",
+            "refs": [
+              "php:Lending\\Store#Store"
+            ]
+          },
+          {
+            "name": "$clock",
+            "type": "?Clock",
+            "refs": [
+              "php:Lending\\Domain#Clock"
+            ],
+            "optional": true,
+            "default": "null"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private readonly Store $store, private ?Clock $clock = null,)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.borrow",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "borrow",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 82,
+        "endLine": 93
+      },
+      "doc": {
+        "raw": "Lends a book to a member.\n\nThe book must sit on the shelf. See {@see Library::giveBack()} for the\nway back.\n\n@param BookId $id The book to lend.\n@param Member $member Who borrows it.\n@return Loan The new loan.\n@throws LendingException When the book is out or unknown.\n@example\n$loan = $library->borrow($id, $member);",
+        "format": "javadoc",
+        "summary": "Lends a book to a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends a book to a member."
+          },
+          {
+            "type": "paragraph",
+            "text": "The book must sit on the shelf. See [Library::giveBack()](sym:php:Lending#Library.giveBack) for the way back."
+          }
+        ],
+        "params": {
+          "$id": "The book to lend.",
+          "$member": "Who borrows it."
+        },
+        "returns": "The new loan.",
+        "throws": [
+          {
+            "type": "LendingException",
+            "text": "When the book is out or unknown."
+          }
+        ],
+        "examples": [
+          {
+            "code": "$loan = $library->borrow($id, $member);",
+            "language": "php"
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "BookId",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          },
+          {
+            "name": "$member",
+            "type": "Member",
+            "refs": [
+              "php:Lending\\Domain#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public function borrow(BookId $id, Member $member): Loan"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.demo",
+      "kind": "method",
+      "languageKind": "static method",
+      "name": "demo",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 151,
+        "endLine": 158
+      },
+      "doc": {
+        "raw": "Fills a store with books for a demo.\n\n@param list<string> $titles",
+        "format": "javadoc",
+        "summary": "Fills a store with books for a demo.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Fills a store with books for a demo."
+          }
+        ],
+        "params": {
+          "$titles": ""
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$titles",
+            "type": "array"
+          }
+        ],
+        "results": [
+          {
+            "type": "self",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          }
+        ],
+        "text": "public static function demo(array $titles): self"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.giveBack",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "giveBack",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 108,
+        "endLine": 111
+      },
+      "doc": {
+        "raw": "Takes a book back and puts it on the shelf.",
+        "format": "javadoc",
+        "summary": "Takes a book back and puts it on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back and puts it on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$loan",
+            "type": "Loan",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function giveBack(Loan $loan): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.member",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "member",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 141,
+        "endLine": 144
+      },
+      "doc": {
+        "raw": "Finds a member by the address of their mail.",
+        "format": "javadoc",
+        "summary": "Finds a member by the address of their mail.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a member by the address of their mail."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$email",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "?Member",
+            "refs": [
+              "php:Lending\\Domain#Member"
+            ]
+          }
+        ],
+        "text": "public function member(string $email): ?Member"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.open",
+      "kind": "method",
+      "languageKind": "static method",
+      "name": "open",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 64,
+        "endLine": 67
+      },
+      "doc": {
+        "raw": "Opens a library on the store that the container holds.",
+        "format": "javadoc",
+        "summary": "Opens a library on the store that the container holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Opens a library on the store that the container holds."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "static"
+          }
+        ],
+        "text": "public static function open(): static"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.overdue",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "overdue",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 133,
+        "endLine": 136
+      },
+      "doc": {
+        "raw": "Counts the loans that are past their due date.",
+        "format": "javadoc",
+        "summary": "Counts the loans that are past their due date.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the loans that are past their due date."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public function overdue(): int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.returnBook",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "returnBook",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 100,
+        "endLine": 103
+      },
+      "doc": {
+        "raw": "Takes a book back.\n\n@deprecated Use {@see Library::giveBack()}.",
+        "format": "javadoc",
+        "summary": "Takes a book back.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes a book back."
+          }
+        ],
+        "deprecated": "Use [Library::giveBack()](sym:php:Lending#Library.giveBack)."
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$loan",
+            "type": "Loan",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function returnBook(Loan $loan): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#Library.shelf",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "shelf",
+      "parent": "php:Lending#Library",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Library.php",
+        "line": 118,
+        "endLine": 128
+      },
+      "doc": {
+        "raw": "Lists the titles of the books on the shelf.\n\n@return list<string>",
+        "format": "javadoc",
+        "summary": "Lists the titles of the books on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the titles of the books on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array"
+          }
+        ],
+        "text": "public function shelf(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending#MAX_LOANS",
+      "kind": "constant",
+      "languageKind": "constant",
+      "name": "MAX_LOANS",
+      "parent": "php:file:src/functions.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/functions.php",
+        "line": 14,
+        "endLine": 14
+      },
+      "doc": {
+        "raw": "How many books one member may hold at once.",
+        "format": "javadoc",
+        "summary": "How many books one member may hold at once.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many books one member may hold at once."
+          }
+        ]
+      },
+      "value": "3"
+    },
+    {
+      "id": "php:Lending#format_title",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "format_title",
+      "parent": "php:file:src/functions.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/functions.php",
+        "line": 19,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Formats a book's title for a list.",
+        "format": "javadoc",
+        "summary": "Formats a book's title for a list.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Formats a book's title for a list."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$book",
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "function format_title(Book $book): string"
+      }
+    },
+    {
+      "id": "php:Lending#today",
+      "kind": "function",
+      "languageKind": "function",
+      "name": "today",
+      "parent": "php:file:src/functions.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/functions.php",
+        "line": 28,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Returns today's date, unless the host defined its own.",
+        "format": "javadoc",
+        "summary": "Returns today's date, unless the host defined its own.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns today's date, unless the host defined its own."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "function today(): string"
+      }
+    },
+    {
+      "id": "php:Lending\\Console#OverdueCommand",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "OverdueCommand",
+      "parent": "php:file:src/Console/OverdueCommand.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Console/OverdueCommand.php",
+        "line": 17,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Prints how many loans ran past their due date.",
+        "format": "javadoc",
+        "summary": "Prints how many loans ran past their due date.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints how many loans ran past their due date."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "satisfies": [
+        "Illuminate\\Console\\Command"
+      ]
+    },
+    {
+      "id": "php:Lending\\Console#OverdueCommand.$signature",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "$signature",
+      "parent": "php:Lending\\Console#OverdueCommand",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Console/OverdueCommand.php",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "The command's name and options, as artisan reads them.",
+        "format": "javadoc",
+        "summary": "The command's name and options, as artisan reads them.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The command's name and options, as artisan reads them."
+          }
+        ]
+      },
+      "value": "'lending:overdue {--days=14 : Days of grace}'",
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "php:Lending\\Console#OverdueCommand.handle",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "handle",
+      "parent": "php:Lending\\Console#OverdueCommand",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Console/OverdueCommand.php",
+        "line": 25,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Counts the overdue loans.",
+        "format": "javadoc",
+        "summary": "Counts the overdue loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the overdue loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$library",
+            "type": "Library",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public function handle(Library $library): int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Book",
+      "parent": "php:file:src/Domain/Book.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 14,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "One copy of a book, with its place in the lending cycle.",
+        "format": "javadoc",
+        "summary": "One copy of a book, with its place in the lending cycle.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "One copy of a book, with its place in the lending cycle."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.$id",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$id",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "The book's ID.",
+        "format": "javadoc",
+        "summary": "The book's ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book's ID."
+          }
+        ]
+      },
+      "type": {
+        "text": "BookId",
+        "refs": [
+          "php:Lending\\Domain#BookId"
+        ]
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.$status",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$status",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "type": {
+        "text": "Status",
+        "refs": [
+          "php:Lending\\Domain#Status"
+        ]
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.$title",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$title",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 24,
+        "endLine": 24
+      },
+      "doc": {
+        "raw": "The title as printed.",
+        "format": "javadoc",
+        "summary": "The title as printed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The title as printed."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 22,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Makes a book.\n\n@param BookId $id The book's ID.\n@param string $title The title as printed.",
+        "format": "javadoc",
+        "summary": "Makes a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Makes a book."
+          }
+        ],
+        "params": {
+          "$id": "The book's ID.",
+          "$title": "The title as printed."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "BookId",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          },
+          {
+            "name": "$title",
+            "type": "string"
+          },
+          {
+            "name": "$status",
+            "type": "Status",
+            "refs": [
+              "php:Lending\\Domain#Status"
+            ],
+            "optional": true,
+            "default": "Status::DEFAULT"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(public readonly BookId $id, public readonly string $title, public readonly Status $status = Status::DEFAULT,)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.isAvailable",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "isAvailable",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 40,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "Reports whether a member may borrow the book now.",
+        "format": "javadoc",
+        "summary": "Reports whether a member may borrow the book now.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether a member may borrow the book now."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "public function isAvailable(): bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Book.withStatus",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "withStatus",
+      "parent": "php:Lending\\Domain#Book",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Book.php",
+        "line": 32,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Returns a copy of the book with another status.",
+        "format": "javadoc",
+        "summary": "Returns a copy of the book with another status.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns a copy of the book with another status."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$status",
+            "type": "Status",
+            "refs": [
+              "php:Lending\\Domain#Status"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "static"
+          }
+        ],
+        "text": "public function withStatus(Status $status): static"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#BookId",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "BookId",
+      "parent": "php:file:src/Domain/BookId.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/BookId.php",
+        "line": 14,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Names one book, such as `b-12`.",
+        "format": "javadoc",
+        "summary": "Names one book, such as `b-12`.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names one book, such as `b-12`."
+          }
+        ]
+      },
+      "modifiers": [
+        "readonly"
+      ],
+      "satisfies": [
+        "Stringable"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#BookId.$value",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$value",
+      "parent": "php:Lending\\Domain#BookId",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/BookId.php",
+        "line": 19,
+        "endLine": 19
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#BookId.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Domain#BookId",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/BookId.php",
+        "line": 19,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "Wraps an ID's text.",
+        "format": "javadoc",
+        "summary": "Wraps an ID's text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Wraps an ID's text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$value",
+            "type": "string"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(public string $value)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#BookId.__toString",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "__toString",
+      "parent": "php:Lending\\Domain#BookId",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/BookId.php",
+        "line": 34,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "Returns the ID's text.",
+        "format": "javadoc",
+        "summary": "Returns the ID's text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the ID's text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public function __toString(): string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#BookId.fromString",
+      "kind": "method",
+      "languageKind": "static method",
+      "name": "fromString",
+      "parent": "php:Lending\\Domain#BookId",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/BookId.php",
+        "line": 26,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Reads an ID from its text.",
+        "format": "javadoc",
+        "summary": "Reads an ID from its text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reads an ID from its text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$value",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "self",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          }
+        ],
+        "text": "public static function fromString(string $value): self"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Clock",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Clock",
+      "parent": "php:file:src/Domain/Clock.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Clock.php",
+        "line": 14,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Tells the time, so tests can stop it.",
+        "format": "javadoc",
+        "summary": "Tells the time, so tests can stop it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the time, so tests can stop it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Domain#Clock.now",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "now",
+      "parent": "php:Lending\\Domain#Clock",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Clock.php",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Returns the time now.",
+        "format": "javadoc",
+        "summary": "Returns the time now.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the time now."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "\\DateTimeImmutable"
+          }
+        ],
+        "text": "public function now(): \\DateTimeImmutable"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Labelled",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Labelled",
+      "parent": "php:file:src/Domain/Labelled.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Labelled.php",
+        "line": 14,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "Gives a label that a page can show.",
+        "format": "javadoc",
+        "summary": "Gives a label that a page can show.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Gives a label that a page can show."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Domain#Labelled.label",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "label",
+      "parent": "php:Lending\\Domain#Labelled",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Labelled.php",
+        "line": 19,
+        "endLine": 19
+      },
+      "doc": {
+        "raw": "Returns the label.",
+        "format": "javadoc",
+        "summary": "Returns the label.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public function label(): string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Loan",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Loan",
+      "parent": "php:file:src/Domain/Loan.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 14,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Records who holds a book and until when.",
+        "format": "javadoc",
+        "summary": "Records who holds a book and until when.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records who holds a book and until when."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Domain#Loan.$book",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$book",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 21,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "The book that the member holds.",
+        "format": "javadoc",
+        "summary": "The book that the member holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The book that the member holds."
+          }
+        ]
+      },
+      "type": {
+        "text": "Book",
+        "refs": [
+          "php:Lending\\Domain#Book"
+        ]
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Loan.$due",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$due",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 24,
+        "endLine": 24
+      },
+      "type": {
+        "text": "\\DateTimeImmutable"
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Loan.$member",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$member",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Who holds the book.",
+        "format": "javadoc",
+        "summary": "Who holds the book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Who holds the book."
+          }
+        ]
+      },
+      "type": {
+        "text": "Member",
+        "refs": [
+          "php:Lending\\Domain#Member"
+        ]
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Loan.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 19,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Records a loan.",
+        "format": "javadoc",
+        "summary": "Records a loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Records a loan."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$book",
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          },
+          {
+            "name": "$member",
+            "type": "Member",
+            "refs": [
+              "php:Lending\\Domain#Member"
+            ]
+          },
+          {
+            "name": "$due",
+            "type": "\\DateTimeImmutable"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(public readonly Book $book, public readonly Member $member, private \\DateTimeImmutable $due,)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Loan.isOverdue",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "isOverdue",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 31,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Reports whether the loan ran past its due date.",
+        "format": "javadoc",
+        "summary": "Reports whether the loan ran past its due date.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether the loan ran past its due date."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$clock",
+            "type": "Clock",
+            "refs": [
+              "php:Lending\\Domain#Clock"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "public function isOverdue(Clock $clock): bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Member",
+      "parent": "php:file:src/Domain/Member.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 37
+      },
+      "doc": {
+        "raw": "A person who may borrow books.\n\nEloquent fills the fields from the database, so the class declares them\nas tags.\n\n@property int $id\n@property string $name The name on the card.\n@property-read string $email\n@method static Member|null findByEmail(string $email) Finds a member by mail.\n@method bool save(array $options = [])",
+        "format": "javadoc",
+        "summary": "A person who may borrow books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "A person who may borrow books."
+          },
+          {
+            "type": "paragraph",
+            "text": "Eloquent fills the fields from the database, so the class declares them as tags."
+          }
+        ]
+      },
+      "satisfies": [
+        "Illuminate\\Database\\Eloquent\\Model"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.$email",
+      "kind": "property",
+      "languageKind": "magic property",
+      "name": "$email",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "magic",
+        "public",
+        "read-only"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.$id",
+      "kind": "property",
+      "languageKind": "magic property",
+      "name": "$id",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "type": {
+        "text": "int"
+      },
+      "modifiers": [
+        "magic",
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.$name",
+      "kind": "property",
+      "languageKind": "magic property",
+      "name": "$name",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "The name on the card.",
+        "format": "javadoc",
+        "summary": "The name on the card.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The name on the card."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "magic",
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.$table",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "$table",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 28,
+        "endLine": 28
+      },
+      "doc": {
+        "raw": "The table that holds the members.",
+        "format": "javadoc",
+        "summary": "The table that holds the members.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The table that holds the members."
+          }
+        ]
+      },
+      "value": "'members'",
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.displayName",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "displayName",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 33,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Returns the name to show, with the mail when the name is empty.",
+        "format": "javadoc",
+        "summary": "Returns the name to show, with the mail when the name is empty.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the name to show, with the mail when the name is empty."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public function displayName(): string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.findByEmail",
+      "kind": "method",
+      "languageKind": "magic method",
+      "name": "findByEmail",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Finds a member by mail.",
+        "format": "javadoc",
+        "summary": "Finds a member by mail.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a member by mail."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$email",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "Member|null",
+            "refs": [
+              "php:Lending\\Domain#Member"
+            ]
+          }
+        ],
+        "text": "static Member|null findByEmail(string $email)"
+      },
+      "modifiers": [
+        "magic",
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Member.save",
+      "kind": "method",
+      "languageKind": "magic method",
+      "name": "save",
+      "parent": "php:Lending\\Domain#Member",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Member.php",
+        "line": 25,
+        "endLine": 25
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$options",
+            "type": "array",
+            "optional": true,
+            "default": "[]"
+          }
+        ],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "bool save(array $options = [])"
+      },
+      "modifiers": [
+        "magic",
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Status",
+      "kind": "enum",
+      "languageKind": "backed enum",
+      "name": "Status",
+      "parent": "php:file:src/Domain/Status.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 14,
+        "endLine": 43
+      },
+      "doc": {
+        "raw": "The status of a book.",
+        "format": "javadoc",
+        "summary": "The status of a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The status of a book."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Domain#Status.DEFAULT",
+      "kind": "constant",
+      "languageKind": "class constant",
+      "name": "DEFAULT",
+      "parent": "php:Lending\\Domain#Status",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "The status of a new book.",
+        "format": "javadoc",
+        "summary": "The status of a new book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The status of a new book."
+          }
+        ]
+      },
+      "value": "self::OnShelf",
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Status.Lent",
+      "kind": "constant",
+      "languageKind": "enum case",
+      "name": "Lent",
+      "parent": "php:Lending\\Domain#Status",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "With a member.",
+        "format": "javadoc",
+        "summary": "With a member.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "With a member."
+          }
+        ]
+      },
+      "value": "'lent'"
+    },
+    {
+      "id": "php:Lending\\Domain#Status.OnShelf",
+      "kind": "constant",
+      "languageKind": "enum case",
+      "name": "OnShelf",
+      "parent": "php:Lending\\Domain#Status",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "On the shelf, free to borrow.",
+        "format": "javadoc",
+        "summary": "On the shelf, free to borrow.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "On the shelf, free to borrow."
+          }
+        ]
+      },
+      "value": "'on-shelf'"
+    },
+    {
+      "id": "php:Lending\\Domain#Status.label",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "label",
+      "parent": "php:Lending\\Domain#Status",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 36,
+        "endLine": 42
+      },
+      "doc": {
+        "raw": "Returns the status for people.",
+        "format": "javadoc",
+        "summary": "Returns the status for people.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the status for people."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public function label(): string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#Status.lendable",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "lendable",
+      "parent": "php:Lending\\Domain#Status",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Status.php",
+        "line": 28,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Reports whether a book of this status may go out.",
+        "format": "javadoc",
+        "summary": "Reports whether a book of this status may go out.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports whether a book of this status may go out."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "bool"
+          }
+        ],
+        "text": "public function lendable(): bool"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#SystemClock",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "SystemClock",
+      "parent": "php:file:src/Domain/SystemClock.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/SystemClock.php",
+        "line": 14,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "Tells the time of the machine.",
+        "format": "javadoc",
+        "summary": "Tells the time of the machine.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Tells the time of the machine."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Domain#SystemClock.now",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "now",
+      "parent": "php:Lending\\Domain#SystemClock",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/SystemClock.php",
+        "line": 19,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Returns the time now.",
+        "format": "javadoc",
+        "summary": "Returns the time now.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the time now."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "\\DateTimeImmutable"
+          }
+        ],
+        "text": "public function now(): \\DateTimeImmutable"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "BookController",
+      "parent": "php:file:src/Http/Controllers/BookController.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 22,
+        "endLine": 87
+      },
+      "doc": {
+        "raw": "Lists, shows, adds, changes and removes books.",
+        "format": "javadoc",
+        "summary": "Lists, shows, adds, changes and removes books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists, shows, adds, changes and removes books."
+          }
+        ]
+      },
+      "satisfies": [
+        "Illuminate\\Routing\\Controller"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.$library",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$library",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 27,
+        "endLine": 27
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "php:Lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.$store",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$store",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 27,
+        "endLine": 27
+      },
+      "type": {
+        "text": "Store",
+        "refs": [
+          "php:Lending\\Store#Store"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 27,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Takes the library and the store from the container.",
+        "format": "javadoc",
+        "summary": "Takes the library and the store from the container.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes the library and the store from the container."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$library",
+            "type": "Library",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          },
+          {
+            "name": "$store",
+            "type": "Store",
+            "refs": [
+              "php:Lending\\Store#Store"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private Library $library, private Store $store)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.destroy",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "destroy",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 71,
+        "endLine": 75
+      },
+      "doc": {
+        "raw": "Removes a book; the store keeps no deletes, so it does nothing yet.",
+        "format": "javadoc",
+        "summary": "Removes a book; the store keeps no deletes, so it does nothing yet.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Removes a book; the store keeps no deletes, so it does nothing yet."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function destroy(string $id): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.index",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "index",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 36,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Lists the titles on the shelf.\n\n@return list<string>",
+        "format": "javadoc",
+        "summary": "Lists the titles on the shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the titles on the shelf."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array"
+          }
+        ],
+        "text": "public function index(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.search",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "search",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 82,
+        "endLine": 86
+      },
+      "doc": {
+        "raw": "Searches the shelf for a word.\n\n@return list<string>",
+        "format": "javadoc",
+        "summary": "Searches the shelf for a word.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Searches the shelf for a word."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$request",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "array"
+          }
+        ],
+        "text": "public function search(Request $request): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.show",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "show",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 44,
+        "endLine": 47
+      },
+      "doc": {
+        "raw": "Shows one book.",
+        "format": "javadoc",
+        "summary": "Shows one book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows one book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "?Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function show(string $id): ?Book"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.store",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "store",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 52,
+        "endLine": 57
+      },
+      "doc": {
+        "raw": "Adds a book from a form.",
+        "format": "javadoc",
+        "summary": "Adds a book from a form.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds a book from a form."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$request",
+            "type": "Request"
+          }
+        ],
+        "results": [
+          {
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function store(Request $request): Book"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#BookController.update",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "update",
+      "parent": "php:Lending\\Http\\Controllers#BookController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/BookController.php",
+        "line": 62,
+        "endLine": 66
+      },
+      "doc": {
+        "raw": "Changes a book's title.",
+        "format": "javadoc",
+        "summary": "Changes a book's title.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Changes a book's title."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$request",
+            "type": "Request"
+          },
+          {
+            "name": "$id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function update(Request $request, string $id): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#LoanController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "LoanController",
+      "parent": "php:file:src/Http/Controllers/LoanController.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/LoanController.php",
+        "line": 19,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Lends one book to the member who asks.",
+        "format": "javadoc",
+        "summary": "Lends one book to the member who asks.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends one book to the member who asks."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#LoanController.$library",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$library",
+      "parent": "php:Lending\\Http\\Controllers#LoanController",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Http/Controllers/LoanController.php",
+        "line": 24,
+        "endLine": 24
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "php:Lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#LoanController.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Http\\Controllers#LoanController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/LoanController.php",
+        "line": 24,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Takes the library from the container.",
+        "format": "javadoc",
+        "summary": "Takes the library from the container.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes the library from the container."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$library",
+            "type": "Library",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private Library $library)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "__invoke",
+      "parent": "php:Lending\\Http\\Controllers#LoanController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/LoanController.php",
+        "line": 31,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Lends the book to the member of the request.",
+        "format": "javadoc",
+        "summary": "Lends the book to the member of the request.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lends the book to the member of the request."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$request",
+            "type": "Request"
+          },
+          {
+            "name": "$id",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "Loan",
+            "refs": [
+              "php:Lending\\Domain#Loan"
+            ]
+          }
+        ],
+        "text": "public function __invoke(Request $request, string $id): Loan"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#MemberController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemberController",
+      "parent": "php:file:src/Http/Controllers/MemberController.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/MemberController.php",
+        "line": 16,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Lists and shows members.",
+        "format": "javadoc",
+        "summary": "Lists and shows members.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists and shows members."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#MemberController.list",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "list",
+      "parent": "php:Lending\\Http\\Controllers#MemberController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/MemberController.php",
+        "line": 23,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Lists the members' names.\n\n@return list<string>",
+        "format": "javadoc",
+        "summary": "Lists the members' names.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Lists the members' names."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array"
+          }
+        ],
+        "text": "public function list(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Http\\Controllers#MemberController.show",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "show",
+      "parent": "php:Lending\\Http\\Controllers#MemberController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Http/Controllers/MemberController.php",
+        "line": 31,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Shows one member's name.",
+        "format": "javadoc",
+        "summary": "Shows one member's name.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows one member's name."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$member",
+            "type": "Member",
+            "refs": [
+              "php:Lending\\Domain#Member"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public function show(Member $member): string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#AbstractStore",
+      "kind": "class",
+      "languageKind": "abstract class",
+      "name": "AbstractStore",
+      "parent": "php:file:src/Store/AbstractStore.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/AbstractStore.php",
+        "line": 17,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "Counts the books and the writes of a store.",
+        "format": "javadoc",
+        "summary": "Counts the books and the writes of a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books and the writes of a store."
+          }
+        ]
+      },
+      "modifiers": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#AbstractStore.$name",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$name",
+      "parent": "php:Lending\\Store#AbstractStore",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Store/AbstractStore.php",
+        "line": 24,
+        "endLine": 24
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#AbstractStore.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Store#AbstractStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/AbstractStore.php",
+        "line": 24,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Names the store.",
+        "format": "javadoc",
+        "summary": "Names the store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the store."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$name",
+            "type": "string",
+            "optional": true,
+            "default": "'store'"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(protected string $name = 'store')"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#AbstractStore.count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "count",
+      "parent": "php:Lending\\Store#AbstractStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/AbstractStore.php",
+        "line": 36,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Counts the books.",
+        "format": "javadoc",
+        "summary": "Counts the books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public function count(): int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#AbstractStore.find",
+      "kind": "method",
+      "languageKind": "abstract method",
+      "name": "find",
+      "parent": "php:Lending\\Store#AbstractStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/AbstractStore.php",
+        "line": 31,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Finds a book by its ID.",
+        "format": "javadoc",
+        "summary": "Finds a book by its ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its ID."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "BookId",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "?Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "abstract public function find(BookId $id): ?Book"
+      },
+      "modifiers": [
+        "abstract",
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Books",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Books",
+      "parent": "php:file:src/Store/Books.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Books.php",
+        "line": 18,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Gives static calls to the store that the container holds.\n\n@see MemoryStore",
+        "format": "javadoc",
+        "summary": "Gives static calls to the store that the container holds.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Gives static calls to the store that the container holds."
+          }
+        ],
+        "seeAlso": [
+          "[MemoryStore](sym:php:Lending\\Store#MemoryStore)"
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "satisfies": [
+        "Illuminate\\Support\\Facades\\Facade"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Books.getFacadeAccessor",
+      "kind": "method",
+      "languageKind": "static method",
+      "name": "getFacadeAccessor",
+      "parent": "php:Lending\\Store#Books",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Store/Books.php",
+        "line": 23,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Names the class behind the facade.",
+        "format": "javadoc",
+        "summary": "Names the class behind the facade.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the class behind the facade."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "protected static function getFacadeAccessor(): string"
+      },
+      "modifiers": [
+        "protected",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#CountsWrites",
+      "kind": "trait",
+      "languageKind": "trait",
+      "name": "CountsWrites",
+      "parent": "php:file:src/Store/CountsWrites.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/CountsWrites.php",
+        "line": 14,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Counts the writes of a store.",
+        "format": "javadoc",
+        "summary": "Counts the writes of a store.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the writes of a store."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Store#CountsWrites.$writes",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "$writes",
+      "parent": "php:Lending\\Store#CountsWrites",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Store/CountsWrites.php",
+        "line": 17,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "How many writes the store made.",
+        "format": "javadoc",
+        "summary": "How many writes the store made.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "How many writes the store made."
+          }
+        ]
+      },
+      "type": {
+        "text": "int"
+      },
+      "value": "0",
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#CountsWrites.remember",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "remember",
+      "parent": "php:Lending\\Store#CountsWrites",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Store/CountsWrites.php",
+        "line": 22,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Counts one write.",
+        "format": "javadoc",
+        "summary": "Counts one write.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts one write."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "protected function remember(): void"
+      },
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#CountsWrites.writes",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "writes",
+      "parent": "php:Lending\\Store#CountsWrites",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/CountsWrites.php",
+        "line": 30,
+        "endLine": 33
+      },
+      "doc": {
+        "raw": "Returns how many writes the store made.",
+        "format": "javadoc",
+        "summary": "Returns how many writes the store made.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns how many writes the store made."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public function writes(): int"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "MemoryStore",
+      "parent": "php:file:src/Store/MemoryStore.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 17,
+        "endLine": 59
+      },
+      "doc": {
+        "raw": "Keeps books in an array, for tests and demos.",
+        "format": "javadoc",
+        "summary": "Keeps books in an array, for tests and demos.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps books in an array, for tests and demos."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore.$books",
+      "kind": "property",
+      "languageKind": "property",
+      "name": "$books",
+      "parent": "php:Lending\\Store#MemoryStore",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 20,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "@var array<string, Book> The books, keyed by ID.",
+        "format": "javadoc",
+        "summary": "",
+        "description": []
+      },
+      "type": {
+        "text": "array",
+        "refs": [
+          "php:Lending\\Domain#Book"
+        ]
+      },
+      "value": "[]",
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Store#MemoryStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 25,
+        "endLine": 31
+      },
+      "doc": {
+        "raw": "Fills the store with books.",
+        "format": "javadoc",
+        "summary": "Fills the store with books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Fills the store with books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$books",
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ],
+            "optional": true,
+            "rest": true
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(Book ...$books)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore.all",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "all",
+      "parent": "php:Lending\\Store#MemoryStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 55,
+        "endLine": 58
+      },
+      "doc": {
+        "raw": "Returns every book.\n\n@return list<Book>",
+        "format": "javadoc",
+        "summary": "Returns every book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns every book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function all(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "php:Lending\\Store#MemoryStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 36,
+        "endLine": 39
+      },
+      "doc": {
+        "raw": "Finds a book by its ID.",
+        "format": "javadoc",
+        "summary": "Finds a book by its ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its ID."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "BookId",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "?Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function find(BookId $id): ?Book"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#MemoryStore.save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save",
+      "parent": "php:Lending\\Store#MemoryStore",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/MemoryStore.php",
+        "line": 44,
+        "endLine": 48
+      },
+      "doc": {
+        "raw": "Saves a book.",
+        "format": "javadoc",
+        "summary": "Saves a book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$book",
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function save(Book $book): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Page",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Page",
+      "parent": "php:file:src/Store/Page.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Page.php",
+        "line": 16,
+        "endLine": 36
+      },
+      "doc": {
+        "raw": "Holds the items of one page.\n\n@template T",
+        "format": "javadoc",
+        "summary": "Holds the items of one page.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the items of one page."
+          }
+        ],
+        "typeParams": {
+          "T": ""
+        }
+      },
+      "typeParams": "<T>",
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Page.$items",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$items",
+      "parent": "php:Lending\\Store#Page",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Page.php",
+        "line": 23,
+        "endLine": 23
+      },
+      "doc": {
+        "raw": "The items of the page.",
+        "format": "javadoc",
+        "summary": "The items of the page.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "The items of the page."
+          }
+        ]
+      },
+      "type": {
+        "text": "array"
+      },
+      "modifiers": [
+        "public",
+        "readonly"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Page.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Store#Page",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Page.php",
+        "line": 23,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "Holds the items.\n\n@param list<T> $items The items of the page.",
+        "format": "javadoc",
+        "summary": "Holds the items.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Holds the items."
+          }
+        ],
+        "params": {
+          "$items": "The items of the page."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$items",
+            "type": "array"
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(public readonly array $items)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Page.first",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "first",
+      "parent": "php:Lending\\Store#Page",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Page.php",
+        "line": 32,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Returns the first item, or null on an empty page.\n\n@return T|null",
+        "format": "javadoc",
+        "summary": "Returns the first item, or null on an empty page.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the first item, or null on an empty page."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "mixed"
+          }
+        ],
+        "text": "public function first(): mixed"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Paged",
+      "kind": "trait",
+      "languageKind": "trait",
+      "name": "Paged",
+      "parent": "php:file:src/Store/Paged.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Paged.php",
+        "line": 14,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Cuts the books of a store into pages.",
+        "format": "javadoc",
+        "summary": "Cuts the books of a store into pages.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Cuts the books of a store into pages."
+          }
+        ]
+      }
+    },
+    {
+      "id": "php:Lending\\Store#Paged.page",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "page",
+      "parent": "php:Lending\\Store#Paged",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Paged.php",
+        "line": 23,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Returns one page of books.\n\n@return Page<\\Lending\\Domain\\Book>",
+        "format": "javadoc",
+        "summary": "Returns one page of books.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns one page of books."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$number",
+            "type": "int"
+          },
+          {
+            "name": "$size",
+            "type": "int",
+            "optional": true,
+            "default": "10"
+          }
+        ],
+        "results": [
+          {
+            "type": "Page",
+            "refs": [
+              "php:Lending\\Domain#Book",
+              "php:Lending\\Store#Page"
+            ]
+          }
+        ],
+        "text": "public function page(int $number, int $size = 10): Page"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Store",
+      "kind": "interface",
+      "languageKind": "interface",
+      "name": "Store",
+      "parent": "php:file:src/Store/Store.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Store.php",
+        "line": 17,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Keeps the books of a library.",
+        "format": "javadoc",
+        "summary": "Keeps the books of a library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Keeps the books of a library."
+          }
+        ]
+      },
+      "satisfies": [
+        "Countable"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Store.all",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "all",
+      "parent": "php:Lending\\Store#Store",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Store.php",
+        "line": 34,
+        "endLine": 34
+      },
+      "doc": {
+        "raw": "Returns every book.\n\n@return list<Book>",
+        "format": "javadoc",
+        "summary": "Returns every book.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns every book."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "array",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function all(): array"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Store.find",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "find",
+      "parent": "php:Lending\\Store#Store",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Store.php",
+        "line": 22,
+        "endLine": 22
+      },
+      "doc": {
+        "raw": "Finds a book by its ID.",
+        "format": "javadoc",
+        "summary": "Finds a book by its ID.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Finds a book by its ID."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$id",
+            "type": "BookId",
+            "refs": [
+              "php:Lending\\Domain#BookId"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "?Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "text": "public function find(BookId $id): ?Book"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Store#Store.save",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "save",
+      "parent": "php:Lending\\Store#Store",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Store/Store.php",
+        "line": 27,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Saves a book, new or changed.",
+        "format": "javadoc",
+        "summary": "Saves a book, new or changed.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Saves a book, new or changed."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$book",
+            "type": "Book",
+            "refs": [
+              "php:Lending\\Domain#Book"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function save(Book $book): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ExportCommand",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "ExportCommand",
+      "parent": "php:file:src/Symfony/ExportCommand.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ExportCommand.php",
+        "line": 20,
+        "endLine": 41
+      },
+      "doc": {
+        "raw": "Writes the titles on the shelf, one per line.",
+        "format": "javadoc",
+        "summary": "Writes the titles on the shelf, one per line.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes the titles on the shelf, one per line."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "annotations": [
+        "#[AsCommand(name: 'lending:export', description: 'Exports the shelf.')]"
+      ],
+      "satisfies": [
+        "Symfony\\Component\\Console\\Command\\Command"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ExportCommand.$library",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$library",
+      "parent": "php:Lending\\Symfony#ExportCommand",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Symfony/ExportCommand.php",
+        "line": 26,
+        "endLine": 26
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "php:Lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ExportCommand.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Symfony#ExportCommand",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ExportCommand.php",
+        "line": 26,
+        "endLine": 29
+      },
+      "doc": {
+        "raw": "Takes the library.",
+        "format": "javadoc",
+        "summary": "Takes the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes the library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$library",
+            "type": "Library",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private Library $library)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ExportCommand.execute",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "execute",
+      "parent": "php:Lending\\Symfony#ExportCommand",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Symfony/ExportCommand.php",
+        "line": 34,
+        "endLine": 40
+      },
+      "doc": {
+        "raw": "Writes the titles.",
+        "format": "javadoc",
+        "summary": "Writes the titles.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Writes the titles."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$input",
+            "type": "InputInterface"
+          },
+          {
+            "name": "$output",
+            "type": "OutputInterface"
+          }
+        ],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "protected function execute(InputInterface $input, OutputInterface $output): int"
+      },
+      "modifiers": [
+        "protected"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#HealthController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "HealthController",
+      "parent": "php:file:src/Symfony/HealthController.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/HealthController.php",
+        "line": 17,
+        "endLine": 27
+      },
+      "doc": {
+        "raw": "Answers that the service runs.",
+        "format": "javadoc",
+        "summary": "Answers that the service runs.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers that the service runs."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "annotations": [
+        "#[Route('/health', methods: ['GET'])]"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#HealthController.__invoke",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "__invoke",
+      "parent": "php:Lending\\Symfony#HealthController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/HealthController.php",
+        "line": 23,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Answers \"ok\".",
+        "format": "javadoc",
+        "summary": "Answers \"ok\".",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Answers \"ok\"."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "public function __invoke(): Response"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "ReportController",
+      "parent": "php:file:src/Symfony/ReportController.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 18,
+        "endLine": 53
+      },
+      "doc": {
+        "raw": "Serves the reports of the library.",
+        "format": "javadoc",
+        "summary": "Serves the reports of the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the reports of the library."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ],
+      "annotations": [
+        "#[Route('/reports')]"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController.$library",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$library",
+      "parent": "php:Lending\\Symfony#ReportController",
+      "language": "php",
+      "exported": false,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 24,
+        "endLine": 24
+      },
+      "type": {
+        "text": "Library",
+        "refs": [
+          "php:Lending#Library"
+        ]
+      },
+      "modifiers": [
+        "private"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController.__construct",
+      "kind": "constructor",
+      "languageKind": "constructor",
+      "name": "__construct",
+      "parent": "php:Lending\\Symfony#ReportController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 24,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "Takes the library.",
+        "format": "javadoc",
+        "summary": "Takes the library.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Takes the library."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$library",
+            "type": "Library",
+            "refs": [
+              "php:Lending#Library"
+            ]
+          }
+        ],
+        "results": [],
+        "text": "public function __construct(private Library $library)"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController.catalog",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "catalog",
+      "parent": "php:Lending\\Symfony#ReportController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 49,
+        "endLine": 52
+      },
+      "doc": {
+        "raw": "Shows the catalog; config/routes.yaml routes to it.",
+        "format": "javadoc",
+        "summary": "Shows the catalog; config/routes.yaml routes to it.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Shows the catalog; config/routes.yaml routes to it."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "public function catalog(): Response"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController.overdue",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "overdue",
+      "parent": "php:Lending\\Symfony#ReportController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 31,
+        "endLine": 35
+      },
+      "doc": {
+        "raw": "Reports the overdue loans.",
+        "format": "javadoc",
+        "summary": "Reports the overdue loans.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports the overdue loans."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "public function overdue(): Response"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "#[Route('/overdue', name: 'report_overdue', methods: ['GET'])]"
+      ]
+    },
+    {
+      "id": "php:Lending\\Symfony#ReportController.shelf",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "shelf",
+      "parent": "php:Lending\\Symfony#ReportController",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 40,
+        "endLine": 44
+      },
+      "doc": {
+        "raw": "Reports the shelf, for GET and HEAD.",
+        "format": "javadoc",
+        "summary": "Reports the shelf, for GET and HEAD.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Reports the shelf, for GET and HEAD."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "Response"
+          }
+        ],
+        "text": "public function shelf(): Response"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "#[Route(path: '/shelf', methods: ['GET', 'HEAD'])]"
+      ]
+    },
+    {
+      "id": "php:Lending\\WordPress#Hooks",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "Hooks",
+      "parent": "php:file:src/WordPress/Hooks.php",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 16,
+        "endLine": 47
+      },
+      "doc": {
+        "raw": "Adds the shelf to WordPress pages.",
+        "format": "javadoc",
+        "summary": "Adds the shelf to WordPress pages.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds the shelf to WordPress pages."
+          }
+        ]
+      },
+      "modifiers": [
+        "final"
+      ]
+    },
+    {
+      "id": "php:Lending\\WordPress#Hooks.append",
+      "kind": "method",
+      "languageKind": "static method",
+      "name": "append",
+      "parent": "php:Lending\\WordPress#Hooks",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 43,
+        "endLine": 46
+      },
+      "doc": {
+        "raw": "Adds the shelf to a post's text.",
+        "format": "javadoc",
+        "summary": "Adds the shelf to a post's text.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Adds the shelf to a post's text."
+          }
+        ]
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "$content",
+            "type": "string"
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public static function append(string $content): string"
+      },
+      "modifiers": [
+        "public",
+        "static"
+      ]
+    },
+    {
+      "id": "php:Lending\\WordPress#Hooks.footer",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "footer",
+      "parent": "php:Lending\\WordPress#Hooks",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 35,
+        "endLine": 38
+      },
+      "doc": {
+        "raw": "Prints the shelf in the page's footer.",
+        "format": "javadoc",
+        "summary": "Prints the shelf in the page's footer.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Prints the shelf in the page's footer."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function footer(): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "php:Lending\\WordPress#Hooks.register",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "register",
+      "parent": "php:Lending\\WordPress#Hooks",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 21,
+        "endLine": 30
+      },
+      "doc": {
+        "raw": "Registers the hooks of this class.",
+        "format": "javadoc",
+        "summary": "Registers the hooks of this class.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Registers the hooks of this class."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "void"
+          }
+        ],
+        "text": "public function register(): void"
+      },
+      "modifiers": [
+        "public"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "php:#lending_init",
+      "to": "php:Lending\\WordPress#Hooks.register",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "php:Lending#Ledger.$loans",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "php:Lending#Ledger.__construct",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "php:Lending#Ledger.all",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 40
+    },
+    {
+      "from": "php:Lending#Ledger.record",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 30
+    },
+    {
+      "from": "php:Lending#Library.$clock",
+      "to": "php:Lending\\Domain#Clock",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 55
+    },
+    {
+      "from": "php:Lending#Library.$store",
+      "to": "php:Lending\\Store#Store",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 54
+    },
+    {
+      "from": "php:Lending#Library.__construct",
+      "to": "php:Lending#Ledger.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 57
+    },
+    {
+      "from": "php:Lending#Library.__construct",
+      "to": "php:Lending\\Domain#Clock",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 53
+    },
+    {
+      "from": "php:Lending#Library.__construct",
+      "to": "php:Lending\\Store#Store",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 53
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Store#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 84
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Book.isAvailable",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 85
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Book.withStatus",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 88
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 89
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Clock.now",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 90
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Loan.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 90
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending#Ledger.record",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 91
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 82
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 82
+    },
+    {
+      "from": "php:Lending#Library.borrow",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 82
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending\\Store#MemoryStore.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 153
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending\\Domain#Book.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 155
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending\\Domain#BookId.fromString",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 155
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending\\Store#MemoryStore.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 155
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending#Library.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 157
+    },
+    {
+      "from": "php:Lending#Library.demo",
+      "to": "php:Lending#Library",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 151
+    },
+    {
+      "from": "php:Lending#Library.giveBack",
+      "to": "php:Lending\\Domain#Book.withStatus",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 110
+    },
+    {
+      "from": "php:Lending#Library.giveBack",
+      "to": "php:Lending\\Store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 110
+    },
+    {
+      "from": "php:Lending#Library.giveBack",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 108
+    },
+    {
+      "from": "php:Lending#Library.member",
+      "to": "php:#lending_slug",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 143
+    },
+    {
+      "from": "php:Lending#Library.member",
+      "to": "php:Lending\\Domain#Member.findByEmail",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 143
+    },
+    {
+      "from": "php:Lending#Library.member",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 141
+    },
+    {
+      "from": "php:Lending#Library.open",
+      "to": "php:Lending#Library.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 66
+    },
+    {
+      "from": "php:Lending#Library.overdue",
+      "to": "php:Lending#Ledger.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 135
+    },
+    {
+      "from": "php:Lending#Library.overdue",
+      "to": "php:Lending\\Domain#Loan.isOverdue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 135
+    },
+    {
+      "from": "php:Lending#Library.returnBook",
+      "to": "php:Lending#Library.giveBack",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 102
+    },
+    {
+      "from": "php:Lending#Library.returnBook",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 100
+    },
+    {
+      "from": "php:Lending#Library.shelf",
+      "to": "php:Lending\\Store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 121
+    },
+    {
+      "from": "php:Lending#Library.shelf",
+      "to": "php:Lending\\Domain#Book.isAvailable",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 122
+    },
+    {
+      "from": "php:Lending#Library.shelf",
+      "to": "php:Lending#format_title",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 123
+    },
+    {
+      "from": "php:Lending#format_title",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "php:Lending\\Console#OverdueCommand.handle",
+      "to": "php:Lending#Library.overdue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Console#OverdueCommand.handle",
+      "to": "php:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "php:Lending\\Domain#Book.$id",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "php:Lending\\Domain#Book.$status",
+      "to": "php:Lending\\Domain#Status",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "php:Lending\\Domain#Book.__construct",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "php:Lending\\Domain#Book.__construct",
+      "to": "php:Lending\\Domain#Status",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "php:Lending\\Domain#Book.isAvailable",
+      "to": "php:Lending\\Domain#Status.lendable",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 42
+    },
+    {
+      "from": "php:Lending\\Domain#Book.withStatus",
+      "to": "php:Lending\\Domain#Book.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "php:Lending\\Domain#Book.withStatus",
+      "to": "php:Lending\\Domain#Status",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 32
+    },
+    {
+      "from": "php:Lending\\Domain#BookId.fromString",
+      "to": "php:Lending\\Domain#BookId.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 28
+    },
+    {
+      "from": "php:Lending\\Domain#BookId.fromString",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.$book",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.$member",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.__construct",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.__construct",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.isOverdue",
+      "to": "php:Lending\\Domain#Clock.now",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "php:Lending\\Domain#Loan.isOverdue",
+      "to": "php:Lending\\Domain#Clock",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Domain#Member.findByEmail",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "php:Lending\\Domain#Status",
+      "to": "php:Lending\\Domain#Labelled",
+      "kind": "implements",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "php:Lending\\Domain#Status.label",
+      "to": "php:Lending\\Domain#Labelled.label",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "php:Lending\\Domain#SystemClock",
+      "to": "php:Lending\\Domain#Clock",
+      "kind": "implements",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "php:Lending\\Domain#SystemClock.now",
+      "to": "php:Lending\\Domain#Clock.now",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 19
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.$library",
+      "to": "php:Lending#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.$store",
+      "to": "php:Lending\\Store#Store",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.__construct",
+      "to": "php:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.__construct",
+      "to": "php:Lending\\Store#Store",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.index",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.search",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 85
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.show",
+      "to": "php:Lending\\Domain#BookId.fromString",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 46
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.show",
+      "to": "php:Lending\\Store#MemoryStore.find",
+      "kind": "calls",
+      "confidence": "heuristic",
+      "line": 46
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.show",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.store",
+      "to": "php:Lending\\Domain#Book.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 54
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.store",
+      "to": "php:Lending\\Domain#BookId.fromString",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 54
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.store",
+      "to": "php:Lending\\Store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 55
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.store",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 52
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.update",
+      "to": "php:Lending\\Domain#BookId.fromString",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.update",
+      "to": "php:Lending\\Store#Store.find",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 64
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.update",
+      "to": "php:Lending\\Domain#Book.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 65
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#BookController.update",
+      "to": "php:Lending\\Store#Store.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 65
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.$library",
+      "to": "php:Lending#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.__construct",
+      "to": "php:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "to": "php:Lending#Library.member",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "to": "php:Lending#Library.borrow",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "to": "php:Lending\\Domain#BookId.fromString",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "to": "php:Lending\\Domain#Loan",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#MemberController.show",
+      "to": "php:Lending\\Domain#Member.displayName",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 33
+    },
+    {
+      "from": "php:Lending\\Http\\Controllers#MemberController.show",
+      "to": "php:Lending\\Domain#Member",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore",
+      "to": "php:Lending\\Store#Paged",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore",
+      "to": "php:Lending\\Store#Store",
+      "kind": "implements",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore.count",
+      "to": "php:Lending\\Store#Store.all",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 38
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore.find",
+      "to": "php:Lending\\Store#Store.find",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore.find",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Store#AbstractStore.find",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 31
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore",
+      "to": "php:Lending\\Store#AbstractStore",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 17
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.$books",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 20
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.__construct",
+      "to": "php:Lending\\Store#AbstractStore.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.__construct",
+      "to": "php:Lending\\Store#MemoryStore.save",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.__construct",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.all",
+      "to": "php:Lending\\Store#Store.all",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 55
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.all",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 55
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.find",
+      "to": "php:Lending\\Store#AbstractStore.find",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.find",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.find",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.save",
+      "to": "php:Lending\\Store#CountsWrites.remember",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 47
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.save",
+      "to": "php:Lending\\Store#Store.save",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "php:Lending\\Store#MemoryStore.save",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 44
+    },
+    {
+      "from": "php:Lending\\Store#Paged",
+      "to": "php:Lending\\Store#CountsWrites",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 14
+    },
+    {
+      "from": "php:Lending\\Store#Paged.page",
+      "to": "php:Lending\\Store#Page.__construct",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
+      "from": "php:Lending\\Store#Paged.page",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "php:Lending\\Store#Paged.page",
+      "to": "php:Lending\\Store#Page",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 23
+    },
+    {
+      "from": "php:Lending\\Store#Store.all",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "php:Lending\\Store#Store.find",
+      "to": "php:Lending\\Domain#BookId",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "php:Lending\\Store#Store.find",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "return_type",
+      "confidence": "exact",
+      "line": 22
+    },
+    {
+      "from": "php:Lending\\Store#Store.save",
+      "to": "php:Lending\\Domain#Book",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 27
+    },
+    {
+      "from": "php:Lending\\Symfony#ExportCommand.$library",
+      "to": "php:Lending#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "php:Lending\\Symfony#ExportCommand.__construct",
+      "to": "php:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 26
+    },
+    {
+      "from": "php:Lending\\Symfony#ExportCommand.execute",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 36
+    },
+    {
+      "from": "php:Lending\\Symfony#ReportController.$library",
+      "to": "php:Lending#Library",
+      "kind": "field_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "php:Lending\\Symfony#ReportController.__construct",
+      "to": "php:Lending#Library",
+      "kind": "param_type",
+      "confidence": "exact",
+      "line": 24
+    },
+    {
+      "from": "php:Lending\\Symfony#ReportController.catalog",
+      "to": "php:Lending\\Symfony#ReportController.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 51
+    },
+    {
+      "from": "php:Lending\\Symfony#ReportController.overdue",
+      "to": "php:Lending#Library.overdue",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 34
+    },
+    {
+      "from": "php:Lending\\Symfony#ReportController.shelf",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 43
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.append",
+      "to": "php:Lending#Library.open",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 45
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.append",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 45
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.footer",
+      "to": "php:Lending#Library.demo",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.footer",
+      "to": "php:Lending#Library.shelf",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 37
+    },
+    {
+      "from": "php:Lending\\WordPress#Hooks.register",
+      "to": "php:Lending\\WordPress#Hooks.append",
+      "kind": "calls",
+      "confidence": "exact",
+      "line": 29
+    },
+    {
+      "from": "php:dir:routes",
+      "to": "php:ns:Lending\\Http\\Controllers",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 4
+    },
+    {
+      "from": "php:dir:wordpress",
+      "to": "php:ns:Lending\\WordPress",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "php:ns:Lending",
+      "to": "php:ns:Lending\\Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 9
+    },
+    {
+      "from": "php:ns:Lending",
+      "to": "php:ns:Lending\\Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "php:ns:Lending\\Console",
+      "to": "php:ns:Lending",
+      "kind": "imports",
+      "confidence": "exact"
+    },
+    {
+      "from": "php:ns:Lending\\Http\\Controllers",
+      "to": "php:ns:Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "php:ns:Lending\\Http\\Controllers",
+      "to": "php:ns:Lending\\Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 5
+    },
+    {
+      "from": "php:ns:Lending\\Http\\Controllers",
+      "to": "php:ns:Lending\\Store",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "php:ns:Lending\\Store",
+      "to": "php:ns:Lending\\Domain",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 6
+    },
+    {
+      "from": "php:ns:Lending\\Symfony",
+      "to": "php:ns:Lending",
+      "kind": "imports",
+      "confidence": "exact",
+      "count": 2
+    },
+    {
+      "from": "php:ns:Lending\\WordPress",
+      "to": "php:ns:Lending",
+      "kind": "imports",
+      "confidence": "exact"
+    }
+  ],
+  "entryPoints": [
+    {
+      "id": "cli:artisan lending:overdue",
+      "kind": "cli",
+      "name": "artisan lending:overdue",
+      "handler": "php:Lending\\Console#OverdueCommand.handle",
+      "registeredAt": {
+        "path": "src/Console/OverdueCommand.php",
+        "line": 20
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "cli:lending:export",
+      "kind": "cli",
+      "name": "lending:export",
+      "handler": "php:Lending\\Symfony#ExportCommand.execute",
+      "registeredAt": {
+        "path": "src/Symfony/ExportCommand.php",
+        "line": 20
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:DELETE /admin/books/{book}",
+      "kind": "http",
+      "name": "DELETE /admin/books/{book}",
+      "method": "DELETE",
+      "path": "/admin/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.destroy",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 18
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /",
+      "kind": "http",
+      "name": "GET /",
+      "method": "GET",
+      "path": "/",
+      "handler": "php:Lending\\Http\\Controllers#BookController.index",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 12
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /admin/books",
+      "kind": "http",
+      "name": "GET /admin/books",
+      "method": "GET",
+      "path": "/admin/books",
+      "handler": "php:Lending\\Http\\Controllers#BookController.index",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 18
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /api/books",
+      "kind": "http",
+      "name": "GET /api/books",
+      "method": "GET",
+      "path": "/api/books",
+      "handler": "php:Lending\\Http\\Controllers#BookController.index",
+      "registeredAt": {
+        "path": "routes/api.php",
+        "line": 10
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /api/books/{book}",
+      "kind": "http",
+      "name": "GET /api/books/{book}",
+      "method": "GET",
+      "path": "/api/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.show",
+      "registeredAt": {
+        "path": "routes/api.php",
+        "line": 10
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /books/{id}",
+      "kind": "http",
+      "name": "GET /books/{id}",
+      "method": "GET",
+      "path": "/books/{id}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.show",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 13
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /catalog",
+      "kind": "http",
+      "name": "GET /catalog",
+      "method": "GET",
+      "path": "/catalog",
+      "handler": "php:Lending\\Symfony#ReportController.catalog",
+      "registeredAt": {
+        "path": "config/routes.yaml",
+        "line": 3
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:GET /health",
+      "kind": "http",
+      "name": "GET /health",
+      "method": "GET",
+      "path": "/health",
+      "handler": "php:Lending\\Symfony#HealthController.__invoke",
+      "registeredAt": {
+        "path": "src/Symfony/HealthController.php",
+        "line": 17
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:GET /members",
+      "kind": "http",
+      "name": "GET /members",
+      "method": "GET",
+      "path": "/members",
+      "handler": "php:Lending\\Http\\Controllers#MemberController.list",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 23
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /members/{member}",
+      "kind": "http",
+      "name": "GET /members/{member}",
+      "method": "GET",
+      "path": "/members/{member}",
+      "handler": "php:Lending\\Http\\Controllers#MemberController.show",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 24
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:GET /reports/overdue",
+      "kind": "http",
+      "name": "GET /reports/overdue",
+      "method": "GET",
+      "path": "/reports/overdue",
+      "handler": "php:Lending\\Symfony#ReportController.overdue",
+      "registeredAt": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 31
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:GET /reports/shelf",
+      "kind": "http",
+      "name": "GET /reports/shelf",
+      "method": "GET",
+      "path": "/reports/shelf",
+      "handler": "php:Lending\\Symfony#ReportController.shelf",
+      "registeredAt": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 40
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:GET /search",
+      "kind": "http",
+      "name": "GET /search",
+      "method": "GET",
+      "path": "/search",
+      "handler": "php:Lending\\Http\\Controllers#BookController.search",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 15
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:HEAD /reports/shelf",
+      "kind": "http",
+      "name": "HEAD /reports/shelf",
+      "method": "HEAD",
+      "path": "/reports/shelf",
+      "handler": "php:Lending\\Symfony#ReportController.shelf",
+      "registeredAt": {
+        "path": "src/Symfony/ReportController.php",
+        "line": 40
+      },
+      "plugin": "symfony"
+    },
+    {
+      "id": "http:PATCH /admin/books/{book}",
+      "kind": "http",
+      "name": "PATCH /admin/books/{book}",
+      "method": "PATCH",
+      "path": "/admin/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.update",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 18
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:PATCH /api/books/{book}",
+      "kind": "http",
+      "name": "PATCH /api/books/{book}",
+      "method": "PATCH",
+      "path": "/api/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.update",
+      "registeredAt": {
+        "path": "routes/api.php",
+        "line": 10
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:POST /admin/books",
+      "kind": "http",
+      "name": "POST /admin/books",
+      "method": "POST",
+      "path": "/admin/books",
+      "handler": "php:Lending\\Http\\Controllers#BookController.store",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 18
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:POST /api/books",
+      "kind": "http",
+      "name": "POST /api/books",
+      "method": "POST",
+      "path": "/api/books",
+      "handler": "php:Lending\\Http\\Controllers#BookController.store",
+      "registeredAt": {
+        "path": "routes/api.php",
+        "line": 10
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:POST /books/{id}/loans",
+      "kind": "http",
+      "name": "POST /books/{id}/loans",
+      "method": "POST",
+      "path": "/books/{id}/loans",
+      "handler": "php:Lending\\Http\\Controllers#LoanController.__invoke",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 14
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:POST /search",
+      "kind": "http",
+      "name": "POST /search",
+      "method": "POST",
+      "path": "/search",
+      "handler": "php:Lending\\Http\\Controllers#BookController.search",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 15
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:PUT /admin/books/{book}",
+      "kind": "http",
+      "name": "PUT /admin/books/{book}",
+      "method": "PUT",
+      "path": "/admin/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.update",
+      "registeredAt": {
+        "path": "routes/web.php",
+        "line": 18
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "http:PUT /api/books/{book}",
+      "kind": "http",
+      "name": "PUT /api/books/{book}",
+      "method": "PUT",
+      "path": "/api/books/{book}",
+      "handler": "php:Lending\\Http\\Controllers#BookController.update",
+      "registeredAt": {
+        "path": "routes/api.php",
+        "line": 10
+      },
+      "plugin": "laravel"
+    },
+    {
+      "id": "message:action init",
+      "kind": "message",
+      "name": "action init",
+      "handler": "php:#lending_init",
+      "registeredAt": {
+        "path": "wordpress/lending.php",
+        "line": 10
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:action wp_footer",
+      "kind": "message",
+      "name": "action wp_footer",
+      "handler": "php:Lending\\WordPress#Hooks.footer",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 23
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter comment_text",
+      "kind": "message",
+      "name": "filter comment_text",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 28
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter the_content",
+      "kind": "message",
+      "name": "filter the_content",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registeredAt": {
+        "path": "wordpress/lending.php",
+        "line": 11
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter the_excerpt",
+      "kind": "message",
+      "name": "filter the_excerpt",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 27
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter the_title",
+      "kind": "message",
+      "name": "filter the_title",
+      "handler": "php:Lending\\WordPress#Hooks.register",
+      "inline": true,
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 24
+      },
+      "plugin": "wordpress"
+    },
+    {
+      "id": "message:filter widget_text",
+      "kind": "message",
+      "name": "filter widget_text",
+      "handler": "php:Lending\\WordPress#Hooks.append",
+      "registrar": "php:Lending\\WordPress#Hooks.register",
+      "registeredAt": {
+        "path": "src/WordPress/Hooks.php",
+        "line": 29
+      },
+      "plugin": "wordpress"
+    }
+  ],
+  "tests": {
+    "php:Lending#Library": [
+      {
+        "name": "tests/Feature/RoutesTest.php::it lists the shelf",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 10
+        }
+      },
+      {
+        "name": "tests/Feature/RoutesTest.php::loans › it counts no overdue loans at first",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 17
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 53
+        }
+      }
+    ],
+    "php:Lending#Library.demo": [
+      {
+        "name": "tests/Feature/RoutesTest.php::it lists the shelf",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 10
+        }
+      },
+      {
+        "name": "tests/Feature/RoutesTest.php::loans › it counts no overdue loans at first",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 17
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 53
+        }
+      }
+    ],
+    "php:Lending#Library.member": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_knows_no_member",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 37
+        }
+      }
+    ],
+    "php:Lending#Library.overdue": [
+      {
+        "name": "tests/Feature/RoutesTest.php::loans › it counts no overdue loans at first",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 17
+        }
+      }
+    ],
+    "php:Lending#Library.shelf": [
+      {
+        "name": "tests/Feature/RoutesTest.php::it lists the shelf",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 10
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_shelf_lists_titles",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 53
+        }
+      }
+    ],
+    "php:Lending\\Domain#Book": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      }
+    ],
+    "php:Lending\\Domain#Book.__construct": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      }
+    ],
+    "php:Lending\\Domain#BookId": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 68
+        }
+      }
+    ],
+    "php:Lending\\Domain#BookId.fromString": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 68
+        }
+      }
+    ],
+    "php:Lending\\Domain#Status": [
+      {
+        "name": "tests/Feature/RoutesTest.php::a new book sits on the shelf",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 14
+        }
+      }
+    ],
+    "php:Lending\\Domain#Status.DEFAULT": [
+      {
+        "name": "tests/Feature/RoutesTest.php::a new book sits on the shelf",
+        "location": {
+          "path": "tests/Feature/RoutesTest.php",
+          "line": 14
+        }
+      }
+    ],
+    "php:Lending\\Store#AbstractStore.count": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::test_empty_store",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 45
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      }
+    ],
+    "php:Lending\\Store#MemoryStore": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 68
+        }
+      }
+    ],
+    "php:Lending\\Store#MemoryStore.__construct": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_counts_books",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 62
+        }
+      },
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 68
+        }
+      }
+    ],
+    "php:Lending\\Store#MemoryStore.find": [
+      {
+        "name": "Lending\\Tests\\Unit\\LibraryTest::store_finds_a_book",
+        "location": {
+          "path": "tests/Unit/LibraryTest.php",
+          "line": 68
+        }
+      }
+    ]
+  }
+}
