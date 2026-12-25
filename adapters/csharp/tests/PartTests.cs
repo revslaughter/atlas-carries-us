@@ -1,6 +1,7 @@
 // Tests of the adapter's parts on their own: globs, routes, preprocessor
 // symbols, doc sentences, flags and the plugin check. Small projects in a
-// temporary folder test usings, links and files that cannot be read.
+// temporary folder test usings, links, files that cannot be read, projects
+// that share a name, and inherited routes.
 
 namespace Acu.Adapter.CSharp.Tests;
 
@@ -49,6 +50,9 @@ public static class PartTests
         ("a link to a folder adds no file and keeps the call edge", FolderLinkInsideRoot),
         ("a link to a folder above it does not loop", FolderLinkLoop),
         ("a C# file that cannot be read stays out, with a note", DanglingFileLink),
+        ("two projects with one assembly name stay apart", SameAssemblyName),
+        ("InternalsVisibleTo reaches each project of the name it gives", FriendsOfOneName),
+        ("one inherited route on two controllers gives one entry point", OneRouteTwice),
     ];
 
     /// <summary>Maps a project that turns <c>ImplicitUsings</c> off and lists a <c>Using</c> item, and checks that a call through that namespace binds.</summary>
@@ -94,6 +98,105 @@ public static class PartTests
         CheckNote(doc, "could not read 1 file or folder and left them out of the map: Gone.cs.");
     });
 
+    /// <summary>Maps two projects named <c>Api</c> that declare one type name, and checks that each keeps its unit, its symbols and its calls.</summary>
+    private static void SameAssemblyName() => InFolder(root =>
+    {
+        foreach (var (dir, member) in new[] { ("Api", "Alpha"), ("Web", "Beta") })
+        {
+            Write(root, dir + "/Api.csproj", PlainProject);
+            Write(root, dir + "/Thing.cs", $$"""
+                namespace Shop;
+
+                /// <summary>Holds one member.</summary>
+                public static class Thing
+                {
+                    /// <summary>Returns one.</summary>
+                    public static int {{member}}() => 1;
+                }
+
+                /// <summary>Calls the member.</summary>
+                public static class {{dir}}Run
+                {
+                    /// <summary>Runs it.</summary>
+                    public static int Go() => Thing.{{member}}();
+                }
+                """);
+        }
+        var doc = Map(root);
+        Check.Equal(
+            "cs:ns:Api/Shop cs:ns:Api@Web/Api.csproj/Shop cs:proj:Api cs:proj:Api@Web/Api.csproj",
+            string.Join(" ", doc.Containers.Where(c => c.Kind != "file").Select(c => c.Id).Order(StringComparer.Ordinal)),
+            "the projects and units on the map");
+        const string second = "cs:Shop#Thing@Web/Thing.cs:4";
+        Check.Equal("cs:file:Api/Thing.cs", doc.Symbols.Single(s => s.Id == "cs:Shop#Thing").Parent, "the parent of the first Thing");
+        Check.Equal("cs:file:Web/Thing.cs", doc.Symbols.Single(s => s.Id == second).Parent, "the parent of the second Thing");
+        Check.Equal(second, doc.Symbols.Single(s => s.Name == "Beta").Parent, "the parent of Beta");
+        CheckExactCall(doc, "cs:Shop#ApiRun.Go", "cs:Shop#Thing.Alpha");
+        CheckExactCall(doc, "cs:Shop#WebRun.Go", doc.Symbols.Single(s => s.Name == "Beta").Id);
+    });
+
+    /// <summary>Maps a library that shows its internals to <c>Api</c>, by an item or by an attribute, and two projects of that name that call an overloaded internal method.</summary>
+    private static void FriendsOfOneName()
+    {
+        const string attribute = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Api\")]\n";
+        const string item = "<ItemGroup><InternalsVisibleTo Include=\"Api\" /></ItemGroup></Project>";
+        foreach (var (project, prefix) in new[] { (PlainProject.Replace("</Project>", item), ""), (PlainProject, attribute) })
+        {
+            InFolder(root =>
+            {
+                Write(root, "Lib/Lib.csproj", project);
+                Write(root, "Lib/Words.cs", prefix + """
+                    namespace Tools;
+
+                    internal static class Words
+                    {
+                        internal static int Count(string s) => s.Length;
+                        internal static int Count(int n) => n;
+                    }
+                    """);
+                foreach (var dir in new[] { "One", "Two" })
+                {
+                    Write(root, dir + "/Api.csproj", PlainProject.Replace("</Project>", "<ItemGroup><ProjectReference Include=\"../Lib/Lib.csproj\" /></ItemGroup></Project>"));
+                    Write(root, dir + "/Runner.cs", $$"""
+                        namespace App;
+
+                        public static class {{dir}}
+                        {
+                            public static int Go() => Tools.Words.Count("a b");
+                        }
+                        """);
+                }
+                var doc = Map(root);
+                CheckExactCall(doc, "cs:App#One.Go", "cs:Tools#Words.Count");
+                CheckExactCall(doc, "cs:App#Two.Go", "cs:Tools#Words.Count");
+            });
+        }
+    }
+
+    /// <summary>Maps a base controller whose action has a rooted route, and three controllers under it, and checks that the route appears once.</summary>
+    private static void OneRouteTwice() => InFolder(root =>
+    {
+        Write(root, "Web.csproj", PlainProject.Replace("Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"));
+        Write(root, "Controllers.cs", """
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Web;
+
+            public abstract class Base<T> : ControllerBase
+            {
+                [HttpGet("/health")]
+                public string Health() => "ok";
+            }
+
+            public class AController : Base<int>;
+            public class BController : Base<int>;
+            public class CController : Base<string>;
+            """);
+        var doc = Map(root, "aspnetcore");
+        Check.Equal("http:GET /health", string.Join(" ", (doc.EntryPoints ?? []).Select(e => e.Id)), "the entry points");
+        Check.Equal("cs:Web#Base.Health", doc.EntryPoints![0].Handler, "the handler of /health");
+    });
+
     /// <summary>A project file with no settings of its own.</summary>
     private const string PlainProject = """
         <Project Sdk="Microsoft.NET.Sdk">
@@ -108,33 +211,40 @@ public static class PartTests
     /// <param name="project">The text of the project file.</param>
     /// <param name="usings">The <c>using</c> directives at the top of <c>Runner.cs</c>.</param>
     /// <param name="test">The test; it takes the folder.</param>
-    private static void InProject(string project, string usings, Action<string> test)
+    private static void InProject(string project, string usings, Action<string> test) => InFolder(root =>
+    {
+        Write(root, "Small.csproj", project);
+        Write(root, "Lib/Words.cs", """
+            namespace Tools;
+
+            /// <summary>Counts words.</summary>
+            public static class Words
+            {
+                /// <summary>Returns the length of a text.</summary>
+                public static int Count(string s) => s.Length;
+            }
+            """);
+        Write(root, "Runner.cs", usings + "\n" + """
+            namespace App;
+
+            /// <summary>Runs the count.</summary>
+            public static class Runner
+            {
+                /// <summary>Counts one text.</summary>
+                public static int Go() => Words.Count("a b");
+            }
+            """);
+        test(root);
+    });
+
+    /// <summary>Makes a temporary folder, runs a test in it, and removes the folder.</summary>
+    /// <param name="test">The test; it takes the folder.</param>
+    private static void InFolder(Action<string> test)
     {
         var root = Path.Combine(Path.GetTempPath(), "acu-csharp-part-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(root, "Lib"));
+        Directory.CreateDirectory(root);
         try
         {
-            File.WriteAllText(Path.Combine(root, "Small.csproj"), project);
-            File.WriteAllText(Path.Combine(root, "Lib", "Words.cs"), """
-                namespace Tools;
-
-                /// <summary>Counts words.</summary>
-                public static class Words
-                {
-                    /// <summary>Returns the length of a text.</summary>
-                    public static int Count(string s) => s.Length;
-                }
-                """);
-            File.WriteAllText(Path.Combine(root, "Runner.cs"), usings + "\n" + """
-                namespace App;
-
-                /// <summary>Runs the count.</summary>
-                public static class Runner
-                {
-                    /// <summary>Counts one text.</summary>
-                    public static int Go() => Words.Count("a b");
-                }
-                """);
             test(root);
         }
         finally
@@ -143,15 +253,39 @@ public static class PartTests
         }
     }
 
+    /// <summary>Writes a file, and the folders above it.</summary>
+    /// <param name="root">The folder of the test, absolute.</param>
+    /// <param name="rel">The file, relative to the folder.</param>
+    /// <param name="text">The file's text.</param>
+    private static void Write(string root, string rel, string text)
+    {
+        var path = Path.Combine(root, rel);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
     /// <summary>Runs the adapter on a folder with no options.</summary>
     /// <param name="root">The folder, absolute.</param>
-    private static Document Map(string root) => Extractor.Run(new Request { Protocol = 1, RepoRoot = root, Root = root });
+    /// <param name="plugins">The entry-point plugins to run.</param>
+    private static Document Map(string root, params string[] plugins) => Extractor.Run(new Request
+    {
+        Protocol = 1,
+        RepoRoot = root,
+        Root = root,
+        EntryPoints = plugins.Select(p => new PluginRequest { Plugin = p }).ToList(),
+    });
 
     /// <summary>Checks that the call between the two files of the small project binds.</summary>
     /// <param name="doc">The project's map.</param>
-    private static void CheckCall(Document doc) => Check.True(
-        doc.Edges.Any(e => e.Kind == "calls" && e.From == "cs:App#Runner.Go" && e.To == "cs:Tools#Words.Count" && e.Confidence == "exact"),
-        "the map holds the exact calls edge cs:App#Runner.Go -> cs:Tools#Words.Count");
+    private static void CheckCall(Document doc) => CheckExactCall(doc, "cs:App#Runner.Go", "cs:Tools#Words.Count");
+
+    /// <summary>Checks that the map holds one exact <c>calls</c> edge.</summary>
+    /// <param name="doc">The map.</param>
+    /// <param name="from">The caller's ID.</param>
+    /// <param name="to">The ID of the method that it calls.</param>
+    private static void CheckExactCall(Document doc, string from, string to) => Check.True(
+        doc.Edges.Any(e => e.Kind == "calls" && e.From == from && e.To == to && e.Confidence == "exact"),
+        $"the map holds the exact calls edge {from} -> {to}");
 
     /// <summary>Checks that the map holds the two files of the small project, each once, and no other.</summary>
     /// <param name="doc">The project's map.</param>

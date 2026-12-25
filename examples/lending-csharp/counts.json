@@ -1,11 +1,11 @@
 {
   "containers": {
-    "file": 15,
+    "file": 17,
     "namespace": 9,
     "package": 3
   },
   "symbols": {
-    "class": 16,
+    "class": 19,
     "constant": 9,
     "constructor": 12,
     "enum": 2,
@@ -13,22 +13,22 @@
     "field": 4,
     "function": 1,
     "interface": 1,
-    "method": 37,
+    "method": 42,
     "property": 23,
     "struct": 4,
     "type": 1
   },
   "edges": {
     "calls": 54,
-    "extends": 1,
+    "extends": 3,
     "field_type": 16,
     "implements": 1,
     "imports": 16,
-    "overrides": 2,
+    "overrides": 4,
     "param_type": 33,
     "return_type": 19
   },
-  "entryPoints": 14,
+  "entryPoints": 19,
   "symbolsWithTests": 26,
   "regions": 3,
   "tourSteps": 4

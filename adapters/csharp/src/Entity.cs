@@ -96,7 +96,7 @@ public static class Symbols
         return s;
     }
 
-    /// <summary>Returns a key that names a symbol across compilations: its assembly and its documentation ID; null for a symbol without one.</summary>
+    /// <summary>Returns a key that names a symbol across compilations: its assembly, whose name one project holds (see <see cref="Project.Assembly"/>), and its documentation ID; null for a symbol without one.</summary>
     /// <param name="s">A canonical symbol.</param>
     public static string? Key(ISymbol s)
     {

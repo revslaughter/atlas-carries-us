@@ -25,7 +25,7 @@
           "Calls in field and property initializers, attribute arguments and default values make no edges, and neither do implicit conversions, foreach, await and deconstruction.",
           "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter; an API that only an older framework holds stays unresolved.",
           "A partial type has one location, from one of its parts; its members keep their own files.",
-          "Of 90 call sites, 37 resolved to code on the map, 53 to outside code, 0 to one candidate of a failed overload resolution (heuristic), and 0 to nothing.",
+          "Of 91 call sites, 37 resolved to code on the map, 54 to outside code, 0 to one candidate of a failed overload resolution (heuristic), and 0 to nothing.",
           "The projects reference 5 packages, which the adapter does not restore: MSTest.TestFramework, Microsoft.NET.Test.Sdk, NUnit, System.CommandLine, xunit.",
           "1 Razor file stays out of the map.",
           "These projects hold tests, which the map shows as the tests of the code they use: Lending.Tests."
@@ -49,6 +49,24 @@
       "languageKind": "file",
       "name": "MembersController.cs",
       "path": "src/Lending.Web/Controllers/MembersController.cs",
+      "parent": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending.Web/Controllers/ShelvesController.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "ShelvesController.cs",
+      "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+      "parent": "cs:ns:Lending.Web/Lending.Web.Controllers",
+      "language": "cs"
+    },
+    {
+      "id": "cs:file:src/Lending.Web/Controllers/StaffController.cs",
+      "kind": "file",
+      "languageKind": "file",
+      "name": "StaffController.cs",
+      "path": "src/Lending.Web/Controllers/StaffController.cs",
       "parent": "cs:ns:Lending.Web/Lending.Web.Controllers",
       "language": "cs"
     },
@@ -4213,6 +4231,75 @@
       ]
     },
     {
+      "id": "cs:Lending.Web.Controllers#BranchesController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "BranchesController",
+      "parent": "cs:file:src/Lending.Web/Controllers/ShelvesController.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 21,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "<summary>Serves the branches, under a route of its own.</summary>",
+        "format": "xmldoc",
+        "summary": "Serves the branches, under a route of its own.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the branches, under a route of its own."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[Route(\"branches\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#BranchesController.Count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Count",
+      "parent": "cs:Lending.Web.Controllers#BranchesController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 25,
+        "endLine": 25
+      },
+      "doc": {
+        "raw": "<summary>Counts the branches.</summary>",
+        "format": "xmldoc",
+        "summary": "Counts the branches.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the branches."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public override int Count()"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
       "id": "cs:Lending.Web.Controllers#MembersController",
       "kind": "class",
       "languageKind": "class",
@@ -4583,6 +4670,238 @@
       ],
       "annotations": [
         "[AcceptVerbs(\"PUT\", \"PATCH\", Route = \"{id}\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#ShelvesController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "ShelvesController",
+      "parent": "cs:file:src/Lending.Web/Controllers/ShelvesController.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 9,
+        "endLine": 18
+      },
+      "doc": {
+        "raw": "<summary>Serves the shelves, under the route of its base.</summary>",
+        "format": "xmldoc",
+        "summary": "Serves the shelves, under the route of its base.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Serves the shelves, under the route of its base."
+          }
+        ]
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#ShelvesController.Count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Count",
+      "parent": "cs:Lending.Web.Controllers#ShelvesController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 12,
+        "endLine": 12
+      },
+      "doc": {
+        "raw": "<summary>Counts the shelves; the base's attribute gives the route.</summary>",
+        "format": "xmldoc",
+        "summary": "Counts the shelves; the base's attribute gives the route.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the shelves; the base's attribute gives the route."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public override int Count()"
+      },
+      "modifiers": [
+        "override",
+        "public"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#ShelvesController.Get",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Get",
+      "parent": "cs:Lending.Web.Controllers#ShelvesController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 16,
+        "endLine": 17
+      },
+      "doc": {
+        "raw": "<summary>Returns the label of one shelf.</summary>\n<param name=\"id\">The shelf's number.</param>",
+        "format": "xmldoc",
+        "summary": "Returns the label of one shelf.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Returns the label of one shelf."
+          }
+        ],
+        "params": {
+          "id": "The shelf's number."
+        }
+      },
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "type": "int"
+          }
+        ],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public string Get(int id)"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet(\"{id}\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#StaffController",
+      "kind": "class",
+      "languageKind": "class",
+      "name": "StaffController",
+      "parent": "cs:file:src/Lending.Web/Controllers/StaffController.cs",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 9,
+        "endLine": 21
+      },
+      "doc": {
+        "raw": "<summary>Gives the staff's controllers one route and the actions that they share.</summary>",
+        "format": "xmldoc",
+        "summary": "Gives the staff's controllers one route and the actions that they share.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Gives the staff's controllers one route and the actions that they share."
+          }
+        ]
+      },
+      "modifiers": [
+        "abstract",
+        "public"
+      ],
+      "annotations": [
+        "[ApiController]",
+        "[Area(\"staff\")]",
+        "[Route(\"api/[area]/[controller]\")]"
+      ],
+      "satisfies": [
+        "ControllerBase"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#StaffController.Count",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Count",
+      "parent": "cs:Lending.Web.Controllers#StaffController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 15,
+        "endLine": 16
+      },
+      "doc": {
+        "raw": "<summary>Counts the things that the controller serves.</summary>",
+        "format": "xmldoc",
+        "summary": "Counts the things that the controller serves.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Counts the things that the controller serves."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "int"
+          }
+        ],
+        "text": "public abstract int Count()"
+      },
+      "modifiers": [
+        "abstract",
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet(\"count\")]"
+      ]
+    },
+    {
+      "id": "cs:Lending.Web.Controllers#StaffController.Describe",
+      "kind": "method",
+      "languageKind": "method",
+      "name": "Describe",
+      "parent": "cs:Lending.Web.Controllers#StaffController",
+      "language": "cs",
+      "exported": true,
+      "location": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 19,
+        "endLine": 20
+      },
+      "doc": {
+        "raw": "<summary>Names the controller that answers.</summary>",
+        "format": "xmldoc",
+        "summary": "Names the controller that answers.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "Names the controller that answers."
+          }
+        ]
+      },
+      "signature": {
+        "params": [],
+        "results": [
+          {
+            "type": "string"
+          }
+        ],
+        "text": "public string Describe()"
+      },
+      "modifiers": [
+        "public"
+      ],
+      "annotations": [
+        "[HttpGet(\"name\")]"
       ]
     },
     {
@@ -5470,6 +5789,20 @@
       "line": 11
     },
     {
+      "from": "cs:Lending.Web.Controllers#BranchesController",
+      "to": "cs:Lending.Web.Controllers#StaffController",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 21
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#BranchesController.Count",
+      "to": "cs:Lending.Web.Controllers#StaffController.Count",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 25
+    },
+    {
       "from": "cs:Lending.Web.Controllers#MembersController.Get",
       "to": "cs:Lending#Library.CountOpen",
       "kind": "calls",
@@ -5524,6 +5857,20 @@
       "kind": "param_type",
       "confidence": "exact",
       "line": 25
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#ShelvesController",
+      "to": "cs:Lending.Web.Controllers#StaffController",
+      "kind": "extends",
+      "confidence": "exact",
+      "line": 9
+    },
+    {
+      "from": "cs:Lending.Web.Controllers#ShelvesController.Count",
+      "to": "cs:Lending.Web.Controllers#StaffController.Count",
+      "kind": "overrides",
+      "confidence": "exact",
+      "line": 12
     },
     {
       "from": "cs:Lending.Web.Routes#BookRoutes.GetBook",
@@ -5813,6 +6160,71 @@
       "registeredAt": {
         "path": "src/Lending.Web/Routes/BookRoutes.cs",
         "line": 18
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/staff/Shelves/count",
+      "kind": "http",
+      "name": "GET /api/staff/Shelves/count",
+      "method": "GET",
+      "path": "/api/staff/Shelves/count",
+      "handler": "cs:Lending.Web.Controllers#ShelvesController.Count",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 15
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/staff/Shelves/name",
+      "kind": "http",
+      "name": "GET /api/staff/Shelves/name",
+      "method": "GET",
+      "path": "/api/staff/Shelves/name",
+      "handler": "cs:Lending.Web.Controllers#StaffController.Describe",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 19
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /api/staff/Shelves/{id}",
+      "kind": "http",
+      "name": "GET /api/staff/Shelves/{id}",
+      "method": "GET",
+      "path": "/api/staff/Shelves/{id}",
+      "handler": "cs:Lending.Web.Controllers#ShelvesController.Get",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/ShelvesController.cs",
+        "line": 16
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /branches/count",
+      "kind": "http",
+      "name": "GET /branches/count",
+      "method": "GET",
+      "path": "/branches/count",
+      "handler": "cs:Lending.Web.Controllers#BranchesController.Count",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 15
+      },
+      "plugin": "aspnetcore"
+    },
+    {
+      "id": "http:GET /branches/name",
+      "kind": "http",
+      "name": "GET /branches/name",
+      "method": "GET",
+      "path": "/branches/name",
+      "handler": "cs:Lending.Web.Controllers#StaffController.Describe",
+      "registeredAt": {
+        "path": "src/Lending.Web/Controllers/StaffController.cs",
+        "line": 19
       },
       "plugin": "aspnetcore"
     },

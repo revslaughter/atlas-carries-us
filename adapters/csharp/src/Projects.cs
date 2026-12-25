@@ -11,6 +11,12 @@ public sealed class Project
     /// <summary>The assembly's name, which names the project on the map.</summary>
     public string Name { get; set; } = "";
 
+    /// <summary>The name that the project's IDs hold: <see cref="Name"/>, with <c>@</c> and the project file on a second project of one name.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>The name of the project's compilation: <see cref="Name"/>, with <c>~</c> and a number on a second project of one name. Two compilations of one name would count as one assembly.</summary>
+    public string Assembly { get; set; } = "";
+
     /// <summary>The project's folder, relative to the root; empty for the root itself.</summary>
     public string RelDir { get; set; } = "";
 
@@ -151,7 +157,32 @@ public static class ProjectFinder
                 || (req.Tests.Count > 0 && p.RelDir.Length > 0 && Glob.Matches(p.RelDir, req.Tests));
         }
         projects.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name) is var c && c != 0 ? c : string.CompareOrdinal(a.RelFile, b.RelFile));
+        NameApart(projects, req);
         return result;
+    }
+
+    /// <summary>Gives each project an ID and an assembly name of its own, since a repository may hold several projects of one name. The first project with code for the map keeps the plain name.</summary>
+    /// <param name="projects">The projects, sorted.</param>
+    /// <param name="req">The request, for its roots.</param>
+    private static void NameApart(List<Project> projects, Request req)
+    {
+        // Roslyn compares assembly names without regard to case.
+        var taken = projects.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in projects.OrderBy(p => p.IsTest || p.Files.Count == 0))
+        {
+            p.Id = p.Assembly = p.Name;
+            if (seen.Add(p.Name))
+            {
+                continue;
+            }
+            var file = p.RelFile.Length > 0 ? p.RelFile : ".";
+            p.Id += "@" + Path.GetRelativePath(req.RepoRoot, Path.Combine(req.Root, file)).Replace('\\', '/');
+            for (var n = 2; !taken.Add(p.Assembly); n++)
+            {
+                p.Assembly = p.Name + "~" + n;
+            }
+        }
     }
 
     /// <summary>Returns the folder part of a relative path, or empty at the top.</summary>

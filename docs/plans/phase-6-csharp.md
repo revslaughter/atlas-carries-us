@@ -86,6 +86,8 @@ adapter as built.
    unit names both: `cs:ns:<assembly>/<namespace>`. Its path takes the
    deepest folder that holds every file of the namespace in that project.
    Folders make no containers, because C# readers navigate by namespace.
+   A second project of one assembly name takes `<assembly>@<project file>`
+   in its IDs, and a compilation name of its own.
 3. **IDs: `@file:line` for overloads, not a signature.** `docs/schema.md`
    section 3 gives every adapter one rule for two declarations of one
    name: the second gains `@<file>:<line>`. A signature in the ID would
@@ -171,6 +173,7 @@ property takes the record's `param` text for it.
    `[Controller]`, a base named `Controller` or `ControllerBase`, or a name
    that ends in `Controller`. Each public action with `[HttpGet]` and kin,
    `[AcceptVerbs]` or `[Route]` makes a route under the class's `[Route]`.
+   The route, the area and the actions of a base class count too.
    `[controller]`, `[action]` (without `Async`) and `[area]` take their
    values; a template that starts with `/` or `~/` ignores the class route;
    `[NonAction]` and `[NonController]` keep code off.
@@ -187,7 +190,8 @@ two files, a partial method, overloads, a local function, an extension
 method and a C# 14 extension block, an indexer, a static constructor,
 `inheritdoc`, `[Obsolete]`, `Compile Remove`, two namespaces in one file),
 `Lending.Web` (top-level statements, route groups through a parameter,
-`MapMethods`, a method-group handler, a controller with every route form),
+`MapMethods`, a method-group handler, a controller with every route form,
+two controllers under a base with a route, an area and actions),
 `Lending.Cli` (a static `Main` in an assembly named `lendctl`) and
 `Lending.Tests` (xUnit, NUnit and MSTest). The test program in
 `adapters/csharp/tests` checks the golden file, two runs that agree byte for

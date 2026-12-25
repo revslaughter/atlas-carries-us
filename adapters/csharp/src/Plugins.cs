@@ -317,7 +317,7 @@ public sealed partial class Extraction
         return prefix.TrimEnd('/') + "/" + pattern.TrimStart('/');
     }
 
-    /// <summary>Finds the routes of a controller: each public action with an HTTP or route attribute, under the controller's own route.</summary>
+    /// <summary>Finds the routes of a controller: each public action with an HTTP or route attribute, under the controller's route. As MVC does, it takes the route and the area from the nearest class of the base chain that has one, and serves the actions of its bases too.</summary>
     /// <param name="e">A class's entity.</param>
     private void Controller(Entity e)
     {
@@ -326,17 +326,24 @@ public sealed partial class Extraction
         {
             return;
         }
-        var classRoutes = Templates(t.GetAttributes(), "Route");
-        var area = t.GetAttributes().Where(a => AttrName(a) == "Area").Select(a => a.ConstructorArguments.FirstOrDefault().Value as string).FirstOrDefault(x => x is not null);
+        var chain = Chain(t, c => c.BaseType).ToList();
+        var classRoutes = Templates(Nearest(chain, n => n == "Route"), "Route");
+        var area = Templates(Nearest(chain, n => n == "Area"), "Area").FirstOrDefault();
         var controller = t.Name.EndsWith("Controller", StringComparison.Ordinal) ? t.Name[..^"Controller".Length] : t.Name;
-        foreach (var me in entities.Where(x => x.Owner == e && x.Symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }))
+        var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var m in chain.SelectMany(c => c.GetMembers()).OfType<IMethodSymbol>().Where(m => m is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }))
         {
-            var m = (IMethodSymbol)me.Symbol;
-            var attrs = m.GetAttributes();
-            if (attrs.Any(a => AttrName(a) == "NonAction"))
+            // The chain starts at the controller, so an override comes before the method that it replaces.
+            if (m.OverriddenMethod is { } replaced)
+            {
+                overridden.Add(replaced);
+            }
+            var versions = Chain(m, x => x.OverriddenMethod).ToList();
+            if (overridden.Contains(m) || Lookup(m) is not { } me || Nearest(versions, n => n == "NonAction").Count > 0)
             {
                 continue;
             }
+            var attrs = Nearest(versions, n => n is "Route" or "AcceptVerbs" || HttpAttributes.ContainsKey(n));
             var routes = new List<(string Verb, string? Template, SyntaxNode? At)>();
             var methodRoutes = Templates(attrs, "Route");
             foreach (var a in attrs)
@@ -387,7 +394,13 @@ public sealed partial class Extraction
                 {
                     var template = tmpl is null ? b : tmpl.StartsWith("~/", StringComparison.Ordinal) ? tmpl[1..] : JoinRoute(b, tmpl);
                     var path = ReplaceTokens(JoinRoute("", template), controller, m.Name, area);
-                    var line = at is null ? Line(me.Decl) : Line(at);
+                    var where = at ?? me.Decl;
+                    var registered = new Location { Path = RepoPath(FileOf(where)), Line = Line(where) };
+                    if (entryPoints.Any(x => x.Handler == me.Id && x.Name == verb + " " + path && x.RegisteredAt.Path == registered.Path && x.RegisteredAt.Line == registered.Line))
+                    {
+                        // Another controller under the same base serves this action on the same route.
+                        continue;
+                    }
                     entryPoints.Add(new EntryPoint
                     {
                         Kind = "http",
@@ -395,7 +408,7 @@ public sealed partial class Extraction
                         Method = verb,
                         Path = path,
                         Handler = me.Id,
-                        RegisteredAt = new Location { Path = RepoPath(me.File), Line = line },
+                        RegisteredAt = registered,
                         Plugin = "aspnetcore",
                     });
                 }
@@ -424,6 +437,24 @@ public sealed partial class Extraction
         }
         return t.Name.EndsWith("Controller", StringComparison.Ordinal);
     }
+
+    /// <summary>Returns a symbol, the symbol behind it, and so on to the end: a class and its bases, or a method and those it overrides.</summary>
+    /// <typeparam name="T">The kind of symbol.</typeparam>
+    /// <param name="first">The symbol to start at.</param>
+    /// <param name="next">Returns the next symbol, or null at the end.</param>
+    private static IEnumerable<T> Chain<T>(T first, Func<T, T?> next) where T : class, ISymbol
+    {
+        for (var s = first; s is not null; s = next(s))
+        {
+            yield return s;
+        }
+    }
+
+    /// <summary>Returns the attributes with a wanted name of the nearest symbol that has one, or none.</summary>
+    /// <param name="chain">The symbols, nearest first.</param>
+    /// <param name="wanted">Reports whether a name, without <c>Attribute</c>, is wanted.</param>
+    private static List<AttributeData> Nearest(IEnumerable<ISymbol> chain, Func<string, bool> wanted) =>
+        chain.Select(s => s.GetAttributes().Where(a => wanted(AttrName(a))).ToList()).FirstOrDefault(l => l.Count > 0) ?? [];
 
     /// <summary>Returns the templates of the attributes of one name.</summary>
     /// <param name="attrs">The attributes.</param>

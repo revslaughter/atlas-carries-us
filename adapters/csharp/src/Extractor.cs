@@ -126,7 +126,7 @@ public sealed partial class Extraction
         {
             notes.Add("A web project found no ASP.NET Core assemblies; install the .NET SDK, whose packs folder holds them.");
         }
-        var tests = ws.Projects.Where(p => p.IsTest).Select(p => p.Name).ToList();
+        var tests = ws.Projects.Where(p => p.IsTest).Select(p => p.Id).ToList();
         if (tests.Count > 0)
         {
             notes.Add("These projects hold tests, which the map shows as the tests of the code they use: " + string.Join(", ", tests) + ".");

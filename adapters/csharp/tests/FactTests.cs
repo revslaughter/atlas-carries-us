@@ -115,6 +115,19 @@ public static class FactTests
             Entry("http:PATCH /api/Members/{id}", "cs:Lending.Web.Controllers#MembersController.Update");
             Check.True(!(D.EntryPoints ?? []).Any(e => e.Handler.EndsWith(".Format", StringComparison.Ordinal)), "NonAction keeps Format off the routes");
         }),
+        ("a controller takes the route and the area of the nearest base that has one", () =>
+        {
+            Entry("http:GET /api/staff/Shelves/{id}", "cs:Lending.Web.Controllers#ShelvesController.Get");
+            Entry("http:GET /branches/count", "cs:Lending.Web.Controllers#BranchesController.Count");
+        }),
+        ("a controller serves its base's actions, and an override keeps the base's route", () =>
+        {
+            Entry("http:GET /api/staff/Shelves/name", "cs:Lending.Web.Controllers#StaffController.Describe");
+            Entry("http:GET /branches/name", "cs:Lending.Web.Controllers#StaffController.Describe");
+            var count = Entry("http:GET /api/staff/Shelves/count", "cs:Lending.Web.Controllers#ShelvesController.Count");
+            Check.Equal("src/Lending.Web/Controllers/StaffController.cs", count.RegisteredAt.Path, "the file that registers the route of Count");
+            Check.True(!(D.EntryPoints ?? []).Any(e => e.Handler == "cs:Lending.Web.Controllers#StaffController.Count"), "the abstract Count serves no route");
+        }),
         ("csharp-main finds Main and the top-level statements", () =>
         {
             Entry("cli:lendctl", "cs:Lending.Cli#Program.Main");

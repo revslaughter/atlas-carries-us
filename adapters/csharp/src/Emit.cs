@@ -36,11 +36,7 @@ public sealed partial class Extraction
         {
             if (!projectId.TryGetValue(e.Project, out var pid))
             {
-                pid = "cs:proj:" + e.Project.Name;
-                if (containers.ContainsKey(pid))
-                {
-                    pid += "@" + e.Project.RelFile;
-                }
+                pid = "cs:proj:" + e.Project.Id;
                 projectId[e.Project] = pid;
                 containers[pid] = new Container
                 {
@@ -54,7 +50,7 @@ public sealed partial class Extraction
                 };
             }
             var global = e.Namespace == "<global>";
-            var uid = "cs:ns:" + e.Project.Name + "/" + e.Namespace;
+            var uid = "cs:ns:" + e.Project.Id + "/" + e.Namespace;
             e.Unit = uid;
             if (!containers.ContainsKey(uid))
             {

@@ -96,6 +96,13 @@ takes the deepest folder that holds every file of the namespace in that
 project. A file sits in the unit of its first top-level declaration. A
 project takes the doc of its `Description` property.
 
+Several projects may share one assembly name, as `Api/Api.csproj` and
+`Web/Api.csproj` do. The first one with code for the map, by path, keeps
+the plain name. In the IDs of each other one, `<assembly>` gains
+`@<project file>`: `cs:proj:Api@Web/Api.csproj` and
+`cs:ns:Api@Web/Api.csproj/Shop`. An `InternalsVisibleTo` for the name
+reaches every project that has it.
+
 A symbol ID joins the namespace and the symbol's path:
 `cs:Lending#Library.Borrow`, and `cs:<global>#Main` in the global
 namespace. A second declaration of one path, such as an overload or a
@@ -209,7 +216,11 @@ with `format: "xmldoc"`:
    `[Controller]`, a base named `Controller` or `ControllerBase`, or a name
    that ends in `Controller`. Each public instance method with `[HttpGet]`
    and kin, `[AcceptVerbs]` or `[Route]` makes a route under the class's
-   `[Route]`; a method with only the class route answers `ANY`. The tokens
+   `[Route]`; a method with only the class route answers `ANY`. As in MVC,
+   `[Route]` and `[Area]` come from the nearest class of the base chain
+   that has one, the actions of a base class on the map serve every
+   controller under it, and an override without a route attribute takes
+   those of the method it overrides. The tokens
    `[controller]`, `[action]` (without the suffix `Async`) and `[area]`
    take their values. A template that starts with `/` or `~/` ignores the
    class route. `[NonAction]` and `[NonController]` keep code off.

@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Acu.Adapter.CSharp;
@@ -105,7 +106,7 @@ public sealed class Workspace
                 ws.Trees[f] = tree;
                 ws.FileProject[f] = p;
             }
-            var generated = Generated(p);
+            var generated = Generated(p) + Friends(p, trees, ws.Projects);
             if (generated.Length > 0)
             {
                 trees.Add(CSharpSyntaxTree.ParseText(generated, parse, Path.Combine(req.Root, p.RelDir, "obj", "acu.GlobalUsings.g.cs")));
@@ -114,7 +115,7 @@ public sealed class Workspace
                 .WithNullableContextOptions(Nullable(p.Prop("Nullable")))
                 .WithAllowUnsafe(true)
                 .WithConcurrentBuild(false);
-            ws.Compilations[p] = CSharpCompilation.Create(p.Name, trees, refs, options);
+            ws.Compilations[p] = CSharpCompilation.Create(p.Assembly, trees, refs, options);
             busy.Remove(p);
             done.Add(p);
         }
@@ -174,10 +175,36 @@ public sealed class Workspace
         }
         foreach (var a in p.InternalsVisibleTo)
         {
-            sb.Append("[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"").Append(a.Replace("\"", "")).Append("\")]\n");
+            sb.Append(VisibleTo(a));
         }
         return sb.ToString();
     }
+
+    /// <summary>Writes an <c>InternalsVisibleTo</c> for each project whose assembly name the adapter changed, when the project shows its internals to the name that its project file gives.</summary>
+    /// <param name="p">The project that shows its internals, by an item or by an attribute in its code.</param>
+    /// <param name="trees">The project's syntax trees.</param>
+    /// <param name="projects">Every project.</param>
+    private static string Friends(Project p, List<SyntaxTree> trees, List<Project> projects)
+    {
+        var renamed = projects.Where(q => q.Assembly != q.Name).ToList();
+        if (renamed.Count == 0)
+        {
+            return "";
+        }
+        var names = trees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).AttributeLists)
+            .SelectMany(l => l.Attributes)
+            .Where(a => a.Name.ToString().Split('.', ':')[^1] is "InternalsVisibleTo" or "InternalsVisibleToAttribute")
+            .Select(a => (a.ArgumentList?.Arguments.FirstOrDefault()?.Expression as LiteralExpressionSyntax)?.Token.ValueText ?? "")
+            .Concat(p.InternalsVisibleTo)
+            .Select(n => n.Split(',')[0].Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return string.Concat(renamed.Where(q => names.Contains(q.Name)).Select(q => VisibleTo(q.Assembly)));
+    }
+
+    /// <summary>Writes one <c>InternalsVisibleTo</c> attribute.</summary>
+    /// <param name="assembly">The assembly that may see the internals.</param>
+    private static string VisibleTo(string assembly) =>
+        "[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"" + assembly.Replace("\"", "") + "\")]\n";
 
     /// <summary>Builds the parse options: the language version, the doc comments, and the preprocessor symbols of the target framework.</summary>
     /// <param name="p">The project.</param>
