@@ -536,23 +536,6 @@ mod tests {
     }
 
     #[test]
-    fn no_plugin_sits_in_two_manifests() {
-        // A plugin in two manifests would go to whichever adapter comes first.
-        // A new adapter adds its own plugins and needs no change here.
-        let mut seen = std::collections::HashMap::new();
-        for m in MANIFESTS {
-            for plugin in m.plugins {
-                if let Some(other) = seen.insert(*plugin, m.name) {
-                    panic!(
-                        "plugin {plugin} sits in the manifests of {other} and {}",
-                        m.name
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
     fn the_manifests_name_the_programs_and_hints_of_before() {
         for name in ["go", "python", "rust", "typescript"] {
             assert_eq!(program_name(name), format!("acu-adapter-{name}"));

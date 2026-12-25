@@ -288,7 +288,7 @@ export class Svelte {
   }
 
   /**
-   * Declares the symbols of one component (see docs/adapters.md, "Svelte and
+   * Declares the symbols of one component (see docs/adapters/typescript.md, "Svelte and
    * SvelteKit"): the component as a function, with its props as parameters;
    * the declarations of its scripts, its snippets and its events as members.
    * The calls of its markup count for the component.

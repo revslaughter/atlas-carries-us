@@ -3,7 +3,7 @@
 //! format of `docs/schema.md`.
 //!
 //! [`extract::run`] does the work; `main.rs` reads the request and writes the
-//! document. `docs/adapters.md` records the decisions and the limits.
+//! document. `docs/adapters/rust.md` records the decisions and the limits.
 
 pub mod docs;
 pub mod extract;
