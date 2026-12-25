@@ -25,6 +25,7 @@
           "Calls in field and property initializers, attribute arguments and default values make no edges, and neither do implicit conversions, foreach, await and deconstruction.",
           "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter; an API that only an older framework holds stays unresolved.",
           "A partial type has one location, from one of its parts; its members keep their own files.",
+          "A file that a project links from outside its folder, with Compile Include, does not join that project, so calls from the project into it make no edges; a note names each link.",
           "Of 91 call sites, 37 resolved to code on the map, 54 to outside code, 0 to one candidate of a failed overload resolution (heuristic), and 0 to nothing.",
           "The projects reference 5 packages, which the adapter does not restore: MSTest.TestFramework, Microsoft.NET.Test.Sdk, NUnit, System.CommandLine, xunit.",
           "1 Razor file stays out of the map.",

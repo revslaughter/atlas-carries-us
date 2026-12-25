@@ -57,6 +57,21 @@ public sealed partial class Extraction
     /// <summary>The entry points found, before their IDs.</summary>
     private readonly List<EntryPoint> entryPoints = [];
 
+    /// <summary>The <c>MapMethods</c> calls whose list of methods the adapter could not read in full.</summary>
+    private int unreadMethodLists;
+
+    /// <summary>The route calls on a builder in a field or property whose <c>MapGroup</c> prefix the adapter could not follow.</summary>
+    private int lostPrefixes;
+
+    /// <summary>Set by <see cref="Prefixes"/> when a field or property hides a prefix.</summary>
+    private bool lostPrefix;
+
+    /// <summary>The fields and properties that <see cref="Prefixes"/> follows now, to stop a circle.</summary>
+    private readonly HashSet<ISymbol> heldBuilders = new(SymbolEqualityComparer.Default);
+
+    /// <summary>The names of the members of ASP.NET Core's <c>HttpMethods</c>, each the name of its HTTP method.</summary>
+    private static readonly HashSet<string> HttpMethodNames = new(StringComparer.Ordinal) { "Connect", "Delete", "Get", "Head", "Options", "Patch", "Post", "Put", "Query", "Trace" };
+
     /// <summary>Runs the plugins that the request names.</summary>
     private void RunPlugins()
     {
@@ -115,6 +130,12 @@ public sealed partial class Extraction
             {
                 continue;
             }
+            var around = Around(inv);
+            var registrar = around is null ? null : Caller(inv, around);
+            if (registrar is null)
+            {
+                continue;
+            }
             var verbs = new List<string>();
             if (verb.Length > 0)
             {
@@ -122,19 +143,17 @@ public sealed partial class Extraction
             }
             else if (Arg(args, 1, "httpMethods") is { } methodsArg)
             {
-                verbs.AddRange(methodsArg.Expression.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>()
-                    .Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)).Select(l => l.Token.ValueText.ToUpperInvariant()));
-            }
-            var around = Around(inv);
-            var registrar = around is null ? null : Caller(inv, around);
-            if (registrar is null)
-            {
-                continue;
+                var (read, complete) = Methods(methodsArg.Expression, model);
+                verbs.AddRange(read);
+                unreadMethodLists += complete ? 0 : 1;
             }
             var handlerArg = Arg(args, args.Count - 1, "handler") ?? args[^1];
             var handler = HandlerOf(handlerArg.Expression, model, registrar);
             var at = new Location { Path = RepoPath(file), Line = Line(inv) };
-            foreach (var prefix in Prefixes(ma.Expression, model, 0, []).Order(StringComparer.Ordinal))
+            lostPrefix = false;
+            var prefixes = Prefixes(ma.Expression, model, 0, []);
+            lostPrefixes += lostPrefix ? 1 : 0;
+            foreach (var prefix in prefixes.Order(StringComparer.Ordinal))
             {
                 var path = JoinRoute(prefix, pattern);
                 foreach (var v in verbs.Distinct(StringComparer.Ordinal))
@@ -157,6 +176,51 @@ public sealed partial class Extraction
         }
     }
 
+    /// <summary>Returns the HTTP methods that a <c>MapMethods</c> list names, by constant strings and members of <c>HttpMethods</c>, and whether it could read every one.</summary>
+    /// <param name="list">The argument: an array, a collection expression or a collection with an initializer.</param>
+    /// <param name="model">The file's semantic model.</param>
+    private static (List<string> Verbs, bool Complete) Methods(ExpressionSyntax list, SemanticModel model)
+    {
+        IEnumerable<ExpressionSyntax?>? items = list switch
+        {
+            ImplicitArrayCreationExpressionSyntax a => a.Initializer.Expressions,
+            ArrayCreationExpressionSyntax { Initializer: { } i } => i.Expressions,
+            BaseObjectCreationExpressionSyntax { Initializer: { } i } => i.Expressions,
+            CollectionExpressionSyntax c => c.Elements.Select(e => (e as ExpressionElementSyntax)?.Expression),
+            _ => null,
+        };
+        var verbs = new List<string>();
+        if (items is null)
+        {
+            return (verbs, false);
+        }
+        var complete = true;
+        foreach (var item in items)
+        {
+            if (item is not null && model.GetConstantValue(item).Value is string text)
+            {
+                verbs.Add(text.ToUpperInvariant());
+            }
+            else if (item is MemberAccessExpressionSyntax ma && HttpMethodNames.Contains(ma.Name.Identifier.ValueText) && IsHttpMethods(ma, model))
+            {
+                verbs.Add(ma.Name.Identifier.ValueText.ToUpperInvariant());
+            }
+            else
+            {
+                complete = false;
+            }
+        }
+        return (verbs, complete);
+    }
+
+    /// <summary>Reports whether a member belongs to ASP.NET Core's <c>HttpMethods</c>; without its assemblies, the class's name decides.</summary>
+    /// <param name="ma">The member access.</param>
+    /// <param name="model">The file's semantic model.</param>
+    private static bool IsHttpMethods(MemberAccessExpressionSyntax ma, SemanticModel model) =>
+        model.GetSymbolInfo(ma).Symbol is { } s
+            ? s.ContainingType?.ToDisplayString() == "Microsoft.AspNetCore.Http.HttpMethods"
+            : ma.Expression.ToString().Split('.', ':')[^1] == "HttpMethods";
+
     /// <summary>Returns an argument by its name, else by its position.</summary>
     /// <param name="args">The arguments.</param>
     /// <param name="index">The position.</param>
@@ -171,7 +235,7 @@ public sealed partial class Extraction
         return index < args.Count && args[index].NameColon is null ? args[index] : null;
     }
 
-    /// <summary>Reports whether a call goes to ASP.NET Core's routing: Roslyn binds it there, or it binds nowhere and the map holds no method of its name.</summary>
+    /// <summary>Reports whether a call may go to ASP.NET Core's routing: Roslyn binds it, or its first candidate, to a method of <c>Microsoft.AspNetCore</c> outside the map, or finds no method at all.</summary>
     /// <param name="inv">The call.</param>
     /// <param name="model">The file's semantic model.</param>
     private bool Framework(InvocationExpressionSyntax inv, SemanticModel model)
@@ -218,7 +282,7 @@ public sealed partial class Extraction
         return new Handler(registrar.Id, true, null);
     }
 
-    /// <summary>Returns the route prefixes that a route builder carries: the patterns of the <c>MapGroup</c> calls that made it, followed through locals, fluent calls and the callers of a method that takes the builder as a parameter.</summary>
+    /// <summary>Returns the route prefixes that a route builder carries: the patterns of the <c>MapGroup</c> calls that made it, followed through locals, fluent calls, fields, properties and the callers of a method that takes the builder as a parameter.</summary>
     /// <param name="expr">The builder expression.</param>
     /// <param name="model">Its file's semantic model.</param>
     /// <param name="depth">The depth so far, to stop a long or circular chain.</param>
@@ -248,8 +312,14 @@ public sealed partial class Extraction
                     return inner.Select(p => JoinRoute(p, prefix)).ToHashSet(StringComparer.Ordinal);
                 }
                 return inner;
+            case MemberAccessExpressionSyntax member when model.GetSymbolInfo(member).Symbol is IFieldSymbol or IPropertySymbol:
+                return HeldPrefixes(model.GetSymbolInfo(member).Symbol!, depth, seen);
             case IdentifierNameSyntax id:
                 var sym = model.GetSymbolInfo(id).Symbol;
+                if (sym is IFieldSymbol or IPropertySymbol)
+                {
+                    return HeldPrefixes(sym, depth, seen);
+                }
                 if (sym is ILocalSymbol local)
                 {
                     var init = local.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<VariableDeclaratorSyntax>().FirstOrDefault()?.Initializer?.Value;
@@ -270,6 +340,54 @@ public sealed partial class Extraction
                 }
                 return none;
         }
+        return none;
+    }
+
+    /// <summary>Returns the prefixes of a route builder that a field or property of the map holds. It reads the initializer, the expression body and the assignments in the declaring type; when they give no single answer, it returns no prefix and marks the prefix as lost.</summary>
+    /// <param name="member">The field or property.</param>
+    /// <param name="depth">The depth so far.</param>
+    /// <param name="seen">The methods followed so far.</param>
+    private HashSet<string> HeldPrefixes(ISymbol member, int depth, HashSet<Entity> seen)
+    {
+        var none = new HashSet<string>(StringComparer.Ordinal) { "" };
+        var held = member.OriginalDefinition;
+        // A member of outside code carries no prefix that the map could show.
+        if (held.DeclaringSyntaxReferences.Length == 0 || !heldBuilders.Add(held))
+        {
+            return none;
+        }
+        var values = new List<ExpressionSyntax>();
+        foreach (var decl in held.DeclaringSyntaxReferences.Select(r => r.GetSyntax()))
+        {
+            var value = decl switch
+            {
+                VariableDeclaratorSyntax v => v.Initializer?.Value,
+                PropertyDeclarationSyntax p => p.Initializer?.Value ?? p.ExpressionBody?.Expression,
+                _ => null,
+            };
+            if (value is not null)
+            {
+                values.Add(value);
+            }
+        }
+        foreach (var type in held.ContainingType.DeclaringSyntaxReferences.Select(r => r.GetSyntax()))
+        {
+            var typeModel = Model(Workspace.RelPath(type.SyntaxTree, req.Root));
+            values.AddRange(type.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+                .Where(a => SymbolEqualityComparer.Default.Equals(typeModel.GetSymbolInfo(a.Left).Symbol?.OriginalDefinition, held))
+                .Select(a => a.Right));
+        }
+        // A null or default value only stands in until the real builder arrives.
+        var found = values
+            .Where(v => v.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault()?.Kind() is not (SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression))
+            .Select(v => Prefixes(v, Model(Workspace.RelPath(v.SyntaxTree, req.Root)), depth + 1, seen))
+            .ToList();
+        heldBuilders.Remove(held);
+        if (found.Count > 0 && found.All(f => f.SetEquals(found[0])))
+        {
+            return found[0];
+        }
+        lostPrefix = true;
         return none;
     }
 

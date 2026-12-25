@@ -188,9 +188,16 @@ with `format: "xmldoc"`:
 
 ### Tests
 
-1. A project holds tests when it sets `IsTestProject`, references an
-   xUnit, NUnit or MSTest package, or matches the request's `tests` globs.
-   Files that match those globs hold tests in any project.
+1. A project holds tests when it sets `IsTestProject`, references a
+   package that holds or runs tests, or matches the request's `tests` globs.
+   Files that match those globs hold tests in any project. These packages
+   mark a test project: `Microsoft.NET.Test.Sdk`; `xunit`, `xunit.v3`,
+   `xunit.v3.mtp-off`, `xunit.v3.mtp-v1`, `xunit.v3.mtp-v2`,
+   `xunit.runner.console`, `xunit.runner.visualstudio`; `NUnit`,
+   `NUnit3TestAdapter`, `NUnitLite`; `MSTest`, `MSTest.TestFramework`,
+   `MSTest.TestAdapter`. Every other package, such as `xunit.abstractions`
+   or `NUnit.Analyzers`, marks none, so a library that only extends a test
+   framework stays on the map as code.
 2. A test method carries `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]`,
    `[TestCaseSource]`, `[TestMethod]` or `[DataTestMethod]`. The adapter
    matches the attribute by name, so the frameworks need no restore.
@@ -211,7 +218,12 @@ with `format: "xmldoc"`:
    prefixes of `MapGroup` calls join in front; the plugin follows them
    through locals, fluent calls, and the callers of a method that takes the
    builder as a parameter, as `api.MapBooks()` passes `/api` into
-   `MapBooks`. A lambda makes an inline route of the registering method; a
+   `MapBooks`. For a builder in a field or property, the plugin reads the
+   initializer, the expression body and the assignments in the declaring
+   type. When these give no single prefix, the route gets none, and a note
+   counts it. `MapMethods` reads constant strings and the members of
+   `HttpMethods`; a note counts each list that holds anything else. A
+   lambda makes an inline route of the registering method; a
    method group names its method as the handler.
 2. **Controllers.** A public class with `[ApiController]` or
    `[Controller]`, a base named `Controller` or `ControllerBase`, or a name
@@ -252,3 +264,6 @@ them.
    that only an older framework holds stays unresolved.
 8. A partial type has one location, from one of its parts; its members keep
    their own files.
+9. A file that a project links from outside its folder, with `Compile
+   Include`, does not join that project, so calls from the project into it
+   make no edges; a note names each link.

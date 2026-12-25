@@ -73,6 +73,17 @@ public sealed class Project
         Sdks.Any(s => s is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Razor" or "Microsoft.NET.Sdk.BlazorWebAssembly")
         || Frameworks.Contains("Microsoft.AspNetCore.App", StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Returns the <c>Compile Include</c> globs that reach outside the project's folder: the linked files, which the adapter does not compile into the project.</summary>
+    /// <param name="root">The absolute root.</param>
+    public IEnumerable<string> LinkedIncludes(string root)
+    {
+        var dir = Path.GetFullPath(Path.Combine(root, RelDir));
+        return CompileIncludes
+            .Where(g => !Path.GetFullPath(Path.Combine(dir, g)).StartsWith(Path.TrimEndingDirectorySeparator(dir) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+    }
+
     /// <summary>Returns a property's value, or null when the project sets none.</summary>
     /// <param name="name">The property's name, in any case.</param>
     public string? Prop(string name) => Props.TryGetValue(name, out var v) && v.Length > 0 ? v : null;
@@ -88,8 +99,14 @@ public static class ProjectFinder
     /// <summary>Folders that hold build output or tools, never source.</summary>
     private static readonly HashSet<string> SkipDirs = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "node_modules" };
 
-    /// <summary>The packages whose reference marks a test project.</summary>
-    private static readonly string[] TestPackages = ["Microsoft.NET.Test.Sdk", "xunit", "xunit.v3", "NUnit", "MSTest", "MSTest.TestFramework"];
+    /// <summary>The packages whose reference marks a test project: the ones that hold or run the tests. Other packages of a test framework, such as analyzers and abstractions, mark none.</summary>
+    private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Microsoft.NET.Test.Sdk",
+        "xunit", "xunit.v3", "xunit.v3.mtp-off", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2", "xunit.runner.console", "xunit.runner.visualstudio",
+        "NUnit", "NUnit3TestAdapter", "NUnitLite",
+        "MSTest", "MSTest.TestFramework", "MSTest.TestAdapter",
+    };
 
     /// <summary>What a search found: the projects, and the files and folders it skipped.</summary>
     /// <param name="Projects">The projects, sorted by name, each with its files.</param>
@@ -153,7 +170,7 @@ public static class ProjectFinder
         foreach (var p in projects)
         {
             p.IsTest = p.Flag("IsTestProject")
-                || p.Packages.Any(n => TestPackages.Any(t => n.Equals(t, StringComparison.OrdinalIgnoreCase) || n.StartsWith(t + ".", StringComparison.OrdinalIgnoreCase) && t != "Microsoft.NET.Test.Sdk"))
+                || p.Packages.Any(TestPackages.Contains)
                 || (req.Tests.Count > 0 && p.RelDir.Length > 0 && Glob.Matches(p.RelDir, req.Tests));
         }
         projects.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name) is var c && c != 0 ? c : string.CompareOrdinal(a.RelFile, b.RelFile));

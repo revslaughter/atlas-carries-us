@@ -17,6 +17,7 @@ public static class Extractor
         "Calls in field and property initializers, attribute arguments and default values make no edges, and neither do implicit conversions, foreach, await and deconstruction.",
         "A project with several target frameworks reads as its first one, with the reference assemblies of the .NET SDK that runs the adapter; an API that only an older framework holds stays unresolved.",
         "A partial type has one location, from one of its parts; its members keep their own files.",
+        "A file that a project links from outside its folder, with Compile Include, does not join that project, so calls from the project into it make no edges; a note names each link.",
     ];
 
     /// <summary>Runs the adapter on a request and returns the sorted document.</summary>
@@ -104,6 +105,19 @@ public sealed partial class Extraction
         if (ws.MissingProjects.Count > 0)
         {
             notes.Add("These project references name no project under the root: " + string.Join(", ", ws.MissingProjects) + ".");
+        }
+        var linked = ws.Projects.SelectMany(p => p.LinkedIncludes(req.Root).Select(g => $"{p.Id} links {g}")).Order(StringComparer.Ordinal).ToList();
+        if (linked.Count > 0)
+        {
+            notes.Add("These linked files do not join the project that links them: " + string.Join(", ", linked) + ".");
+        }
+        if (unreadMethodLists > 0)
+        {
+            notes.Add((unreadMethodLists == 1 ? "1 MapMethods call lists" : $"{unreadMethodLists} MapMethods calls list") + " HTTP methods that the adapter cannot read, so the map lacks those routes.");
+        }
+        if (lostPrefixes > 0)
+        {
+            notes.Add((lostPrefixes == 1 ? "1 route call uses" : $"{lostPrefixes} route calls use") + " a route builder from a field or property that the adapter cannot follow, so a MapGroup prefix may be missing.");
         }
         if (found.Razor.Count > 0)
         {
