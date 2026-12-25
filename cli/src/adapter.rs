@@ -477,7 +477,14 @@ pub fn run(
     let out = std::thread::scope(|s| -> Result<std::process::Output> {
         s.spawn(move || forward_lines(stderr, progress));
         // Drop standard input after the request, so the adapter sees its end.
-        stdin.write_all(request.to_string().as_bytes())?;
+        // An adapter that exits before it reads its input closes the pipe.
+        // Its exit status says why it failed, so a broken pipe is not an
+        // error here: the status check below reports the failure.
+        match stdin.write_all(request.to_string().as_bytes()) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
+            Err(e) => return Err(e.into()),
+        }
         drop(stdin);
         Ok(child.wait_with_output()?)
     })?;
