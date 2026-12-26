@@ -221,17 +221,17 @@ public static class PartTests
     /// <summary>Maps libraries that reference one package each, and checks which of them count as tests.</summary>
     private static void TestPackageNames() => InFolder(root =>
     {
-        foreach (var (name, package) in new[] { ("Abstractions", "xunit.abstractions"), ("Analyzers", "NUnit.Analyzers"), ("Runner", "xunit.runner.visualstudio"), ("Adapter", "NUnit3TestAdapter") })
+        foreach (var (name, package) in new[] { ("Abstractions", "xunit.abstractions"), ("Analyzers", "NUnit.Analyzers"), ("Runner", "xunit.runner.visualstudio"), ("Adapter", "NUnit3TestAdapter"), ("Core", "xunit.core"), ("CoreV3", "xunit.v3.core"), ("Mtp", "xunit.v3.core.mtp-v2"), ("Extensibility", "xunit.v3.extensibility.core") })
         {
             Write(root, $"{name}/{name}.csproj", PlainProject.Replace("</Project>", $"<ItemGroup><PackageReference Include=\"{package}\" /></ItemGroup></Project>"));
             Write(root, $"{name}/Code.cs", $"namespace {name}; public static class Code {{ public static int One() => 1; }}");
         }
         var doc = Map(root);
         Check.Equal(
-            "cs:proj:Abstractions cs:proj:Analyzers",
+            "cs:proj:Abstractions cs:proj:Analyzers cs:proj:Extensibility",
             string.Join(" ", doc.Containers.Where(c => c.Kind == "package").Select(c => c.Id).Order(StringComparer.Ordinal)),
             "the projects on the map as code");
-        CheckNote(doc, "These projects hold tests, which the map shows as the tests of the code they use: Adapter, Runner.");
+        CheckNote(doc, "These projects hold tests, which the map shows as the tests of the code they use: Adapter, Core, CoreV3, Mtp, Runner.");
     });
 
     /// <summary>Maps a project that links a file and a glob from outside its folder, and checks the limit and the note.</summary>

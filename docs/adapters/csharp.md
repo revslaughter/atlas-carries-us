@@ -191,9 +191,14 @@ with `format: "xmldoc"`:
 1. A project holds tests when it sets `IsTestProject`, references a
    package that holds or runs tests, or matches the request's `tests` globs.
    Files that match those globs hold tests in any project. These packages
-   mark a test project: `Microsoft.NET.Test.Sdk`; `xunit`, `xunit.v3`,
-   `xunit.v3.mtp-off`, `xunit.v3.mtp-v1`, `xunit.v3.mtp-v2`,
-   `xunit.runner.console`, `xunit.runner.visualstudio`; `NUnit`,
+   mark a test project: `Microsoft.NET.Test.Sdk`; `xunit`, `xunit.core`,
+   `xunit.v3`, `xunit.v3.core`, `xunit.v3.aot`, `xunit.v3.core.aot`, and
+   their `mtp-off`, `mtp-v1` and `mtp-v2` variants (the `aot` packages
+   have no `mtp-v1`); `dotnet-xunit`, `xunit.runner.console`,
+   `xunit.runner.devices`, `xunit.runner.msbuild`,
+   `xunit.runner.visualstudio`, `xunit.v3.runner.console`,
+   `xunit.v3.runner.inproc.console`, `xunit.v3.runner.inproc.console.aot`,
+   `xunit.v3.runner.msbuild`; `NUnit`,
    `NUnit3TestAdapter`, `NUnitLite`; `MSTest`, `MSTest.TestFramework`,
    `MSTest.TestAdapter`. Every other package, such as `xunit.abstractions`
    or `NUnit.Analyzers`, marks none, so a library that only extends a test

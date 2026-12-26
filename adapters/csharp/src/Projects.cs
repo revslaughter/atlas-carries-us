@@ -103,7 +103,12 @@ public static class ProjectFinder
     private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase)
     {
         "Microsoft.NET.Test.Sdk",
-        "xunit", "xunit.v3", "xunit.v3.mtp-off", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2", "xunit.runner.console", "xunit.runner.visualstudio",
+        "xunit", "xunit.core", "xunit.v3", "xunit.v3.mtp-off", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2",
+        "xunit.v3.core", "xunit.v3.core.mtp-off", "xunit.v3.core.mtp-v1", "xunit.v3.core.mtp-v2",
+        "xunit.v3.aot", "xunit.v3.aot.mtp-off", "xunit.v3.aot.mtp-v2",
+        "xunit.v3.core.aot", "xunit.v3.core.aot.mtp-off", "xunit.v3.core.aot.mtp-v2",
+        "dotnet-xunit", "xunit.runner.console", "xunit.runner.devices", "xunit.runner.msbuild", "xunit.runner.visualstudio",
+        "xunit.v3.runner.console", "xunit.v3.runner.inproc.console", "xunit.v3.runner.inproc.console.aot", "xunit.v3.runner.msbuild",
         "NUnit", "NUnit3TestAdapter", "NUnitLite",
         "MSTest", "MSTest.TestFramework", "MSTest.TestAdapter",
     };
