@@ -690,7 +690,10 @@ mod tests {
 
         std::fs::create_dir_all(d.join("python/acu_adapter_python")).unwrap();
         let py = run("python").unwrap().unwrap();
-        assert_eq!(parts(&py), vec!["python3", "-m", "acu_adapter_python"]);
+        assert_eq!(
+            parts(&py),
+            vec!["python3", "-P", "-m", "acu_adapter_python"]
+        );
         let pythonpath = d.join("python").display().to_string();
         assert_eq!(env_of(&py, "PYTHONPATH"), Some(pythonpath));
     }
@@ -790,6 +793,20 @@ mod tests {
         assert_eq!(seen.len(), 4, "{seen:?}");
         assert_eq!(seen[2], 200_000);
         assert_eq!(seen[3], 4);
+    }
+
+    /// Fails when a manifest starts `python -m` without `-P`: Python then
+    /// puts the working folder first on the module path, so a file of the
+    /// mapped project runs.
+    #[test]
+    fn python_modules_start_without_the_working_folder_on_their_path() {
+        for m in MANIFESTS {
+            let Some(dev) = m.dev.as_ref() else { continue };
+            let python = dev.command.first().is_some_and(|p| p.starts_with("python"));
+            if python && dev.command.contains(&"-m") {
+                assert!(dev.command.contains(&"-P"), "{}: add -P", m.name);
+            }
+        }
     }
 
     /// Makes an empty folder for one test; it goes away when dropped.
