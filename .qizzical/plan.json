@@ -1,0 +1,67 @@
+{
+  "issues": [
+    {
+      "issue": 88,
+      "priority": "p2",
+      "wp": {
+        "model": "sonnet",
+        "effort": "medium",
+        "l2": false,
+        "body": "## Goal\n\nClose the follow-ups of the PR #78 reviews (C# adapter), from #88 and #91.\n\n## Depends on\n\n#24 (WP-16, C# adapter)\n\n## Owned files\n\n- `adapters/csharp/src/Projects.cs`: which packages mark a test project, and linked files.\n- `adapters/csharp/src/Emit.cs`: the outside bases of an enum.\n- `adapters/csharp/src/Program.cs`: the message for an error that is no usage error.\n- `adapters/csharp/src/Plugins.cs`: `MapMethods`, the `MapGroup` prefix of a field or property, and the doc comment of `Framework`.\n- `adapters/csharp/tests/PartTests.cs`, `adapters/csharp/tests/FactTests.cs`, `adapters/csharp/tests/FixtureTests.cs`: the tests.\n- `adapters/csharp/testdata/fixture/` and `adapters/csharp/testdata/golden/fixture.json`: new fixture cases.\n- `examples/lending-csharp/counts.json`, `examples/todoapi/counts.json`: only when a count changes on purpose.\n- `docs/adapters/csharp.md`: the decisions and the limits list.\n\n## Acceptance criteria\n\n- [ ] A library that references only `xunit.abstractions` or `NUnit.Analyzers` stays on the map as code, not as tests. A test covers both, and `docs/adapters/csharp.md` states which packages mark a test project.\n- [ ] A linked file (`<Compile Include=\"../Shared/X.cs\" />` or with `*.cs`) either binds calls from the linking project, or the limits list and a note of the run name it. A test covers the choice (#88, #91).\n- [ ] `enum E : byte` lists nothing under `satisfies`. A test covers it.\n- [ ] `--out` into a missing folder prints one message that starts with `acu-adapter-csharp:` and names the next step, with no stack trace (AGENTS.md rule 7). A test covers it.\n- [ ] `MapMethods` with a non-literal method list, such as `new[] { HttpMethods.Get }`, gives a route or a note. A test covers it.\n- [ ] A route builder held in a field or property keeps its `MapGroup` prefix, or a note counts the lost prefix. A test covers it.\n- [ ] The doc comment of `Framework` states what the code does (rule 8).\n- [ ] Lists stay sorted (rule 6). A golden file or count snapshot changes only on purpose, and the commit message says why (rule 15).\n- [ ] `adapters/csharp/check.sh` passes in the adapter's image, CI runs `adapter-csharp.yml` on the PR, and `scripts/check.sh --quick` passes.\n\n## Out of scope\n\n- A change to the data format or to the viewer.\n- MSBuild, restore or source generators.\n- The release packing (WP-23).\n- The three defects of PR #78 that have their own issues: an unrelated `Map` call as a route, a shared ID for declarations on one line, and a test project that takes all files of its folder."
+      },
+      "comment": "Converted to a WP with the points of #91. Sonnet, medium. L2: no, it changes one adapter and no contract."
+    },
+    {
+      "issue": 91,
+      "close": "not_planned",
+      "comment": "Folded into #88, so that one WP owns the C# adapter files."
+    },
+    {
+      "issue": 87,
+      "priority": "p2",
+      "wp": {
+        "model": "sonnet",
+        "effort": "medium",
+        "l2": false,
+        "body": "## Goal\n\nClose the follow-ups of the PR #79 reviews (PHP adapter), from #87, #89 and #90.\n\n## Depends on\n\n#26 (WP-17, PHP adapter)\n\n## Owned files\n\n- `adapters/php/src/Plugins/Laravel.php`: `singular`, `Route::resources` and `Route::singleton`, and the note for a registration that stays out.\n- `adapters/php/src/Plugins/Symfony.php`: a `#[Route]` without a path.\n- `adapters/php/src/Index.php`: promoted properties with only asymmetric visibility.\n- `adapters/php/src/Extract.php`: the limits and the notes.\n- `adapters/php/tests/MainTest.php`, `adapters/php/tests/ProjectTest.php`, `adapters/php/tests/FixtureTest.php`: the tests.\n- `adapters/php/testdata/fixture/` and `adapters/php/testdata/golden/fixture.json`: new fixture cases.\n- `examples/lending-php/counts.json`, `examples/laravelio/counts.json`: only when a count changes on purpose.\n- `docs/adapters/php.md`: the limits list.\n\n## Acceptance criteria\n\n- [ ] `Route::resource('statuses', ...)` names the parameter `{status}`, and `movies` gives `{movie}`. A test covers `statuses`, `movies`, `categories` and `boxes`.\n- [ ] A test covers an unknown plugin name, standard input that is not JSON, and a wrong protocol number. Each run exits non-zero with a message that starts with the program's name (AGENTS.md rule 7).\n- [ ] `Route::resources([...])` and `Route::singleton` give routes, or the limits list in `docs/adapters/php.md` names each one that stays out.\n- [ ] A resource route whose controller lacks an action is counted in a note, or the text in `docs/adapters/php.md` that promises a note changes.\n- [ ] A Symfony `#[Route(name: ...)]` without a path serves the class prefix. A test covers it.\n- [ ] `private(set) string $x` as a promoted constructor parameter makes a property symbol. A fixture case covers it.\n- [ ] Lists stay sorted (rule 6). A golden file or count snapshot changes only on purpose, and the commit message says why (rule 15).\n- [ ] `adapters/php/check.sh` passes in the adapter's image, CI runs `adapter-php.yml` on the PR, and `scripts/check.sh --quick` passes.\n\n## Out of scope\n\n- A change to the data format or to the viewer.\n- Running Composer or the analysed code.\n- The release packing."
+      },
+      "comment": "Converted to a WP with the points of #89 and #90. Sonnet, medium. L2: no, it changes one adapter and no contract."
+    },
+    {
+      "issue": 89,
+      "close": "not_planned",
+      "comment": "Folded into #87, so that one WP owns the PHP adapter files."
+    },
+    {
+      "issue": 90,
+      "close": "not_planned",
+      "comment": "Folded into #87, so that one WP owns the PHP adapter files."
+    }
+  ],
+  "open": [
+    {
+      "title": "C# adapter: an unrelated `Map` call becomes a route",
+      "labels": [
+        "bug",
+        "priority:p2"
+      ],
+      "body": "## Problem\n\n`adapters/csharp/src/Plugins.cs` (`Framework`) accepts every unbound `Map*` call. In a web project without restored packages, Serilog's `WriteTo.Map(\"SourceContext\", \"Other\", ...)` gives the entry point `http:ANY /SourceContext`.\n\n## Expected\n\nAn unbound call counts only when its receiver is a route builder. A fixture case covers it.\n\n## Source\n\nFrom the layer-1 review of PR #78 (C# adapter) on 8f40dba. The review reproduced it. The developer chose to merge the PR and file this issue.\n\nRegression of #78"
+    },
+    {
+      "title": "C# adapter: declarations on one line share an ID",
+      "labels": [
+        "bug",
+        "priority:p2"
+      ],
+      "body": "## Problem\n\n`adapters/csharp/src/Collect.cs` (`AssignIds`) adds `@file:line` once. `void A(int x){} void A(string x){} void A(bool x){}` on one line gives two symbols the ID `cs:<global>#Q.A@Program.cs:10`.\n\n## Expected\n\nEach symbol has its own ID, for example with a column or a counter. A test covers it.\n\n## Source\n\nFrom the layer-1 review of PR #78 (C# adapter) on 8f40dba. The review reproduced it. The developer chose to merge the PR and file this issue.\n\nRegression of #78"
+    },
+    {
+      "title": "C# adapter: a test project can take all files of its folder",
+      "labels": [
+        "bug",
+        "priority:p2"
+      ],
+      "body": "## Problem\n\n`adapters/csharp/src/Projects.cs` (`Find`) gives a folder to the first project by path. With `App.csproj` and `App.Tests.csproj` (xunit) in one folder, the test project takes every file. The map holds no symbols, and no note says why.\n\n## Expected\n\nThe files go to a project that is not a test project, and a note names the other one. A test covers it.\n\n## Source\n\nFrom the layer-1 review of PR #78 (C# adapter) on 8f40dba. The review reproduced it. The developer chose to merge the PR and file this issue.\n\nRegression of #78"
+    }
+  ]
+}
