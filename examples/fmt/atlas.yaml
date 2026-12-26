@@ -1,0 +1,89 @@
+# Config for fmtlib/fmt at 12.2.1, the Clang adapter's public corpus
+# project. fmt brings no compile_commands.json, so includeDirs gives the
+# flags. The map leaves out src/fmt.cc, which builds fmt as a C++20 module,
+# and reads only some of the test files, to keep the run short. The tour
+# text cites the source; a person checks it before the drafted marks go.
+version: 1
+project:
+  name: fmt 12.2.1
+  repo: fmtlib/fmt
+  links: github
+  descriptionDrafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+  description: |
+    fmt, a formatting library for C++. A program calls fmt::print or
+    fmt::format with a format string such as "The answer is {}." and the
+    values to fill in. base.h holds the core, format.h the formatting of
+    numbers and text, and the other headers add dates, colors, ranges,
+    files and more.
+
+    Most of the code consists of templates, so many calls wait for a
+    template's arguments. The map shows such a call only when one function
+    alone fits, and marks it as heuristic.
+languages:
+  - adapter: clang
+    root: ../../corpus/cpp/fmt
+    include:
+      - "include/**"
+      - "src/**"
+      - "test/args-test.cc"
+      - "test/base-test.cc"
+      - "test/color-test.cc"
+      - "test/format-test.cc"
+      - "test/os-test.cc"
+    exclude: ["src/fmt.cc"]
+    options:
+      includeDirs: ["include", "test", "test/gtest"]
+regions:
+  - id: headers
+    name: Public headers
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    paths: ["include/fmt"]
+    description: The whole library, from the core in base.h to dates, colors, ranges and files.
+    readingTip: Start at print in base.h, then follow its calls into format-inl.h.
+  - id: sources
+    name: Sources
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    paths: ["src"]
+    description: The files of the compiled library. format.cc includes format-inl.h, and os.cc defines the file functions.
+layout:
+  rows:
+    - [headers]
+    - [sources]
+tour:
+  - title: Headers first
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: overview }
+    text: >-
+      Nearly all of fmt sits in its headers. The folder src holds the few
+      files of the compiled library: format.cc includes format-inl.h, and
+      os.cc defines the functions that os.h declares.
+  - title: One print
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: trace, symbol: "cpp:fmt#print" }
+    text: >-
+      print packs its arguments into one array, so the code behind it needs
+      no template for each call. It hands them to vprint_buffered when a
+      formatter may lock, and else to vprint. Both write through
+      detail::vformat_to.
+  - title: The format string
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: trace, symbol: "cpp:fmt::detail#vformat_to@include/fmt/format-inl.h:1466" }
+    text: >-
+      vformat_to treats the string "{}" as a special case. For any other
+      string, parse_format_string walks over the text. It gives plain text
+      to the on_text function of a format_handler, and calls
+      parse_replacement_field for each part in braces.
+  - title: Dates build on one formatter
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: symbol, id: "cpp:fmt#formatter<weekday, Char>" }
+    text: >-
+      A type gains support through a specialization of the class template
+      formatter. In chrono.h, the ones for weekday, day, month and year
+      derive from the formatter of std::tm.
+  - title: Writing to a file
+    drafted: { by: Claude Code, at: "2026-12-25T12:00:00Z" }
+    open: { view: trace, symbol: "cpp:fmt#output_file" }
+    text: >-
+      output_file opens a file and returns an ostream, which derives from
+      the same buffer class that other output goes through. When the buffer
+      fills up, ostream::grow flushes it to the file.

@@ -1,0 +1,10 @@
+# The Clang adapter's pinned versions; scripts/check-pins.sh reads this file.
+# LLVM: the toolchain image, its exact package, and the release that the adapter's tests ran with.
+LLVM adapters/clang/Dockerfile ^ARG[[:space:]]LLVM_VERSION=([0-9.]+)$ adapters/clang/Dockerfile ^ARG[[:space:]]LLVM_PACKAGE=1:([0-9.]+)~.*$ adapters/clang/acu_adapter_clang/libclang.py ^TESTED_LLVM[[:space:]]=[[:space:]]"([0-9.]+)"$
+# Python, Rust and Node: the same images as the main Dockerfile.
+Python-image adapters/clang/Dockerfile ^ARG[[:space:]]PYTHON_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]PYTHON_IMAGE=\$\{REGISTRY\}/(.*)$
+Rust-image adapters/clang/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
+Node-image adapters/clang/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# Pinned in one file only, so no group above: the SHA-256 sum of the key that
+# signs apt.llvm.org (LLVM_SIGNER_SHA256), in the Dockerfile. The packages
+# from Debian (gcc, git, libstdc++-12-dev) follow the base image's release.

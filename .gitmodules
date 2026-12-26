@@ -48,6 +48,11 @@
 	url = https://github.com/pallets/flask
 	shallow = true
 	update = none
+[submodule "corpus/cpp/fmt"]
+	path = corpus/cpp/fmt
+	url = https://github.com/fmtlib/fmt
+	shallow = true
+	update = none
 [submodule "corpus/csharp/TodoApi"]
 	path = corpus/csharp/TodoApi
 	url = https://github.com/davidfowl/TodoApi
