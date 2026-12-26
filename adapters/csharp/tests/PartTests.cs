@@ -54,6 +54,12 @@ public static class PartTests
         ("InternalsVisibleTo reaches each project of the name it gives", FriendsOfOneName),
         ("a call reaches a project behind a referenced project", TransitiveReference),
         ("one inherited route on two controllers gives one entry point", OneRouteTwice),
+        ("a package that runs no test leaves a library on the map", TestPackageNames),
+        ("a linked file is named in the limits and in a note", LinkedFiles),
+        ("the storage type of an enum satisfies nothing", EnumStorageType),
+        ("--out into a missing folder names the program and the next step", OutIntoMissingFolder),
+        ("MapMethods reads HttpMethods and notes a list that it cannot read", MethodLists),
+        ("a route builder in a field or property keeps its MapGroup prefix, or a note counts it", HeldBuilders),
     ];
 
     /// <summary>Maps a project that turns <c>ImplicitUsings</c> off and lists a <c>Using</c> item, and checks that a call through that namespace binds.</summary>
@@ -210,6 +216,202 @@ public static class PartTests
         var doc = Map(root, "aspnetcore");
         Check.Equal("http:GET /health", string.Join(" ", (doc.EntryPoints ?? []).Select(e => e.Id)), "the entry points");
         Check.Equal("cs:Web#Base.Health", doc.EntryPoints![0].Handler, "the handler of /health");
+    });
+
+    /// <summary>Maps libraries that reference one package each, and checks which of them count as tests.</summary>
+    private static void TestPackageNames() => InFolder(root =>
+    {
+        foreach (var (name, package) in new[] { ("Abstractions", "xunit.abstractions"), ("Analyzers", "NUnit.Analyzers"), ("Runner", "xunit.runner.visualstudio"), ("Adapter", "NUnit3TestAdapter"), ("Core", "xunit.core"), ("CoreV3", "xunit.v3.core"), ("Mtp", "xunit.v3.core.mtp-v2"), ("Extensibility", "xunit.v3.extensibility.core") })
+        {
+            Write(root, $"{name}/{name}.csproj", PlainProject.Replace("</Project>", $"<ItemGroup><PackageReference Include=\"{package}\" /></ItemGroup></Project>"));
+            Write(root, $"{name}/Code.cs", $"namespace {name}; public static class Code {{ public static int One() => 1; }}");
+        }
+        var doc = Map(root);
+        Check.Equal(
+            "cs:proj:Abstractions cs:proj:Analyzers cs:proj:Extensibility",
+            string.Join(" ", doc.Containers.Where(c => c.Kind == "package").Select(c => c.Id).Order(StringComparer.Ordinal)),
+            "the projects on the map as code");
+        CheckNote(doc, "These projects hold tests, which the map shows as the tests of the code they use: Adapter, Core, CoreV3, Mtp, Runner.");
+    });
+
+    /// <summary>Maps a project that links a file and a glob from outside its folder, and checks the limit and the note.</summary>
+    private static void LinkedFiles() => InFolder(root =>
+    {
+        const string links = "<ItemGroup><Compile Include=\"..\\Shared\\X.cs\" /><Compile Include=\"../Shared/*.cs\" /><Compile Include=\"Own.cs\" /></ItemGroup></Project>";
+        Write(root, "Api/Api.csproj", PlainProject.Replace("</Project>", links));
+        Write(root, "Api/Own.cs", "namespace App; public static class Own { public static int Go() => Tools.X.One(); }");
+        Write(root, "Shared/X.cs", "namespace Tools; public static class X { public static int One() => 1; }");
+        var doc = Map(root);
+        CheckNote(doc, "These linked files do not join the project that links them: Api links ../Shared/*.cs, Api links ../Shared/X.cs.");
+        CheckNote(doc, "A file that a project links from outside its folder");
+    });
+
+    /// <summary>Maps an enum with a storage type, and checks that it lists nothing under <c>satisfies</c>.</summary>
+    private static void EnumStorageType() => InFolder(root =>
+    {
+        Write(root, "Small.csproj", PlainProject);
+        Write(root, "Shade.cs", "namespace App; public enum Shade : byte { Dark }");
+        var shade = Map(root).Symbols.Single(s => s.Id == "cs:App#Shade");
+        Check.True(shade.Satisfies is null, "the enum lists nothing under satisfies");
+    });
+
+    /// <summary>Runs the program with <c>--out</c> in a folder that does not exist, and checks its one message.</summary>
+    private static void OutIntoMissingFolder() => InFolder(root =>
+    {
+        Write(root, "Small.csproj", PlainProject);
+        var before = Console.Error;
+        var error = new StringWriter { NewLine = "\n" };
+        int code;
+        Console.SetError(error);
+        try
+        {
+            code = Program.Main(["--root", root, "--out", Path.Combine(root, "missing", "map.json")]);
+        }
+        finally
+        {
+            Console.SetError(before);
+        }
+        var text = error.ToString().TrimEnd('\n');
+        Check.True(code != 0, "the exit code reports a failure");
+        Check.True(text.StartsWith("acu-adapter-csharp: cannot write ", StringComparison.Ordinal), "the message starts with the program's name: " + text);
+        Check.True(text.Contains("create its folder", StringComparison.Ordinal) && !text.Contains('\n'), "one line names the next step: " + text);
+    });
+
+    /// <summary>Maps routes whose method lists use <c>HttpMethods</c>, constants and a variable.</summary>
+    private static void MethodLists() => InWebProject("""
+        var app = WebApplication.CreateBuilder(args).Build();
+        var verbs = new[] { "PUT" };
+        const string Post = "post";
+        app.MapMethods("/a", new[] { HttpMethods.Get, Post }, () => "a");
+        app.MapMethods("/b", verbs, () => "b");
+        app.MapMethods("/c", [HttpMethods.Head, verbs[0]], () => "c");
+        """, doc =>
+    {
+        Check.Equal("http:GET /a http:HEAD /c http:POST /a", Routes(doc), "the entry points");
+        CheckNote(doc, "2 MapMethods calls list HTTP methods that the adapter cannot read");
+    });
+
+    /// <summary>Maps routes on builders that fields and properties hold.</summary>
+    private static void HeldBuilders() => InWebProject("""
+        var app = WebApplication.CreateBuilder(args).Build();
+        new Held(app).Add();
+        Shared.Api = app.MapGroup("/lost");
+        Shared.Api.MapGet("/d", () => "d");
+        new Injected(app.MapGroup("/injected")).Add();
+        new Primary(app.MapGroup("/primary")).Add();
+        new Made(app).Add();
+        new Chosen(app, args.Length > 0).Add();
+
+        public class Chosen
+        {
+            private readonly RouteGroupBuilder api;
+
+            public Chosen(WebApplication app, bool old)
+            {
+                api = app.MapGroup("/v1");
+                if (old)
+                {
+                    api = app.Environment.ContentRootPath == null ? app.MapGroup("/a") : app.MapGroup("/b");
+                }
+            }
+
+            public void Add() => api.MapGet("/t", () => "t");
+        }
+
+        public class Injected
+        {
+            private readonly IEndpointRouteBuilder routes;
+            private readonly IEndpointRouteBuilder guarded;
+
+            public Injected(IEndpointRouteBuilder given)
+            {
+                routes = given;
+                guarded = given ?? throw new System.ArgumentNullException(nameof(given));
+            }
+
+            public void Add()
+            {
+                routes.MapGet("/e", () => "e");
+                guarded.MapGet("/f", () => "f");
+            }
+        }
+
+        public class Primary(RouteGroupBuilder group)
+        {
+            private readonly RouteGroupBuilder held = group;
+
+            public void Add() => held.MapGet("/g", () => "g");
+        }
+
+        public class Made(WebApplication app)
+        {
+            private readonly RouteGroupBuilder direct = Groups.Make(app);
+            private readonly RouteGroupBuilder extended = app.Extend();
+            private readonly RouteGroupBuilder computed = app.MapGroup(string.Concat("/", "h"));
+            private readonly IEndpointRouteBuilder built = WebApplication.CreateBuilder().Build();
+
+            public void Add()
+            {
+                direct.MapGet("/h", () => "h");
+                extended.MapGet("/i", () => "i");
+                computed.MapGet("/j", () => "j");
+                built.MapGet("/k", () => "k");
+            }
+        }
+
+        public static class Groups
+        {
+            public static RouteGroupBuilder Make(WebApplication app) => app.MapGroup("/made");
+
+            public static RouteGroupBuilder Extend(this WebApplication app) => app.MapGroup("/extended");
+        }
+
+        public class Held
+        {
+            private readonly RouteGroupBuilder field;
+            private RouteGroupBuilder Property { get; } = null!;
+            private readonly IEndpointRouteBuilder plain;
+
+            public Held(WebApplication app)
+            {
+                plain = app;
+                field = default(RouteGroupBuilder)!;
+                field = app.MapGroup("/field");
+                Property = app.MapGroup("/property");
+            }
+
+            public void Add()
+            {
+                field.MapGet("/a", () => "a");
+                this.Property.MapGet("/b", () => "b");
+                plain.MapGet("/c", () => "c");
+            }
+        }
+
+        public static class Shared
+        {
+            public static RouteGroupBuilder Api = null!;
+        }
+        """, doc =>
+    {
+        Check.Equal("http:GET /c http:GET /d http:GET /e http:GET /f http:GET /field/a http:GET /g http:GET /h http:GET /i http:GET /j http:GET /k http:GET /property/b http:GET /t", Routes(doc), "the entry points");
+        CheckNote(doc, "8 route calls use a route builder from a field or property that the adapter cannot follow");
+    });
+
+    /// <summary>Returns the IDs of a map's entry points, in their order.</summary>
+    /// <param name="doc">The map.</param>
+    private static string Routes(Document doc) => string.Join(" ", (doc.EntryPoints ?? []).Select(e => e.Id));
+
+    /// <summary>Maps a web project of one file with the <c>aspnetcore</c> plugin and runs a test on the map.</summary>
+    /// <param name="code">The top-level statements and the types of <c>Program.cs</c>.</param>
+    /// <param name="test">The test; it takes the map.</param>
+    private static void InWebProject(string code, Action<Document> test) => InFolder(root =>
+    {
+        Write(root, "Web.csproj", PlainProject
+            .Replace("Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web")
+            .Replace("</PropertyGroup>", "<ImplicitUsings>enable</ImplicitUsings></PropertyGroup>"));
+        Write(root, "Program.cs", code);
+        test(Map(root, "aspnetcore"));
     });
 
     /// <summary>A project file with no settings of its own.</summary>

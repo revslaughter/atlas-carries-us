@@ -18,6 +18,25 @@ public static class Program
     /// <param name="args">The flags of a run by hand; without <c>--root</c>, the request comes from standard input.</param>
     public static int Main(string[] args)
     {
+        try
+        {
+            return Run(args);
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"{Name}: the run failed ({e.GetType().Name}: {OneLine(e.Message)}); report this message in an issue of Atlas Carries Us.");
+            return 1;
+        }
+    }
+
+    /// <summary>Returns a text on one line, so a message stays one line.</summary>
+    /// <param name="text">The text.</param>
+    private static string OneLine(string text) => string.Join(" ", text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+    /// <summary>Runs one request and returns the exit code; <see cref="Main"/> reports the errors that it does not expect.</summary>
+    /// <param name="args">The command line.</param>
+    private static int Run(string[] args)
+    {
         Request request;
         string? outPath = null;
         try
@@ -60,7 +79,15 @@ public static class Program
         }
         else
         {
-            File.WriteAllText(outPath, text);
+            try
+            {
+                File.WriteAllText(outPath, text);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"{Name}: cannot write {outPath} ({OneLine(e.Message)}); create its folder, or give --out a file that you can write.");
+                return 1;
+            }
         }
         return 0;
     }

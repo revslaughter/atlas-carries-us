@@ -272,7 +272,8 @@ public sealed partial class Extraction
     private List<string> OutsideBases(Entity e)
     {
         var outside = new List<string>();
-        foreach (var d in e.Decls.OfType<BaseTypeDeclarationSyntax>())
+        // The base list of an enum names its storage type, which the enum does not satisfy.
+        foreach (var d in e.Decls.OfType<BaseTypeDeclarationSyntax>().Where(d => d is not EnumDeclarationSyntax))
         {
             if (d.BaseList is null)
             {
