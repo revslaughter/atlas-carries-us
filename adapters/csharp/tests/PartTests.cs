@@ -300,6 +300,23 @@ public static class PartTests
         new Injected(app.MapGroup("/injected")).Add();
         new Primary(app.MapGroup("/primary")).Add();
         new Made(app).Add();
+        new Chosen(app, args.Length > 0).Add();
+
+        public class Chosen
+        {
+            private readonly RouteGroupBuilder api;
+
+            public Chosen(WebApplication app, bool old)
+            {
+                api = app.MapGroup("/v1");
+                if (old)
+                {
+                    api = app.Environment.ContentRootPath == null ? app.MapGroup("/a") : app.MapGroup("/b");
+                }
+            }
+
+            public void Add() => api.MapGet("/t", () => "t");
+        }
 
         public class Injected
         {
@@ -358,6 +375,7 @@ public static class PartTests
             public Held(WebApplication app)
             {
                 plain = app;
+                field = default(RouteGroupBuilder)!;
                 field = app.MapGroup("/field");
                 Property = app.MapGroup("/property");
             }
@@ -376,8 +394,8 @@ public static class PartTests
         }
         """, doc =>
     {
-        Check.Equal("http:GET /c http:GET /d http:GET /e http:GET /f http:GET /field/a http:GET /g http:GET /h http:GET /i http:GET /j http:GET /k http:GET /property/b", Routes(doc), "the entry points");
-        CheckNote(doc, "7 route calls use a route builder from a field or property that the adapter cannot follow");
+        Check.Equal("http:GET /c http:GET /d http:GET /e http:GET /f http:GET /field/a http:GET /g http:GET /h http:GET /i http:GET /j http:GET /k http:GET /property/b http:GET /t", Routes(doc), "the entry points");
+        CheckNote(doc, "8 route calls use a route builder from a field or property that the adapter cannot follow");
     });
 
     /// <summary>Returns the IDs of a map's entry points, in their order.</summary>

@@ -294,10 +294,7 @@ public sealed partial class Extraction
         {
             return Unfollowed();
         }
-        while (expr is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
-        {
-            expr = expr is ParenthesizedExpressionSyntax par ? par.Expression : ((PostfixUnaryExpressionSyntax)expr).Operand;
-        }
+        expr = Unwrap(expr);
         // The application itself is where every group starts, so it carries no prefix.
         if (model.GetTypeInfo(expr).Type?.Name == "WebApplication")
         {
@@ -394,7 +391,7 @@ public sealed partial class Extraction
         }
         // A null or default value only stands in until the real builder arrives.
         var found = values
-            .Where(v => v.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault()?.Kind() is not (SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression))
+            .Where(v => !StandsIn(v))
             .Select(v => Prefixes(v, Model(Workspace.RelPath(v.SyntaxTree, req.Root)), depth + 1, seen))
             .ToList();
         heldBuilders.Remove(held);
@@ -405,6 +402,22 @@ public sealed partial class Extraction
         lostPrefix = true;
         return none;
     }
+
+    /// <summary>Returns an expression without the parentheses and the <c>!</c> operators around it.</summary>
+    /// <param name="expr">The expression.</param>
+    private static ExpressionSyntax Unwrap(ExpressionSyntax expr)
+    {
+        while (expr is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+        {
+            expr = expr is ParenthesizedExpressionSyntax par ? par.Expression : ((PostfixUnaryExpressionSyntax)expr).Operand;
+        }
+        return expr;
+    }
+
+    /// <summary>Reports whether a value is itself <c>null</c> or <c>default</c>, so that it holds no builder.</summary>
+    /// <param name="value">The value of a field or property.</param>
+    private static bool StandsIn(ExpressionSyntax value) =>
+        Unwrap(value) is DefaultExpressionSyntax or LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression or (int)SyntaxKind.DefaultLiteralExpression };
 
     /// <summary>Returns the expression that a call passes for a parameter; for an extension method, the receiver passes the first.</summary>
     /// <param name="call">The call.</param>
