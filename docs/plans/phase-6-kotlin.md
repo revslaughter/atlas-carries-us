@@ -172,52 +172,92 @@ unresolved and join the note of unresolved names.
 ### One name in several projects
 
 A layer joins all projects, also those that no build joins. So two of them may
-declare one name. A module for each project would need the dependencies that only
-the build scripts name, and the API refuses modules that depend on each other in
-a circle. A probe showed what the session answers in one layer:
+declare one name. A module for each project would need the dependencies that
+only the build scripts name, and the API refuses modules that depend on each
+other in a circle. Probes showed what the session answers:
 
 - For a class, object or alias, it gives the declaration of one project to every
   user. A Kotlin class even hides the Java class of the user's own project.
 - For a top-level function with the same parameter types, or a top-level
   property, it reports a failure, with one candidate from each project.
 - Two source sets of one project (`debug` and `release`) behave the same way.
+- Between two layers, it takes the nearer one and reports success. A project
+  declares `User` in `commonMain`, and another declares `User` in `main`. Then
+  the first project's `jvmMain` gets the second project's `User`.
+- Among overloads, it takes the most specific one and reports success. The
+  user's project declares `show(x: Any)`, and another project `show(x: String)`.
+  Then `show("s")` gives the second.
 
-So the adapter corrects each target before it uses it:
+So the adapter checks each target before it uses it. The rules need two terms:
 
-1. **A shared target.** A target counts as shared when a second project, or a
-   second source set of its project, declares the target's top-level declaration
-   in the same layer. A class, object, alias or property compares by its path, a
-   function by its path and parameter types. Java files count too. The rule
-   reads the top-level declaration, not the member: the user's own `User` may
-   inherit a `create` that the other project's `User` declares.
-2. **The right target.** A target in the user's own source set stays. Else the
-   adapter searches that source set, then the rest of the user's own project, in
-   the target's layer. It takes the one declaration with the target's path and
-   parameter types. When the parameter types differ, it takes the only
-   declaration with that path, and the edge counts as `heuristic`. For an alias,
-   it then reads the class that the right alias names.
-3. **No right target.** The use makes no edge, and a note counts it. This covers
-   a third project that uses the name, a member that the user's own class
-   inherits, and code in `main` that uses a class of both `debug` and `release`.
-4. **A type from the wrong declaration.** In `user.address().zip()`, the session
+- **A name** means a package and the simple name of a top-level declaration,
+  without its kind, receiver and parameter types. A member has the name of the
+  top-level class around it. `class Job`, its members, `fun Job(x: Any)` and
+  `fun Book.Job()` share one name. Java files count too.
+- **A file sees** its own layer and the parents of that layer. A test file also
+  sees the main layers.
+
+1. **Where to look.** The adapter looks for the target's name in the layers that
+   the user's file sees. It takes the first of these places that declares it:
+   - **own**, in the user's project: the user's source set, `main`, the set that
+     a test set tests (`jvmMain` for `jvmTest`, `debug` for `testDebug`), and
+     the parent layers of these;
+   - **variant**: the other source sets of the user's project, such as `debug`;
+   - **other**: the other projects.
+2. **A target in that place** stays. In the place "variant", only one source set
+   may declare the name. In the place "other", only one project may, and only
+   one of its variants. The `expect` and `actual` pair of one project never
+   counts as two.
+3. **A target outside that place** gives way to the declaration there with the
+   same kind, path and parameter types, in the nearest layer. When the parameter
+   types of a class's member differ, the only member with that path counts, and
+   the edge counts as `heuristic`. For an alias, the adapter then reads the
+   class that the right alias names. The `expect` of an `actual` comes from the
+   parent layers alone.
+4. **No right target.** The use makes no edge, and a note counts it. Examples:
+   - a third project that uses the name;
+   - code in `main` that uses a class of both `debug` and `release`;
+   - a member that the user's own class inherits;
+   - an overload in another project, such as `show("s")` above. An extension on
+     another receiver, and a function beside a constructor, count the same way.
+     Only the build scripts tell whether the user's project depends on the other
+     one.
+5. **A star import.** Kotlin prefers a name of the file's own package to one
+   from `import t.*`. So another project's `Shape` in that package hides the
+   user's own `t.Shape`. A target in the place "other" makes no edge, and the
+   same note counts it, when the user's project declares its simple name in a
+   package that the file imports with `*`. A target stays when an import or the
+   use itself spells its package.
+6. **A type from the wrong declaration.** In `user.address().zip()`, the session
    takes the type of `address()` from the `User` that it chose, so `zip` may sit
    in a class that only the other project has. Two rules stop such an edge, and
-   the note of rule 3 counts it:
-   - No edge joins two projects that share a class, object or alias in one
-     layer. One class path holds one class of a name, so neither project should
-     depend on the other.
-   - In a file where rule 3 applies to a name, a call with a receiver makes no
-     edge to a project that declares this name.
-5. The rules cover every target: an edge, a `refs` entry, a `sym:` link, the
+   the note of rule 4 counts it:
+   - No edge joins two projects that share a class, object or alias in the
+     layers that the user's file sees. One class path holds one class of a name,
+     so neither project should depend on the other. A class in the other
+     project's tests stops only edges into those tests: `moshi-kotlin-tests` and
+     `moshi-kotlin` both hold a `KotlinJsonAdapterTest`, and the first one tests
+     the second.
+   - In a file where rule 4 or 5 applies to a name, a call with a receiver makes
+     no edge to another project that declares this name.
+7. The rules cover every target: an edge, a `refs` entry, a `sym:` link, the
    `expect` of an `actual`, a symbol that a test uses, a route function, a
    handler, and a property whose value a plugin reads.
 
-A probe compared these rules with one session for each project, on the JVM files
-of `ktor-samples`: 32 projects that share 16 names. Each project's own session
-gave 464 calls a target. Without the rules, 3 of them pointed at another project,
-and 5 gave no edge. With the rules, none points at another project, and 3 give no
-edge. Those 3 call methods that the other project's class lacks, so they join the
-note of calls without a candidate. Moshi shares no name.
+A probe ran rules 1 to 6 on an invented fixture that holds each form above. Each
+use of a shared name got the declaration of its own project, or no edge.
+
+A second probe compared the rules with one session for each project, on
+`ktor-samples` with its tests: 36 projects that share 9 names. Each project's
+own session gave 717 calls and callable references a target. Without the rules,
+3 of them pointed at another project, and 10 gave no edge. With the rules, none
+points at another project, and 3 give no edge. Those 3 call methods that the
+other project's class lacks, so they join the note of calls without a candidate.
+
+The comparison by name costs little. With their tests, Moshi shares one name,
+and Okio shares two: `FileSink` and `FileSource`, in `commonMain`, `nativeMain`
+and `wasmWasiMain` of three projects. The rules took no edge between projects
+from either one.
 
 ## Containers and IDs
 
@@ -372,18 +412,18 @@ in two cases:
 
 1. The API reports a failure with exactly one candidate, and the call has no
    receiver or a receiver with a known type.
-2. "One name in several projects" finds the target by its path alone.
+2. "One name in several projects" finds a member by its path alone.
 
 These calls make no edge, and a note counts them:
 
 1. a call with no candidate, or with several that the rules do not settle;
 2. a failed call with a receiver of unknown type: its one candidate named the
    wrong function in several samples from Okio;
-3. a failed call without a receiver, when its one candidate sits in another
-   project, or extends a type that resolves. In `ktor-samples`, three calls of
-   Ktor's `get` matched a private `Random.get`, two of them in another project.
-   An extension of an unresolved type, such as `Route.login()`, keeps its
-   `heuristic` edge.
+3. a failed call without a receiver, when those rules leave its one candidate in
+   another project, or when it extends a type that resolves. In `ktor-samples`,
+   three calls of Ktor's `get` matched a private `Random.get`, two of them in
+   another project. An extension of an unresolved type, such as `Route.login()`,
+   keeps its `heuristic` edge.
 
 ### Calls and property code
 
@@ -451,7 +491,7 @@ A counted note covers each of these:
 5. a call of a function value (`block()`), whose code no name gives;
 6. an `actual` declaration whose `expect` one the session does not find;
 7. a use that "One name in several projects" leaves without an edge, by its
-   rule 3 or 4.
+   rules 4 to 6.
 
 No edge and no note: `Book::class`, `is Book`, `as Book`, the type of a local
 variable, and an annotation, which `annotations` shows. The schema has no edge
@@ -696,8 +736,12 @@ Each step owns `adapters/kotlin/testdata/<step>/` and
     user's project may take it from a library.
 13. In a class that several projects declare, a member that only the user's own
     class has resolves to nothing, and joins a note.
-14. A third project that uses a shared class in one file may still get an edge
-    through a type that another of its files infers from that class.
+14. Rule 6 of "One name in several projects" works file by file. When rule 4 or
+    5 stops a use in one file, another file may still get a wrong edge through a
+    type that it infers from that use.
+15. A call into another project loses its edge when the user's own project
+    declares the same name, also when the user's own function cannot take the
+    arguments. The note counts the call.
 
 ## Risks
 
@@ -742,7 +786,7 @@ and `R` classes. The rest changed:
 | Members of an enum entry | no symbol | symbols |
 | Context parameters, `@all:`, backing fields, nested aliases | absent | covered |
 | KDoc | no `@param[name]`; no rule for an overloaded link | both covered |
-| Edges | all `exact` | `heuristic` for one candidate, or for a shared name with other parameter types |
+| Edges | all `exact` | `heuristic` for one candidate, or for a member of a shared class with other parameter types |
 | Operators, `for`, destructuring, `provideDelegate`, `invoke`, enum entries, `copy` | three operators only | covered |
 | Property accesses | no edge | an edge when code can run |
 | `actual` callable to `expect` | `implements` | `overrides` |
@@ -780,11 +824,23 @@ and `R` classes. The rest changed:
    `actual` on Okio. Add a criterion to both: a name that several projects
    declare gives an edge to the declaration of the user's own project, or no
    edge and a counted note. Named facts cover it on a fixture with three
-   projects, two of which declare one `User`: a type, a constructor, a member, a
-   member that one `User` inherits, a function, a function with other parameter
-   types, an alias, a call on a type from the wrong declaration, a use from the
-   third project, and a `debug` and `release` pair. On `ktor-samples`, no edge
-   from `postgres` ends in `mongodb` or `mvc-web`.
+   projects, two of which declare one `User`:
+   - in one layer: a type, a constructor, a member, a member with other
+     parameter types, a member that one `User` inherits, a function, an alias, a
+     call on a type from the wrong declaration, a use from the third project,
+     and a `debug` and `release` pair;
+   - in two layers: one project declares `User` and `greet(Int)` in `commonMain`
+     and uses them in `jvmMain`, the other declares both in `main`; and two
+     projects that declare the same `expect` and `actual` pair;
+   - overloads: `show(x: Any)` in the user's project and `show(x: String)` in
+     the other one, the same for an extension on `Any` and on `String`, a
+     function beside a constructor, and `debug` beside `release`;
+   - a star import, and the same name with an import of its own;
+   - tests: `jvmTest` that uses `User` of `commonMain`, `test` and `testDebug`
+     that use a class of both `debug` and `release`, and a project that tests
+     another one while both hold a test class of the same name.
+
+   On `ktor-samples`, no edge from `postgres` ends in `mongodb` or `mvc-web`.
 5. **WP-36 (#144), tests.** Add criteria: the source set rule, helpers at any
    depth, Kotest's `init` form, and a note for `AnnotationSpec`.
 6. **WP-37 (#145), `kotlin-main`.** Add criteria: `vararg`, a file with both
