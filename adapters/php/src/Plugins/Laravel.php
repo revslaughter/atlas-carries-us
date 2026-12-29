@@ -39,6 +39,27 @@ final class Laravel implements Plugin
         ['destroy', 'DELETE', '/{id}'],
     ];
 
+    /** @var list<array{0: string, 1: string, 2: string}> The actions of a singleton route: name, method, path after the resource. */
+    private const SINGLETON = [
+        ['create', 'GET', '/create'],
+        ['store', 'POST', ''],
+        ['show', 'GET', ''],
+        ['edit', 'GET', '/edit'],
+        ['update', 'PUT', ''],
+        ['update', 'PATCH', ''],
+        ['destroy', 'DELETE', ''],
+    ];
+
+    /** @var array<string, string> Plurals whose singular no rule below gives, or which Laravel leaves as they are. */
+    private const IRREGULAR = [
+        'aliases' => 'alias', 'analyses' => 'analysis', 'analysis' => 'analysis', 'axes' => 'axis', 'buses' => 'bus', 'caches' => 'cache',
+        'campuses' => 'campus', 'children' => 'child', 'cookies' => 'cookie', 'crises' => 'crisis', 'data' => 'data',
+        'heroes' => 'hero', 'indices' => 'index', 'knives' => 'knife', 'leaves' => 'leaf', 'lives' => 'life',
+        'matrices' => 'matrix', 'men' => 'man', 'movies' => 'movie', 'news' => 'news', 'people' => 'person',
+        'pies' => 'pie', 'potatoes' => 'potato', 'quizzes' => 'quiz', 'series' => 'series', 'shoes' => 'shoe',
+        'species' => 'species', 'status' => 'status', 'theses' => 'thesis', 'ties' => 'tie', 'women' => 'woman',
+    ];
+
     /** @var array<string, string> Prefixes that Laravel's default routing gives a routes file, by path relative to the root. */
     private const FILE_PREFIXES = ['routes/api.php' => 'api'];
 
@@ -369,7 +390,15 @@ final class Laravel implements Plugin
                     return;
                 case 'resource':
                 case 'apiresource':
-                    $this->resource($call['name'] === 'apiresource', $args, array_slice($chain, $i + 1), $call['node'], $f, $sym, $ctx, $group);
+                case 'singleton':
+                case 'apisingleton':
+                    $this->resource($call['name'], Registry::arg($args, 0, 'name'), Registry::arg($args, 1, 'controller'), Registry::arg($args, 2, 'options'), array_slice($chain, $i + 1), $call['node'], $f, $sym, $ctx, $group);
+                    return;
+                case 'resources':
+                case 'apiresources':
+                case 'singletons':
+                case 'apisingletons':
+                    $this->resources(substr($call['name'], 0, -1), $args, array_slice($chain, $i + 1), $call['node'], $f, $sym, $ctx, $group);
                     return;
                 default:
                     if (isset(self::VERBS[$call['name']])) {
@@ -522,30 +551,89 @@ final class Laravel implements Plugin
     }
 
     /**
-     * Adds the routes of `Route::resource` or `Route::apiResource`, with
-     * the options `only`, `except`, `shallow` and `parameters`: in the
-     * options array, or later in the chain, where a call replaces the option
-     * of its name, as in Laravel.
+     * Adds the routes of each entry of `Route::resources` and its kin, which
+     * map a resource's name to its controller.
      *
+     * @param string $kind The method that registers one entry, such as `apiresource`.
      * @param array<Node> $args
      * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
      * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
-    private function resource(bool $api, array $args, array $rest, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
+    private function resources(string $kind, array $args, array $rest, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
-        $name = Registry::string(Registry::arg($args, 0, 'name'));
-        $cls = Registry::classConst(Registry::arg($args, 1, 'controller'), $sym?->owner);
-        if ($name === null || $cls === null || $this->scan) {
+        if ($this->scan) {
             return;
         }
-        $options = self::options(Registry::arg($args, 2, 'options'), $rest);
+        $map = Registry::arg($args, 0, str_ends_with($kind, 'singleton') ? 'singletons' : 'resources');
+        if (!$map instanceof Expr\Array_) {
+            $this->unreadResource();
+            return;
+        }
+        foreach ($map->items as $item) {
+            if ($item === null || $item->unpack) {
+                $this->unreadResource();
+                continue;
+            }
+            $this->resource($kind, $item->key, $item->value, Registry::arg($args, 1, 'options'), $rest, $node, $f, $sym, $ctx, $group);
+        }
+    }
+
+    /**
+     * Counts a resource route whose name or controller the plugin cannot read.
+     */
+    private function unreadResource(): void
+    {
+        $this->reg->miss('Laravel resource routes whose name or controller the laravel plugin cannot read, such as a variable, stay out: %d.');
+    }
+
+    /**
+     * Adds the routes of `Route::resource`, `apiResource`, `singleton` or
+     * `apiSingleton`, with the options `only`, `except`, `shallow`,
+     * `parameters`, `creatable` and `destroyable`: in the options array, or
+     * later in the chain, where a call replaces the option of its name, as
+     * in Laravel. Counts each action that the controller lacks.
+     *
+     * @param string $kind The method of Route, in lower case.
+     * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
+     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     */
+    private function resource(string $kind, ?Expr $nameExpr, ?Expr $controller, ?Expr $array, array $rest, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
+    {
+        if ($this->scan) {
+            return;
+        }
+        $api = str_starts_with($kind, 'api');
+        $singleton = str_ends_with($kind, 'singleton');
+        $name = Registry::string($nameExpr);
+        $cls = Registry::classConst($controller, $sym?->owner);
+        if ($cls === null && ($string = Registry::string($controller)) !== null) {
+            $cls = $this->named($string, $ctx, $group['namespace']);
+        }
+        if ($name === null || $cls === null) {
+            $this->unreadResource();
+            return;
+        }
+        $options = self::options($array, $rest);
         if ($options === null) {
             $this->reg->miss('Laravel resource routes with an option that the laravel plugin cannot read, such as a variable, stay out: %d.');
             return;
         }
-        $actions = array_column(self::RESOURCE, 0);
-        if ($api) {
-            $actions = array_values(array_diff($actions, ['create', 'edit']));
+        $table = $singleton ? self::SINGLETON : self::RESOURCE;
+        if ($singleton) {
+            $actions = ['show', 'edit', 'update'];
+            if (isset($options['creatable'])) {
+                $actions = [...$actions, 'create', 'store', 'destroy'];
+            } elseif (isset($options['destroyable'])) {
+                $actions[] = 'destroy';
+            }
+            if ($api) {
+                $options['only'] ??= array_values(array_diff(['store', 'show', 'update', 'destroy'], $options['except'] ?? []));
+            }
+        } else {
+            $actions = array_column($table, 0);
+            if ($api) {
+                $actions = array_values(array_diff($actions, ['create', 'edit']));
+            }
         }
         if (isset($options['only'])) {
             $actions = array_intersect($actions, $options['only']);
@@ -564,18 +652,23 @@ final class Laravel implements Plugin
             $base[] = $seg;
             $base[] = $param($seg);
         }
-        foreach (self::RESOURCE as [$action, $method, $suffix]) {
+        $lacking = [];
+        foreach ($table as [$action, $method, $suffix]) {
             if (!in_array($action, $actions, true)) {
                 continue;
             }
             $m = $this->reg->r->method($cls, $action);
             if ($m === null) {
+                $lacking[$action] = true;
                 continue;
             }
             // A shallow route that names one item leaves the parents out.
-            $outer = ($options['shallow'] ?? false) && str_contains($suffix, '{id}') ? [] : $base;
+            $outer = !$singleton && ($options['shallow'] ?? false) && str_contains($suffix, '{id}') ? [] : $base;
             $full = Registry::join([...$group['prefix'], ...$prefix, ...$outer, $last, str_replace('{id}', $param($last), $suffix)]);
             $this->reg->add('laravel', 'http', $method . ' ' . $full, $m->id, $sym, $f, $node->getStartLine(), ['method' => $method, 'path' => $full]);
+        }
+        foreach ($lacking as $ignored) {
+            $this->reg->miss('Laravel resource route actions whose controller method sits off the map stay out: %d.');
         }
     }
 
@@ -584,7 +677,7 @@ final class Laravel implements Plugin
      * the calls after it, or returns null when one is not literal.
      *
      * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
-     * @return array{only?: list<string>, except?: list<string>, shallow?: bool, parameters?: array<string, string>}|null
+     * @return array{only?: list<string>, except?: list<string>, shallow?: bool, parameters?: array<string, string>, creatable?: true, destroyable?: true}|null
      */
     private static function options(?Expr $array, array $rest): ?array
     {
@@ -598,12 +691,14 @@ final class Laravel implements Plugin
                 'only', 'except' => Registry::strings($item->value),
                 'shallow' => self::bool($item->value),
                 'parameters' => self::parameters($item->value),
+                // Laravel turns these on when the key is there, whatever it holds.
+                'creatable', 'destroyable' => self::bool($item->value) === null ? null : true,
                 default => false,
             };
             if ($value === null || $item->unpack) {
                 return null;
             }
-            if (in_array($key, ['only', 'except', 'shallow', 'parameters'], true)) {
+            if (in_array($key, ['only', 'except', 'shallow', 'parameters', 'creatable', 'destroyable'], true)) {
                 $out[$key] = $value;
             }
         }
@@ -616,6 +711,10 @@ final class Laravel implements Plugin
                     break;
                 case 'shallow':
                     $out['shallow'] = $args === [] ? true : self::bool(Registry::arg($args, 0, 'shallow'));
+                    break;
+                case 'creatable':
+                case 'destroyable':
+                    $out[$call['name']] = true;
                     break;
                 case 'parameters':
                     $out['parameters'] = self::parameters(Registry::arg($args, 0, 'parameters'));
@@ -695,21 +794,28 @@ final class Laravel implements Plugin
     }
 
     /**
-     * Returns the singular of an English resource name, as Laravel names a route parameter.
+     * Returns the singular of an English resource name, as Laravel names a
+     * route parameter. Only the last word of a name such as `order-statuses`
+     * takes the singular.
      */
     private static function singular(string $word): string
     {
         $word = str_replace('-', '_', $word);
-        if (str_ends_with($word, 'ies')) {
-            return substr($word, 0, -3) . 'y';
+        $cut = strrpos($word, '_');
+        $head = $cut === false ? '' : substr($word, 0, $cut + 1);
+        $last = substr($word, strlen($head));
+        if (isset(self::IRREGULAR[strtolower($last)])) {
+            // The first letter keeps its case, as in `People`.
+            return $head . $last[0] . substr(self::IRREGULAR[strtolower($last)], 1);
         }
-        if (preg_match('/(ss|sh|ch|x)es$/', $word) === 1) {
-            return substr($word, 0, -2);
-        }
-        if (str_ends_with($word, 's') && !str_ends_with($word, 'ss')) {
-            return substr($word, 0, -1);
-        }
-        return $word;
+        return $head . match (true) {
+            preg_match('/(status|alias|campus|virus|bonus|focus)es$/i', $last) === 1,
+            preg_match('/(ss|sh|ch|x)es$/i', $last) === 1 => substr($last, 0, -2),
+            preg_match('/([^aeiou]|qu)ies$/i', $last) === 1 => substr($last, 0, -3) . 'y',
+            preg_match('/(ss|status|virus|campus|bonus|bus|focus)$/i', $last) === 1 => $last,
+            str_ends_with($last, 's') => substr($last, 0, -1),
+            default => $last,
+        };
     }
 
     /**

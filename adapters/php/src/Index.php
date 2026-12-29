@@ -481,7 +481,7 @@ final class Index
             $docParams[$p['name']] = $p['text'];
         }
         foreach ($node->params as $i => $param) {
-            if (($param->flags & (Modifiers::VISIBILITY_MASK | Modifiers::READONLY)) === 0 || !$param->var instanceof Expr\Variable || !is_string($param->var->name)) {
+            if (!$param->isPromoted() || !$param->var instanceof Expr\Variable || !is_string($param->var->name)) {
                 continue;
             }
             $pname = $param->var->name;

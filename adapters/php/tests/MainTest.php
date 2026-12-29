@@ -46,6 +46,24 @@ return [
     'a request whose root does not exist stops the run' => function () use ($start, $refused): void {
         $refused($start([], '{"protocol":1,"root":"/nonexistent"}'));
     },
+    'an unknown plugin name stops the run' => function () use ($start): void {
+        $root = dirname(__DIR__) . '/testdata/fixture/routes';
+        [$code, $out, $err] = $start([], '{"protocol":1,"root":' . json_encode($root) . ',"entryPoints":[{"plugin":"rails"}]}');
+        Assert::same([2, ''], [$code, $out], 'The run fails and writes no document');
+        Assert::true(str_starts_with($err, 'acu-adapter-php: ') && str_contains($err, 'rails'), 'The message names the program and the plugin: ' . $err);
+    },
+    'standard input that is not JSON stops the run' => function () use ($start): void {
+        [$code, $out, $err] = $start([], 'not json');
+        Assert::same([2, ''], [$code, $out], 'The run fails and writes no document');
+        Assert::true(str_starts_with($err, 'acu-adapter-php: standard input holds no JSON request'), 'The message names the program: ' . $err);
+    },
+    'a wrong protocol number stops the run' => function () use ($start): void {
+        foreach (['{"protocol":2}', '{"protocol":"1"}', '{}'] as $request) {
+            [$code, $out, $err] = $start([], $request);
+            Assert::same([2, ''], [$code, $out], "The run with $request fails and writes no document");
+            Assert::true(str_starts_with($err, 'acu-adapter-php: the request speaks protocol '), 'The message names the program: ' . $err);
+        }
+    },
     'an option phpVersion that names no version stops the run' => function () use ($start): void {
         $root = dirname(__DIR__) . '/testdata/fixture';
         foreach (['"abc"', '"7.4abc"', '"5.6"', '"9.0"', '7.4', '8.0', 'true'] as $value) {

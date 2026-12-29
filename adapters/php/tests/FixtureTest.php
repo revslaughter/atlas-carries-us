@@ -152,6 +152,10 @@ return [
         Assert::same('The book that the member holds.', $symbol('php:Lending\\Domain#Loan.$book')['doc']['summary'] ?? null, 'The comment documents the property');
         $edge('php:Lending#Ledger.$loans', 'field_type', 'php:Lending\\Domain#Loan');
     },
+    'a promoted parameter with only private(set) makes a property' => function () use ($symbol) {
+        $p = $symbol('php:Lending\\Domain#Loan.$note');
+        Assert::same(['promoted property', ['public']], [$p['languageKind'], $p['modifiers']], 'The property reads as public');
+    },
     'tags declare magic members' => function () use ($symbol) {
         $p = $symbol('php:Lending\\Domain#Member.$name');
         Assert::same('magic property', $p['languageKind'], '@property makes a magic property');
