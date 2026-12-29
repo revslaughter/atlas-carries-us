@@ -38,8 +38,9 @@ and never entered this repository.
    release already, so a half-built C step would reach readers. Worse, a
    shared header would lose its C++ symbols before WP-27 writes the C ones.
    Until WP-31, the adapter reads `.c` files only when the config sets
-   `experimentalC: true`. WP-31 removes the option. After that, `exclude`
-   leaves C files out.
+   `experimentalC: true`, so each C test sets it. WP-31 removes the option from
+   the adapter, the examples and the tests. After that, `exclude` leaves C
+   files out.
 
 ## The trial
 
@@ -121,13 +122,15 @@ These parts change:
    `-x c++`, and leaves C declarations and bodies to a C module.
 3. `extract.py` takes the language tag from the symbol's file, in place of a
    fixed `cpp`, and writes one container tree for each language.
-4. `plugins.py` gives `cpp-main` the C++ files alone.
+4. `plugins.py` gives `cpp-main` the C++ files alone. `extract.py` runs it
+   before `c-main`, and hands both one set of taken entry point IDs.
 5. `acu-adapter.json` takes the title "C and C++" and the plugin `c-main`.
 
 **These C++ facts stay:**
 
 1. The golden file of the C++ fixture, and the counts of `fmt`.
-2. The IDs, with `<global>` for the global namespace.
+2. The IDs, with `<global>` for the global namespace. A C program changes no
+   entry point ID of a C++ one.
 3. `exported`, which stays false for a `static inline` function.
 4. Plain comments, which count as docs in C alone.
 5. A call through a pointer, which makes no edge in C++.
@@ -454,7 +457,17 @@ code makes no symbols and no edges. The adapter reads four styles:
    `cpp-main`.
 4. `cpp-main` lists the C++ files alone, and `c-main` the C files alone. A
    config for a mixed project names both.
-5. A `static` function, a field or a macro named `main` adds nothing. When a
+5. **Both plugins share one set of taken IDs**, because all IDs of a map
+   differ (`docs/schema.md`, section 3). `cpp-main` runs first, whatever the
+   order in the config, so a C++ program keeps the plain ID. A C program of
+   the same name takes the suffix `@<file>:<line>`. For `app/lend.cc` and
+   `tools/lend.c`, each with its `main` on line 1, the map shows `cli:lend` for
+   the C++ program and `cli:lend@tools/lend.c:1` for the C one. The same holds
+   for `app/main.cc` and `src/main.c`, which both take the project's name.
+   Links and tour steps to a C++ program thus keep their target when C joins
+   the map. Within one language, the first in file and line order keeps the
+   plain ID, as today.
+6. A `static` function, a field or a macro named `main` adds nothing. When a
    macro writes `main`, the entry names the line of its use. Two `main`
    functions in one file, under `#if` and `#else`, give the one that the flags
    select.
@@ -500,7 +513,9 @@ Each run reports these for C, with a number, when they apply:
 1. **Fixtures.** `testdata/c/` holds an invented lending library in C, with
    every feature above. `testdata/mixed/` holds a small project in C and C++
    with a shared header. WP-29 adds `testdata/c-tests/`, and WP-30
-   `testdata/c-main/`. `examples/lending-c` maps the first one through `acu`.
+   `testdata/c-main/`. A test of WP-30 also maps a mixed project with two
+   programs of one name, and checks that all IDs differ. `examples/lending-c`
+   maps the first fixture through `acu`.
 2. **Corpus: `corpus/c/hiredis`**, tag `v1.5.1`, commit `644e399` (19 November
    2026), BSD-3-Clause, 77 files in 944 KB. The project stays, because it
    holds what this design must prove:
@@ -546,7 +561,9 @@ Each run reports these for C, with a number, when they apply:
     [kernel's guide](https://docs.kernel.org/doc-guide/kernel-doc.html)
     defines them, and finit holds 96 such lines; a later change can read them.
 12. CMocka's setup and teardown functions add no use to a test.
-13. Objective-C, CUDA and OpenCL stay out.
+13. A C++ program that joins a map takes the plain entry point ID from a C
+    program of its name.
+14. Objective-C, CUDA and OpenCL stay out.
 
 ## Risks
 
