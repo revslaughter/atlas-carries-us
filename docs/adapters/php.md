@@ -206,10 +206,14 @@ counts.
      `X::class` with `X::__invoke`, and `'X@m'` with `X::m`. A closure
      inside a function serves inline in it.
    - `Route::resource` and `Route::apiResource` add the seven (or five)
-     actions that Laravel defines, narrowed by `only()` and `except()`, or
-     by `only` and `except` in the options array; `update` answers both
-     `PUT` and `PATCH`. In a name such as `admin/photos`, `admin` is a
-     prefix, and the parameter takes its name from `photos`. `shallow()`,
+     actions that Laravel defines. `Route::singleton` and
+     `Route::apiSingleton` add the actions of a single resource, with
+     `creatable` and `destroyable`. The plural forms, such as
+     `Route::resources([...])`, add one such set for each entry. `only()`
+     and `except()`, or `only` and `except` in the options array, narrow
+     the actions; `update` answers both `PUT` and `PATCH`. In a name such as
+     `admin/photos`, `admin` is a prefix, and the parameter takes its name
+     from `photos`: a few English rules give the singular. `shallow()`,
      `parameters()` and `parameter()`, or the options `shallow` and
      `parameters`, shape the path as in Laravel.
    - Groups: `Route::prefix('x')->…->group(…)`,
@@ -233,7 +237,8 @@ counts.
      and `…\Annotation\Route`) on methods, under the class's `#[Route]` as
      a prefix, with one entry per HTTP method of `methods:` and `ANY`
      without it. The `methods:` of the class's `#[Route]` add to those of
-     each method. The constants `Request::METHOD_X` name a method too, here
+     each method. A route without a path serves the path of the class. The
+     constants `Request::METHOD_X` name a method too, here
      and in `Route::match`. A class `#[Route]` with no method routes serves with
      `__invoke`.
    - YAML routes in `config/routes.yaml` and `config/routes/**`, with
@@ -250,8 +255,10 @@ counts.
    `static`, `parent` or `__CLASS__`.
 
 A note counts each registration that a plugin finds but leaves out: a
-route whose controller method sits off the map, such as an action that a
-trait from `vendor/` gives, a route or hook with a closure at file level,
+route or resource action whose controller method sits off the map, such as
+an action that a trait from `vendor/` gives, a resource route whose name or
+controller the plugin cannot read, a Symfony route whose path it cannot read,
+such as a constant or a list of paths by locale, a route or hook with a closure at file level,
 which no symbol holds, a route or hook whose HTTP methods, options, handler
 or callback the plugin cannot read, such as a variable, and a group that loads a file which the
 plugin cannot find. The routes of such a file show without what the group

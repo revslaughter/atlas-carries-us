@@ -22,6 +22,8 @@ class Loan
         /** Who holds the book. */
         public readonly Member $member,
         private \DateTimeImmutable $due,
+        /** What the librarian noted about the loan. */
+        private(set) string $note = '',
     ) {
     }
 

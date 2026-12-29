@@ -64,6 +64,61 @@ return [
         Assert::same($want, $resource("Route::resource('users', C::class, ['parameters' => ['users' => 'admin_user'], 'only' => 'show']);"), 'parameters in the options');
         Assert::same(['GET /users/{u}/posts/{post}'], $resource("Route::resource('users.posts', C::class)->parameters(['users' => 'u'])->only('show');"), 'The name of a parent');
     },
+    'laravel names the parameter of a resource with the singular' => function () use ($resource): void {
+        foreach (['statuses' => 'status', 'movies' => 'movie', 'categories' => 'category', 'boxes' => 'box', 'order-statuses' => 'order_status',
+            'addresses' => 'address', 'matches' => 'match', 'caches' => 'cache', 'people' => 'person', 'houses' => 'house', 'news' => 'news', 'analysis' => 'analysis'] as $name => $param) {
+            Assert::same(['GET /' . $name . '/{' . $param . '}'], $resource("Route::resource('$name', C::class)->only('show');"), "The resource $name");
+        }
+    },
+    'laravel reads resources, apiResources and their options' => function () use ($resource): void {
+        Assert::same(['GET /a/{a}', 'GET /b/{b}'], $resource("Route::resources(['a' => C::class, 'b' => C::class], ['only' => 'show']);"), 'resources()');
+        Assert::same(['GET /x/a', 'GET /x/a/{a}'], $resource("Route::prefix('x')->group(fn () => Route::apiResources(['a' => C::class]));"), 'apiResources() in a group');
+        Assert::same(['GET /a/{a}'], $resource("Route::resource('a', 'C')->only('show');"), 'A controller as a string');
+    },
+    'laravel reads singleton routes' => function () use ($names, $use): void {
+        $code = 'class C { public function create() {} public function store() {} public function show() {} public function edit() {} public function update() {} public function destroy() {} }';
+        $all = fn (string $statement): array => $names(['C.php' => $code, 'web.php' => $use . $statement]);
+        $plain = ['GET /a', 'GET /a/edit', 'PATCH /a', 'PUT /a'];
+        Assert::same($plain, $all("Route::singleton('a', C::class);"), 'singleton()');
+        Assert::same($plain, $all("Route::singletons(['a' => C::class]);"), 'singletons()');
+        Assert::same(['DELETE /a', ...$plain], $all("Route::singleton('a', C::class)->destroyable();"), 'destroyable()');
+        $created = ['DELETE /a', 'GET /a', 'GET /a/create', 'GET /a/edit', 'PATCH /a', 'POST /a', 'PUT /a'];
+        Assert::same($created, $all("Route::singleton('a', C::class)->creatable();"), 'creatable()');
+        Assert::same($created, $all("Route::singleton('a', C::class, ['creatable' => true]);"), 'creatable in the options');
+        $api = ['GET /a', 'PATCH /a', 'PUT /a'];
+        Assert::same($api, $all("Route::apiSingleton('a', C::class);"), 'apiSingleton()');
+        Assert::same($api, $all("Route::apiSingletons(['a' => C::class]);"), 'apiSingletons()');
+        Assert::same(['DELETE /a', 'GET /a', 'PATCH /a', 'POST /a', 'PUT /a'], $all("Route::apiSingleton('a', C::class)->creatable();"), 'A creatable apiSingleton');
+        Assert::same(['GET /photos/{photo}/thumbnail'], $all("Route::singleton('photos.thumbnail', C::class)->only('show');"), 'A nested singleton');
+    },
+    'laravel counts the resource actions and entries that stay out' => function () use ($use): void {
+        $controller = "class C { public function index() {} public function show() {} }\n";
+        $doc = TempProject::map(['web.php' => $use . $controller . "Route::resource('a', C::class);"]);
+        Assert::same(['GET /a', 'GET /a/{a}'], array_keys(TempProject::handlers($doc)), 'The actions that exist');
+        Assert::true(str_contains(TempProject::notes($doc), 'Laravel resource route actions whose controller method sits off the map stay out: 5.'), 'create, store, edit, update and destroy count once each');
+        foreach (['Route::resources($x);', "Route::resources(['a' => \$x]);", 'Route::resources([...$x]);', 'Route::resource($x, C::class);', "Route::singleton('a', \$x);"] as $statement) {
+            $notes = TempProject::notes(TempProject::map(['web.php' => $use . $controller . $statement]));
+            Assert::true(str_contains($notes, 'Laravel resource routes whose name or controller the laravel plugin cannot read, such as a variable, stay out: 1.'), "A note counts $statement");
+        }
+    },
+    'symfony serves a route without a path under the class prefix' => function (): void {
+        $use = "use Symfony\\Component\\Routing\\Attribute\\Route;\n";
+        $doc = TempProject::map([
+            'a.php' => $use . "#[Route('/x')]\nclass A {\n#[Route(name: 'a')]\npublic function a() {}\n#[Route(path: null, methods: 'POST')]\npublic function b() {}\n}",
+            'b.php' => $use . "class B { #[Route(name: 'home')]\npublic function home() {} }",
+        ]);
+        Assert::same(['ANY /', 'ANY /x', 'POST /x'], array_keys(TempProject::handlers($doc)), 'The path is the prefix');
+    },
+    'symfony counts a route whose path it cannot read' => function (): void {
+        $use = "use Symfony\\Component\\Routing\\Attribute\\Route;\n";
+        $doc = TempProject::map([
+            'a.php' => $use . "class A {\n#[Route(self::P)]\npublic function a() {}\n#[Route(['en' => '/a', 'nl' => '/b'])]\npublic function b() {}\n}",
+            'b.php' => $use . "#[Route(self::P)]\nclass B { #[Route('/c')]\npublic function c() {} }",
+            'c.php' => $use . "#[Route(self::P)]\nclass D { public function __invoke() {} }",
+        ]);
+        Assert::same([], TempProject::handlers($doc), 'No route shows under a wrong path');
+        Assert::true(str_contains(TempProject::notes($doc), 'Symfony routes whose path the symfony plugin cannot read, such as a constant or a list of paths by locale, stay out: 4.'), 'A note counts them');
+    },
     'laravel leaves out a resource with an option that it cannot read' => function () use ($use): void {
         foreach (['->parameters($x)', '->parameters($x)->parameter("b", "c")', '->only($x)', '->shallow($x)'] as $call) {
             $doc = TempProject::map(['web.php' => $use . "class C { public function show() {} }\nRoute::resource('b', C::class)$call;"]);

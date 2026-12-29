@@ -2483,7 +2483,7 @@
       "location": {
         "path": "src/Domain/Loan.php",
         "line": 14,
-        "endLine": 35
+        "endLine": 37
       },
       "doc": {
         "raw": "Records who holds a book and until when.",
@@ -2588,6 +2588,37 @@
       ]
     },
     {
+      "id": "php:Lending\\Domain#Loan.$note",
+      "kind": "property",
+      "languageKind": "promoted property",
+      "name": "$note",
+      "parent": "php:Lending\\Domain#Loan",
+      "language": "php",
+      "exported": true,
+      "location": {
+        "path": "src/Domain/Loan.php",
+        "line": 26,
+        "endLine": 26
+      },
+      "doc": {
+        "raw": "What the librarian noted about the loan.",
+        "format": "javadoc",
+        "summary": "What the librarian noted about the loan.",
+        "description": [
+          {
+            "type": "paragraph",
+            "text": "What the librarian noted about the loan."
+          }
+        ]
+      },
+      "type": {
+        "text": "string"
+      },
+      "modifiers": [
+        "public"
+      ]
+    },
+    {
       "id": "php:Lending\\Domain#Loan.__construct",
       "kind": "constructor",
       "languageKind": "constructor",
@@ -2598,7 +2629,7 @@
       "location": {
         "path": "src/Domain/Loan.php",
         "line": 19,
-        "endLine": 26
+        "endLine": 28
       },
       "doc": {
         "raw": "Records a loan.",
@@ -2630,10 +2661,16 @@
           {
             "name": "$due",
             "type": "\\DateTimeImmutable"
+          },
+          {
+            "name": "$note",
+            "type": "string",
+            "optional": true,
+            "default": "''"
           }
         ],
         "results": [],
-        "text": "public function __construct(public readonly Book $book, public readonly Member $member, private \\DateTimeImmutable $due,)"
+        "text": "public function __construct(public readonly Book $book, public readonly Member $member, private \\DateTimeImmutable $due, private(set) string $note = '',)"
       },
       "modifiers": [
         "public"
@@ -2649,8 +2686,8 @@
       "exported": true,
       "location": {
         "path": "src/Domain/Loan.php",
-        "line": 31,
-        "endLine": 34
+        "line": 33,
+        "endLine": 36
       },
       "doc": {
         "raw": "Reports whether the loan ran past its due date.",
@@ -5772,14 +5809,14 @@
       "to": "php:Lending\\Domain#Clock.now",
       "kind": "calls",
       "confidence": "exact",
-      "line": 33
+      "line": 35
     },
     {
       "from": "php:Lending\\Domain#Loan.isOverdue",
       "to": "php:Lending\\Domain#Clock",
       "kind": "param_type",
       "confidence": "exact",
-      "line": 31
+      "line": 33
     },
     {
       "from": "php:Lending\\Domain#Member.findByEmail",

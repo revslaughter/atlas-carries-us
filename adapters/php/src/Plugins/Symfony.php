@@ -68,7 +68,9 @@ final class Symfony implements Plugin
 
     /**
      * Returns the path and the HTTP methods of a Route attribute, and
-     * whether it lists a method that the plugin cannot read.
+     * whether it lists a method that the plugin cannot read. A route without
+     * a path has the empty path; a path that the plugin cannot read, such as
+     * a constant or a list by locale, gives null.
      *
      * @param array<Node\Arg> $args
      * @return array{0: ?string, 1: list<string>, 2: bool}
@@ -76,7 +78,9 @@ final class Symfony implements Plugin
     private static function route(array $args): array
     {
         [$methods, $unread] = Registry::httpMethods(Registry::arg($args, 6, 'methods'));
-        return [Registry::string(Registry::arg($args, 0, 'path')), $methods, $unread];
+        $path = Registry::arg($args, 0, 'path');
+        $absent = $path === null || ($path instanceof Expr\ConstFetch && strtolower($path->name->toString()) === 'null');
+        return [$absent ? '' : Registry::string($path), $methods, $unread];
     }
 
     /**
@@ -92,7 +96,6 @@ final class Symfony implements Plugin
         $classRoutes = self::attributes($cls->node, self::ROUTE);
         if ($classRoutes !== []) {
             [$prefix, $shared, $sharedUnread] = self::route($classRoutes[0]['args']);
-            $prefix ??= '';
         }
         $found = false;
         foreach ($cls->methods as $m) {
@@ -101,10 +104,11 @@ final class Symfony implements Plugin
             }
             foreach (self::attributes($m->node, self::ROUTE) as $attr) {
                 [$path, $methods, $unread] = self::route($attr['args']);
-                if ($path === null) {
+                $found = true;
+                if ($path === null || $prefix === null) {
+                    $this->unreadPath();
                     continue;
                 }
-                $found = true;
                 $this->add(Registry::join([$prefix, $path]), [...$shared, ...$methods], $m, $cls->file, $attr['line'], $sharedUnread || $unread);
             }
         }
@@ -112,9 +116,21 @@ final class Symfony implements Plugin
             $invoke = $cls->methods['__invoke'] ?? null;
             if ($invoke !== null) {
                 [$path, $methods, $unread] = self::route($classRoutes[0]['args']);
-                $this->add(Registry::join([$path ?? '']), $methods, $invoke, $cls->file, $classRoutes[0]['line'], $unread);
+                if ($path === null) {
+                    $this->unreadPath();
+                } else {
+                    $this->add(Registry::join([$path]), $methods, $invoke, $cls->file, $classRoutes[0]['line'], $unread);
+                }
             }
         }
+    }
+
+    /**
+     * Counts a route whose path, or whose class's path, the plugin cannot read.
+     */
+    private function unreadPath(): void
+    {
+        $this->reg->miss('Symfony routes whose path the symfony plugin cannot read, such as a constant or a list of paths by locale, stay out: %d.');
     }
 
     /**
