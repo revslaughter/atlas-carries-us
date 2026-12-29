@@ -6,9 +6,10 @@
 #       publish: true
 #
 # It runs acu from the runtime image that release.yml publishes to the
-# GitHub Container Registry. The image holds acu and its four adapters, with
-# Go, Node, CPython and the pinned Rust nightly, so a workflow needs no setup
-# step for any language. docs/github-action.md describes every input, the
+# GitHub Container Registry. The image holds acu and its Go, TypeScript, Rust,
+# Python and Luau adapters, with Go, Node, CPython and the pinned Rust
+# nightly, so a workflow needs no setup step for those languages. It holds no
+# Java, C# or C++ adapter. docs/github-action.md describes every input, the
 # reasons for the image, and a workflow that publishes to Pages.
 name: Atlas Carries Us
 description: Map a repository and its doc comments with acu, write the map as a static site, and optionally upload it for GitHub Pages.

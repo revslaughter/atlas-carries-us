@@ -16,7 +16,8 @@ libraries and one part of its own:
    offers a stable library interface, so the adapter follows requires, tables,
    metatables and type annotations itself.
 
-`cargo build --release -p acu-adapter-luau` puts the program beside `acu`.
+Each release archive and the container image hold the program. In a checkout,
+`cargo build --release -p acu-adapter-luau` puts it beside `acu`.
 The adapter never runs the code that it reads, and makes no network call. On
 RbxUtil the counts sit in `examples/rbxutil/counts.json`.
 
@@ -127,5 +128,3 @@ entry point carries `inline`.
 3. Code at the top of a module gives no calls.
 4. The adapter reads no `.rbxl`, `.rbxm` or `.model.json` file, so instances
    that only those hold stay out.
-5. The release archives do not hold this adapter yet. Build it from a
-   checkout.

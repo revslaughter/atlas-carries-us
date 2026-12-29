@@ -11,8 +11,9 @@
 #   <dest>     the folder that receives the archive
 #
 # The archive holds one folder, acu-<version>-<os>-<arch>/, with acu, its
-# four adapters, LICENSE and README.md. The script checks that the export
-# holds exactly those programs, sets the executable mode, and sorts the
+# eight adapters, LICENSE and README.md. Every platform carries every
+# adapter. The script checks that the export holds exactly those programs,
+# and that no adapter's folder lacks the file that starts it; it sets the executable mode, and sorts the
 # entries and fixes their times and owners, so that two runs on the same
 # programs give the same bytes. SOURCE_DATE_EPOCH sets the time; without it,
 # the script takes the time of the last commit. It prints the archive's path
@@ -45,13 +46,28 @@ if [[ ! -d "$src" ]]; then
   exit 1
 fi
 
-want=$(printf '%s\n' "acu$ext" "acu-adapter-go$ext" "$py" "acu-adapter-rust$ext" acu-adapter-typescript | LC_ALL=C sort)
+# The programs that the system runs by itself, and the file that starts each
+# adapter that comes as a folder.
+programs=("acu$ext" "acu-adapter-go$ext" "acu-adapter-luau$ext" "acu-adapter-rust$ext" "$py")
+starts=(
+  acu-adapter-clang/__main__.py
+  acu-adapter-csharp/acu-adapter-csharp.dll
+  acu-adapter-typescript/dist/src/main.js
+)
+want=$(printf '%s\n' "${programs[@]}" acu-adapter-java.jar "${starts[@]%%/*}" | LC_ALL=C sort)
 have=$(find "$src" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort)
 if [[ "$have" != "$want" ]]; then
-  echo "release-pack: the folder $src holds other files than acu and its four adapters for $platform; build the export stage for that platform again." >&2
+  echo "release-pack: the folder $src holds other files than acu and its eight adapters for $platform; build the export stage for that platform again." >&2
   printf 'release-pack: want:\n%s\nrelease-pack: have:\n%s\n' "$want" "$have" >&2
   exit 1
 fi
+
+for f in "${programs[@]}" acu-adapter-java.jar "${starts[@]}"; do
+  if [[ ! -s "$src/$f" ]]; then
+    echo "release-pack: the folder $src holds no $f, or an empty one; build the export stage for $platform again." >&2
+    exit 1
+  fi
+done
 
 name="acu-$version-$os-$arch"
 epoch=${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct 2>/dev/null || date +%s)}
@@ -65,8 +81,7 @@ cp "$root/LICENSE" "$root/README.md" "$work/$name/"
 # mode, so set it again. The Python adapter on Windows runs through `python`
 # and needs no mode, but a mode does no harm there.
 chmod -R u+rwX,go+rX,go-w "$work/$name"
-chmod 755 "$work/$name/acu$ext" "$work/$name/acu-adapter-go$ext" "$work/$name/acu-adapter-rust$ext" "$work/$name/$py" \
-  "$work/$name/acu-adapter-typescript/dist/src/main.js"
+chmod 755 "${programs[@]/#/$work/$name/}" "$work/$name/acu-adapter-typescript/dist/src/main.js"
 # One time for every entry, so that the archive depends on the programs
 # alone. zip reads the time from the files.
 find "$work/$name" -exec touch -h -d "@$epoch" {} +

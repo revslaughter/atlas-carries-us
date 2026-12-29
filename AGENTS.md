@@ -17,6 +17,9 @@ map.
 | `adapters/typescript/` | TypeScript | Reads TypeScript and JavaScript with the compiler API; writes the data format. |
 | `adapters/rust/` | Rust | Reads Rust with rustdoc JSON and rust-analyzer's SCIP index; writes the data format. |
 | `adapters/python/` | Python | Reads Python with `ast` and its own resolver; writes the data format. Standard library only. |
+| `adapters/java/` | Java | Reads Java with the JDK's own compiler; writes the data format. |
+| `adapters/clang/` | Python | Reads C++ with libclang; writes the data format. |
+| `adapters/csharp/` | C# | Reads C# with Roslyn; writes the data format. |
 | `adapters/luau/` | Rust | Reads Luau (Roblox) with `full_moon`, its own resolver and Moonwave; writes the data format. |
 | `cli/` | Rust | `acu`: runs adapters, applies `atlas.yaml`, builds and serves the site, hosts the MCP server (`cli/src/mcp/`, [`docs/mcp.md`](docs/mcp.md)) and the studio's API (`cli/src/studio/`, [`docs/studio.md`](docs/studio.md)). |
 | `viewer/` | TypeScript | The static viewer: one canvas and a docs panel. |
@@ -195,6 +198,14 @@ Ask the maintainer before you:
    fetches them from crates.io on a first run.
 5. The Python adapter needs only `python3` (3.12 or later; the image pins 3.13)
    at run time. It makes no network call and installs nothing.
+6. The Java adapter needs a JDK 25 or later, the C# adapter the .NET 10 SDK,
+   and the C++ adapter `python3` 3.12 or later with libclang from LLVM 17 or
+   later. The Luau adapter needs no tool. None of the four makes a network
+   call at run time. The release archives hold all four; the container image
+   holds only the Luau one.
+7. The `export` stage builds the Java and the C# adapter, so Maven and NuGet
+   fetch packages from Maven Central and nuget.org. Both take the CA
+   certificate and the proxy variables of item 2.
 
 <!-- qizzical:start -->
 ## How agents build this project

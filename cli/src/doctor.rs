@@ -19,9 +19,9 @@ const TOOLCHAIN_SOURCE: &str = include_str!("../../adapters/rust/src/toolchain.r
 /// The config that acu reads when `-c` names none.
 const DEFAULT_CONFIG: &str = "atlas.yaml";
 
-/// Runs a program with arguments and returns what it wrote, or `None` when it
-/// does not start or it fails.
-type Probe<'a> = dyn Fn(&Path, &[&str]) -> Option<String> + 'a;
+/// Runs a command and returns what it wrote, or `None` when it does not start
+/// or it fails.
+type Probe<'a> = dyn Fn(Command) -> Option<String> + 'a;
 
 /// What one check asks of the machine.
 struct Machine<'a> {
@@ -50,21 +50,21 @@ struct Finding {
 }
 
 /// A tool that answers a version, and the oldest version that serves.
-struct Tool {
+struct Tool<'a> {
     /// The program's name.
-    name: &'static str,
+    name: &'a str,
     /// The arguments that make it print its version.
-    args: &'static [&'static str],
+    args: &'a [&'a str],
     /// The text of the output line that holds the version.
-    line: &'static str,
+    line: &'a str,
     /// The oldest major and minor version that serves.
     least: (u32, u32),
     /// How to get the tool.
-    hint: &'static str,
+    hint: &'a str,
 }
 
 /// Go, which the Go adapter runs to load packages.
-const GO: Tool = Tool {
+const GO: Tool<'static> = Tool {
     name: "go",
     args: &["version"],
     line: "go version",
@@ -73,7 +73,7 @@ const GO: Tool = Tool {
 };
 
 /// Node, which runs the TypeScript adapter.
-const NODE: Tool = Tool {
+const NODE: Tool<'static> = Tool {
     name: "node",
     args: &["--version"],
     line: "v",
@@ -82,7 +82,7 @@ const NODE: Tool = Tool {
 };
 
 /// The Java runtime, which runs the Java adapter.
-const JAVA: Tool = Tool {
+const JAVA: Tool<'static> = Tool {
     name: "java",
     args: &["-version"],
     line: " version \"",
@@ -91,13 +91,24 @@ const JAVA: Tool = Tool {
 };
 
 /// The Java compiler, which shows that the Java install is a full JDK.
-const JAVAC: Tool = Tool {
+const JAVAC: Tool<'static> = Tool {
     name: "javac",
     args: &["-version"],
     line: "javac ",
     least: (25, 0),
     hint: "install a JDK 25 or later, such as from https://adoptium.net/",
 };
+
+/// The .NET release whose SDK the C# adapter needs. `dotnet` starts a program
+/// on the major version that the program targets, never on a later one.
+const DOTNET_MAJOR: u32 = 10;
+
+/// How to get the SDK that [`DOTNET_MAJOR`] names.
+const DOTNET_HINT: &str = "install the .NET 10 SDK from https://dotnet.microsoft.com/download";
+
+/// The flag that makes the C++ adapter load libclang, print its version and
+/// its file, and stop.
+const LIBCLANG_FLAG: &str = "--libclang";
 
 /// Runs `acu doctor`: prints one line for each check to standard error, and
 /// fails when a needed tool or program is missing.
@@ -131,9 +142,8 @@ pub fn run(config: Option<&Path>) -> Result<()> {
 
 /// Runs a tool for its version. It forbids Go and rustup to download a
 /// toolchain.
-fn probe(program: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new(program)
-        .args(args)
+fn probe(mut command: Command) -> Option<String> {
+    let out = command
         .env("GOTOOLCHAIN", "local")
         .env("RUSTUP_AUTO_INSTALL", "0")
         .stdin(Stdio::null())
@@ -146,6 +156,13 @@ fn probe(program: &Path, args: &[&str]) -> Option<String> {
             String::from_utf8_lossy(&out.stderr)
         )
     })
+}
+
+/// Runs a tool with arguments through the machine's probe.
+fn ask(machine: &Machine, program: &Path, args: &[&str]) -> Option<String> {
+    let mut command = Command::new(program);
+    command.args(args);
+    (machine.probe)(command)
 }
 
 /// Runs every check and returns the lines to print and the count of needed
@@ -234,9 +251,18 @@ fn check(machine: &Machine, lang: &Language) -> Vec<Finding> {
     match lang.adapter.as_str() {
         "go" => results.push(versioned(machine, &GO)),
         "typescript" => results.push(node(machine, found.as_ref())),
-        "python" => results.push(python(machine, found)),
+        "python" => results.push(python(machine, &lang.adapter, found.as_ref())),
         "java" => results.extend(java(machine, found.as_ref())),
         "rust" => results.push(rust(machine)),
+        "csharp" => results.push(csharp(machine, found.as_ref())),
+        "clang" => {
+            let python = python(machine, &lang.adapter, found.as_ref());
+            // The adapter looks for libclang itself, so it cannot answer
+            // without its Python.
+            let library = python.is_ok().then(|| found.map(|f| libclang(machine, f)));
+            results.push(python);
+            results.extend(library.flatten());
+        }
         // The Luau adapter is one program that needs no tool.
         "luau" => {}
         other => results.push(Ok(format!(
@@ -385,8 +411,7 @@ fn judge(
     args: &[&str],
     name: &str,
 ) -> std::result::Result<String, String> {
-    let Some((found, whole)) = (machine.probe)(file, args).and_then(|o| version(&o, tool.line))
-    else {
+    let Some((found, whole)) = ask(machine, file, args).and_then(|o| version(&o, tool.line)) else {
         return Err(format!("{name} gives no version; {}", tool.hint));
     };
     if found < tool.least {
@@ -395,21 +420,93 @@ fn judge(
     Ok(format!("{name} {whole}"))
 }
 
-/// Checks the Python that runs the Python adapter: the one that the command
-/// of an override names, else the one that acu or the adapter's launcher runs.
+/// Checks that `dotnet` holds an SDK of the release that the C# adapter
+/// needs. The adapter reads the SDK's reference packs, so a runtime alone does
+/// not serve. When the command of an override names a `dotnet`, it asks that
+/// one, else the one on the `PATH`.
+fn csharp(
+    machine: &Machine,
+    found: Option<&(Command, Origin)>,
+) -> std::result::Result<String, String> {
+    let named = override_program(found, "dotnet");
+    let name = named.as_deref().unwrap_or("dotnet");
+    let Some(file) = find_program(machine, name) else {
+        let place = if named.is_some() {
+            "there"
+        } else {
+            "on the PATH"
+        };
+        return Err(format!("{name} is not {place}; {DOTNET_HINT}"));
+    };
+    // Each line holds one SDK, such as `10.0.404 [/usr/share/dotnet/sdk]`.
+    let Some(output) = ask(machine, &file, &["--list-sdks"]) else {
+        return Err(format!("{name} lists no SDKs; {DOTNET_HINT}"));
+    };
+    let sdks: Vec<((u32, u32), String)> = output
+        .lines()
+        .filter_map(|line| version(line, " ["))
+        .collect();
+    if let Some((_, whole)) = sdks.iter().rfind(|(v, _)| v.0 == DOTNET_MAJOR) {
+        return Ok(format!("{name} with the SDK {whole}"));
+    }
+    let held: Vec<&str> = sdks.iter().map(|(_, whole)| whole.as_str()).collect();
+    Err(if held.is_empty() {
+        format!("{name} holds no SDK; {DOTNET_HINT}")
+    } else {
+        format!(
+            "{name} holds the SDK {} but none of .NET {DOTNET_MAJOR}; {DOTNET_HINT}",
+            held.join(", ")
+        )
+    })
+}
+
+/// Asks the C++ adapter which libclang it loads. The adapter knows the places
+/// to look and the oldest LLVM that serves, so acu repeats neither. acu does
+/// not start the command that atlas.yaml gives, because the config may come
+/// with code that nobody has checked.
+fn libclang(
+    machine: &Machine,
+    (mut command, origin): (Command, Origin),
+) -> std::result::Result<String, String> {
+    if origin == Origin::Config {
+        return Ok(format!(
+            "acu doctor does not start the adapter with the command of atlas.yaml, so it does \
+             not check libclang; run that command with {LIBCLANG_FLAG}"
+        ));
+    }
+    command.arg(LIBCLANG_FLAG);
+    let output = (machine.probe)(command).unwrap_or_default();
+    match output.lines().map(str::trim).find(|l| !l.is_empty()) {
+        Some(line) => Ok(format!("libclang: {line}")),
+        None => Err(
+            "the adapter finds no libclang of LLVM 17 or later; install LLVM from \
+             https://releases.llvm.org/ or your system's packages, or set ACU_LIBCLANG to the \
+             library's file"
+                .to_string(),
+        ),
+    }
+}
+
+/// Checks the Python that runs the Python or the C++ adapter: the one that
+/// the command of an override names, else the one that acu or the adapter's
+/// launcher runs.
 fn python(
     machine: &Machine,
-    found: Option<(Command, Origin)>,
+    adapter: &str,
+    found: Option<&(Command, Origin)>,
 ) -> std::result::Result<String, String> {
+    let hint = format!(
+        "install Python 3.12 or later from https://www.python.org/downloads/, or set {}",
+        adapter::variable_name(adapter)
+    );
     let tool = Tool {
         name: "python3",
         args: &["--version"],
         line: "Python ",
         least: (3, 12),
-        hint: "install Python 3.12 or later from https://www.python.org/downloads/, \
-               or set ACU_ADAPTER_PYTHON",
+        hint: &hint,
     };
-    if let Some((command, Origin::Config | Origin::Variable)) = &found {
+    if let Some((command, Origin::Config | Origin::Variable)) = found {
         let program = command.get_program().to_string_lossy();
         let stem = Path::new(program.as_ref())
             .file_stem()
@@ -430,13 +527,13 @@ fn python(
             return judge(machine, &tool, &file, &args, &program);
         }
     }
-    // A zip application, and any launch on Windows, takes the first Python
-    // of acu's order; elsewhere the adapter runs `python3`.
-    let zip = found.as_ref().is_some_and(|(c, _)| {
-        c.get_args()
-            .any(|a| Path::new(a).extension().is_some_and(|e| e == "pyz"))
+    // A zip application or a folder beside acu, and any launch on Windows,
+    // takes the first Python of acu's order; elsewhere the adapter runs
+    // `python3`.
+    let packed = found.is_some_and(|(c, origin)| {
+        matches!(origin, Origin::Beside(_)) && c.get_args().next().is_some()
     });
-    let order: &[&[&str]] = if zip || machine.windows {
+    let order: &[&[&str]] = if packed || machine.windows {
         adapter::python_order(machine.windows)
     } else {
         &[&["python3"]]
@@ -486,7 +583,7 @@ fn rust(machine: &Machine) -> std::result::Result<String, String> {
             "rustup is not on the PATH; install it from https://rustup.rs/, then {hint}"
         ));
     };
-    let toolchains = (machine.probe)(&rustup, &["toolchain", "list"]).unwrap_or_default();
+    let toolchains = ask(machine, &rustup, &["toolchain", "list"]).unwrap_or_default();
     let installed = toolchains
         .lines()
         .filter_map(|l| l.split_whitespace().next())
@@ -494,7 +591,8 @@ fn rust(machine: &Machine) -> std::result::Result<String, String> {
     if !installed {
         return Err(format!("the toolchain {nightly} is not installed; {hint}"));
     }
-    let components = (machine.probe)(
+    let components = ask(
+        machine,
         &rustup,
         &["component", "list", "--installed", "--toolchain", nightly],
     )
@@ -589,8 +687,10 @@ mod tests {
         /// Runs the report for the language entries.
         fn report_on(&self, languages: Option<&[Language]>) -> (String, usize) {
             let variable = |n: &str| self.variables.get(n).cloned();
-            let probe = |p: &Path, args: &[&str]| {
+            let probe = |command: Command| {
+                let p = Path::new(command.get_program());
                 let name = p.file_name()?.to_str()?;
+                let args: Vec<_> = command.get_args().map(|a| a.to_string_lossy()).collect();
                 let args = args.join(" ");
                 self.answers
                     .get(&format!("{} {args}", p.display()))
@@ -799,6 +899,148 @@ mod tests {
                 nightly()
             )
         );
+    }
+
+    /// Puts the C# adapter's folder beside acu.
+    fn with_csharp(fake: &Fake) {
+        let folder = fake.dir.path().join("acu/acu-adapter-csharp");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("acu-adapter-csharp.dll"), "").unwrap();
+    }
+
+    #[test]
+    fn dotnet_that_is_missing_fails() {
+        let fake = Fake::new();
+        with_csharp(&fake);
+        fails(
+            &fake,
+            "csharp",
+            "dotnet is not on the PATH; install the .NET 10 SDK",
+        );
+    }
+
+    #[test]
+    fn dotnet_that_gives_no_list_fails() {
+        let fake = Fake::new().tool("dotnet", "other", "");
+        with_csharp(&fake);
+        fails(&fake, "csharp", "dotnet lists no SDKs");
+    }
+
+    #[test]
+    fn a_dotnet_runtime_without_an_sdk_fails() {
+        let fake = Fake::new().tool("dotnet", "--list-sdks", "\n");
+        with_csharp(&fake);
+        fails(&fake, "csharp", "dotnet holds no SDK; install the .NET 10");
+    }
+
+    #[test]
+    fn dotnet_with_sdks_of_other_releases_alone_fails() {
+        let fake = Fake::new().tool(
+            "dotnet",
+            "--list-sdks",
+            "8.0.404 [/x/sdk]\n11.0.100 [/x/sdk]\n",
+        );
+        with_csharp(&fake);
+        fails(
+            &fake,
+            "csharp",
+            "dotnet holds the SDK 8.0.404, 11.0.100 but none of .NET 10",
+        );
+    }
+
+    #[test]
+    fn one_sdk_of_net_10_among_others_serves() {
+        let fake = Fake::new().tool(
+            "dotnet",
+            "--list-sdks",
+            "8.0.404 [/x/sdk]\n10.0.404 [/x/sdk]\n11.0.100 [/x/sdk]\n",
+        );
+        with_csharp(&fake);
+        let (out, failed) = fake.report(Some(&["csharp"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains("dotnet with the SDK 10.0.404"), "{out}");
+    }
+
+    #[test]
+    fn the_dotnet_of_an_override_is_the_one_checked() {
+        let mut fake = Fake::new().tool("dotnet", "--list-sdks", "8.0.404 [/x/sdk]\n");
+        let dotnet = fake.tool_in("net10", "dotnet", "--list-sdks", "10.0.404 [/y/sdk]\n");
+        let fake = fake.set("ACU_ADAPTER_CSHARP", &format!("{dotnet} a.dll"));
+        let (out, failed) = fake.report(Some(&["csharp"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(
+            out.contains(&format!("{dotnet} with the SDK 10.0.404")),
+            "{out}"
+        );
+        let fake = fake.set("ACU_ADAPTER_CSHARP", "/no/dotnet a.dll");
+        let (out, failed) = fake.report(Some(&["csharp"]));
+        // The program line and the .NET line both fail.
+        assert_eq!(failed, 2, "{out}");
+        assert!(out.contains("/no/dotnet is not there; install"), "{out}");
+    }
+
+    /// Puts the C++ adapter's folder beside acu, and returns the arguments
+    /// with which acu asks it for libclang.
+    fn with_clang(fake: &Fake) -> String {
+        let folder = fake.dir.path().join("acu/acu-adapter-clang");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("__main__.py"), "").unwrap();
+        // acu starts the adapter from the folder of the real program.
+        let acu = adapter::exe_dir(&fake.dir.path().join("acu/acu")).unwrap();
+        format!("{} --libclang", acu.join("acu-adapter-clang").display())
+    }
+
+    #[test]
+    fn the_python_of_the_cpp_adapter_that_is_missing_or_old_fails() {
+        let fake = Fake::new();
+        with_clang(&fake);
+        // Without its Python the adapter cannot look for libclang, so the
+        // report holds this one failure.
+        fails(&fake, "clang", "python is not on the PATH; install Python");
+        fails(&fake, "clang", "or set ACU_ADAPTER_CLANG");
+        let fake = fake.tool("python3", "--version", "Python 3.11.9\n");
+        fails(&fake, "clang", "python3 3.11.9 is too old");
+    }
+
+    // The fake answers for `python3`, which acu starts by default on Linux
+    // and macOS alone.
+    #[cfg(unix)]
+    #[test]
+    fn libclang_that_is_missing_fails() {
+        let fake = Fake::new().tool("python3", "--version", "Python 3.13.2\n");
+        let args = with_clang(&fake);
+        fails(&fake, "clang", "finds no libclang of LLVM 17 or later");
+        fails(&fake, "clang", "set ACU_LIBCLANG");
+        let fake = fake.tool("python3", &args, "clang version 22.1.8 in /x/libclang.so\n");
+        let (out, failed) = fake.report(Some(&["clang"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(
+            out.contains("acu: ok: clang: libclang: clang version 22.1.8 in /x/libclang.so"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn libclang_is_asked_of_a_launcher_on_the_path() {
+        let fake = Fake::new()
+            .tool("python3", "--version", "Python 3.13.2\n")
+            .tool("acu-adapter-clang", "--libclang", "clang version 18\n");
+        let (out, failed) = fake.report(Some(&["clang"]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains("libclang: clang version 18"), "{out}");
+    }
+
+    #[test]
+    fn a_command_of_the_config_never_runs_for_libclang() {
+        let fake = Fake::new()
+            .tool("python3", "--version", "Python 3.13.2\n")
+            .tool("wrapper", "--libclang", "ran");
+        let mut lang = bare_language("clang");
+        lang.command = Some(vec!["wrapper".to_string()]);
+        let (out, failed) = fake.report_on(Some(&[lang]));
+        assert_eq!(failed, 0, "{out}");
+        assert!(out.contains("does not check libclang"), "{out}");
+        assert!(!out.contains("libclang: ran"), "{out}");
     }
 
     #[test]

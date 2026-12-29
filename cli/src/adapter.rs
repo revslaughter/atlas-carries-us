@@ -306,9 +306,9 @@ pub enum Origin {
 /// Picks the program that runs an adapter, in this order: the config's
 /// `command`, the ACU_ADAPTER_<NAME> variable, acu-adapter-<name> on PATH,
 /// acu-adapter-<name> beside acu itself, and, inside this repository, the
-/// adapter's source. Beside acu, acu-adapter-<name> can be a program or a
-/// folder that holds a Node package; acu runs a package with `node` and the
-/// entry point that the package names (see [`beside_acu`]).
+/// adapter's source. Beside acu, the adapter can be a program, or a file or
+/// a folder that acu runs with Node, Python, Java or .NET (see
+/// [`beside_acu`]).
 pub fn locate(lang: &Language, places: &Places) -> Result<(Command, Origin)> {
     if let Some(cmd) = &lang.command {
         if cmd.is_empty() {
@@ -334,9 +334,8 @@ pub fn locate(lang: &Language, places: &Places) -> Result<(Command, Origin)> {
     if find_on(places.path.as_deref(), &exe).is_some() {
         return Ok((Command::new(exe), Origin::Path));
     }
-    // `cargo build --workspace` puts the Rust adapter beside acu. The Docker
-    // `export` stage puts the Go, Rust and TypeScript adapters there, the
-    // TypeScript one as a folder.
+    // `cargo build --workspace` puts the Rust and Luau adapters beside acu.
+    // The Docker `export` stage puts every adapter of a release there.
     if let Some(dir) = places.exe.as_deref().and_then(exe_dir) {
         if let Some(c) = beside_acu(&dir, &lang.adapter)? {
             return Ok((c, Origin::Beside(dir)));
@@ -399,15 +398,16 @@ fn python_command() -> Command {
     c
 }
 
-/// Finds the program for an adapter in the folder that holds acu. It returns
-/// `None` when nothing named acu-adapter-<name> sits there; an adapter's
-/// manifest may give its program another name (see [`program_name`]). A
-/// file runs as a program. A file acu-adapter-<name>.pyz, a Python zip application, runs
-/// with Python (see [`python_command`]); the release for Windows ships the
-/// Python adapter in that form. A folder must hold a Node package: acu runs `node` with the
-/// entry point from the package's `bin` field, or with `dist/src/main.js`
-/// when `bin` names none. It fails when the folder holds no package.json or
-/// no entry point.
+/// Finds the program for an adapter in the folder that holds acu, under the
+/// name that the adapter's manifest gives (see [`program_name`]). It returns
+/// `None` when nothing of that name sits there. It takes the first of these
+/// forms, on every system:
+///
+/// 1. a file `<program>`, or `<program>.exe`: a program that runs itself;
+/// 2. a file `<program>.pyz`, a Python zip application: Python runs it (see
+///    [`python_command`]);
+/// 3. a file `<program>.jar`: `java -jar` runs it;
+/// 4. a folder `<program>` (see [`package_command`]).
 fn beside_acu(acu_dir: &Path, adapter: &str) -> Result<Option<Command>> {
     let exe = program_name(adapter);
     let path = acu_dir.join(&exe);
@@ -420,13 +420,42 @@ fn beside_acu(acu_dir: &Path, adapter: &str) -> Result<Option<Command>> {
         c.arg(pyz);
         return Ok(Some(c));
     }
+    let jar = acu_dir.join(format!("{exe}.jar"));
+    if jar.is_file() {
+        let mut c = Command::new("java");
+        c.arg("-jar").arg(jar);
+        return Ok(Some(c));
+    }
     if !path.is_dir() {
         return Ok(None);
+    }
+    package_command(&path, adapter, &exe).map(Some)
+}
+
+/// Returns the command that runs an adapter from its folder beside acu. The
+/// folder holds one of these: `<program>.dll`, which `dotnet` runs; a
+/// `__main__.py`, for which Python runs the whole folder; or a Node package,
+/// for which `node` runs the entry point from the package's `bin` field, or
+/// `dist/src/main.js` when `bin` names none. It fails when the folder holds
+/// none of them, or when the package has no entry point.
+fn package_command(path: &Path, adapter: &str, exe: &str) -> Result<Command> {
+    let dll = path.join(format!("{exe}.dll"));
+    if dll.is_file() {
+        let mut c = Command::new("dotnet");
+        c.arg(dll);
+        return Ok(c);
+    }
+    if path.join("__main__.py").is_file() {
+        // Python puts the folder that it runs, not the working folder, first
+        // on its module path, so no file of the mapped project runs.
+        let mut c = python_command();
+        c.arg(path);
+        return Ok(c);
     }
     let manifest = path.join("package.json");
     if !manifest.is_file() {
         bail!(
-            "the folder {} holds no package.json; put the {adapter} adapter's package there or remove the folder, then run acu again",
+            "the folder {} holds no package.json, {exe}.dll or __main__.py; put the {adapter} adapter's package there or remove the folder, then run acu again",
             path.display()
         );
     }
@@ -434,7 +463,7 @@ fn beside_acu(acu_dir: &Path, adapter: &str) -> Result<Option<Command>> {
         .with_context(|| format!("read {}", manifest.display()))?;
     let package: Value = serde_json::from_str(&text)
         .with_context(|| format!("read {} as JSON", manifest.display()))?;
-    let main = path.join(package_bin(&package, &exe).unwrap_or("dist/src/main.js"));
+    let main = path.join(package_bin(&package, exe).unwrap_or("dist/src/main.js"));
     if !main.is_file() {
         bail!(
             "the {adapter} adapter in {} has no entry point {}; copy the adapter's build (dist/src) into the folder, then run acu again",
@@ -444,7 +473,7 @@ fn beside_acu(acu_dir: &Path, adapter: &str) -> Result<Option<Command>> {
     }
     let mut c = Command::new("node");
     c.arg(main);
-    Ok(Some(c))
+    Ok(c)
 }
 
 /// Reads the entry point for a program from a package's `bin` field. The
@@ -941,6 +970,88 @@ mod tests {
         write(&dir.path().join("acu-adapter-python.pyz"), "");
         let c = beside_acu(dir.path(), "python").unwrap().unwrap();
         assert_eq!(parts(&c), vec![exe.display().to_string()]);
+    }
+
+    #[test]
+    fn a_jar_beside_acu_runs_with_java() {
+        let dir = folder();
+        let jar = dir.path().join("acu-adapter-java.jar");
+        write(&jar, "");
+        let c = beside_acu(dir.path(), "java").unwrap().unwrap();
+        assert_eq!(
+            parts(&c),
+            vec![
+                "java".to_string(),
+                "-jar".to_string(),
+                jar.display().to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_with_a_dll_beside_acu_runs_with_dotnet() {
+        let dir = folder();
+        let dll = dir
+            .path()
+            .join("acu-adapter-csharp")
+            .join("acu-adapter-csharp.dll");
+        write(&dll, "");
+        let c = beside_acu(dir.path(), "csharp").unwrap().unwrap();
+        assert_eq!(
+            parts(&c),
+            vec!["dotnet".to_string(), dll.display().to_string()]
+        );
+    }
+
+    #[test]
+    fn a_folder_with_a_python_main_beside_acu_runs_with_python() {
+        let dir = folder();
+        let package = dir.path().join("acu-adapter-clang");
+        write(&package.join("__main__.py"), "");
+        let c = beside_acu(dir.path(), "clang").unwrap().unwrap();
+        let p = parts(&c);
+        assert!(
+            ["py", "python", "python3"].contains(&p[0].as_str()),
+            "{p:?}"
+        );
+        assert_eq!(p.last().unwrap(), &package.display().to_string());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_acu_starts_each_packed_adapter_of_the_real_folder() {
+        let dir = folder();
+        let real = dir.path().join("real");
+        write(&real.join("acu"), "");
+        for file in [
+            "acu-adapter-luau",
+            "acu-adapter-java.jar",
+            "acu-adapter-csharp/acu-adapter-csharp.dll",
+            "acu-adapter-clang/__main__.py",
+        ] {
+            write(&real.join(file), "");
+        }
+        std::fs::create_dir(dir.path().join("bin")).unwrap();
+        let link = dir.path().join("bin").join("acu");
+        std::os::unix::fs::symlink(real.join("acu"), &link).unwrap();
+        let real = std::fs::canonicalize(&real).unwrap();
+        for (adapter, runs) in [
+            ("luau", "acu-adapter-luau"),
+            ("java", "acu-adapter-java.jar"),
+            ("csharp", "acu-adapter-csharp/acu-adapter-csharp.dll"),
+            ("clang", "acu-adapter-clang"),
+        ] {
+            let places = Places {
+                variable: None,
+                path: None,
+                exe: Some(link.clone()),
+                adapters: dir.path().join("no-source"),
+            };
+            let (c, origin) = locate(&language(json!({"adapter": adapter})), &places).unwrap();
+            assert_eq!(origin, Origin::Beside(real.clone()), "{adapter}");
+            let want = real.join(runs).display().to_string();
+            assert_eq!(parts(&c).last(), Some(&want), "{adapter}");
+        }
     }
 
     #[cfg(unix)]

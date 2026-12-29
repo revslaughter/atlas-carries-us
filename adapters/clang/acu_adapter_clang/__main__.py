@@ -9,7 +9,7 @@ import os
 import sys
 
 from .extract import LIMITS, NAME, extract
-from .libclang import LibclangError
+from .libclang import Lib, LibclangError
 from .plugins import KNOWN, UnknownPlugin
 
 #: The text that ``-help`` prints after the flags.
@@ -35,7 +35,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--std", help="the language version without a compile_commands.json (default: c++20)")
     parser.add_argument("--plugin", action="append", default=[], help="an entry-point plugin to run (repeatable)")
     parser.add_argument("--out", help="write the document to this file instead of standard output")
+    parser.add_argument("--libclang", action="store_true", help="load libclang, print its version and its file, and stop; acu doctor runs this")
     args = parser.parse_args(argv)
+    if args.libclang:
+        try:
+            lib = Lib()
+        except LibclangError as err:
+            print(f"{NAME}: {err}.", file=sys.stderr)
+            return 2
+        print(f"{lib.version()} in {lib.path}")
+        return 0
     if args.root:
         options = {"compileCommands": args.compile_commands, "includeDirs": args.include_dir, "defines": args.define, "std": args.std}
         request = {

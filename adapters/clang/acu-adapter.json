@@ -9,5 +9,5 @@
     "command": ["python3", "-P", "-m", "acu_adapter_clang"],
     "env": { "PYTHONPATH": "{dir}" }
   },
-  "hint": "a launcher named acu-adapter-clang that runs python3 -P -m acu_adapter_clang with the full path of adapters/clang as PYTHONPATH (-P keeps Python from running files of the current folder); it needs the libclang library of LLVM 17 or later"
+  "hint": "the folder acu-adapter-clang from a release archive beside acu; or a launcher named acu-adapter-clang that runs python3 -P -m acu_adapter_clang with the full path of adapters/clang as PYTHONPATH (-P keeps Python from running files of the current folder); it needs the libclang library of LLVM 17 or later"
 }

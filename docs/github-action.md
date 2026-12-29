@@ -83,7 +83,7 @@ and a path with `..`.
 The action runs `acu` from the runtime image that each release publishes to
 the GitHub Container Registry, and not from a release archive. The reasons:
 
-1. **Every adapter works without setup.** The image holds Go, Node, CPython
+1. **Each adapter in the image works without setup.** The image holds Go, Node, CPython
    and the pinned Rust nightly. With the archive, each workflow would need
    `actions/setup-go`, `actions/setup-node`, `actions/setup-python` and a
    `rustup` install of the nightly, and would have to keep their versions in
@@ -106,6 +106,10 @@ The image has costs too:
    steps can change or delete them. cargo writes the Rust adapter's build
    output to `/tmp` inside the container (`CARGO_TARGET_DIR`), so no
    `target/` folder owned by root stays in the repository.
+4. The image holds the Go, TypeScript, Rust, Python and Luau adapters. It
+   holds no JDK, .NET SDK or Clang, so the action maps no Java, C# or C++.
+   For those, run `acu` from a release archive
+   ([`install.md`](install.md)).
 
 ## What your repository may need first
 

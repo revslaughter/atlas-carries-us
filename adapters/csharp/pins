@@ -8,6 +8,8 @@ Roslyn adapters/csharp/src/AcuAdapterCsharp.csproj ^[[:space:]]*<PackageReferenc
 # Rust and Node, which build acu and compare the count snapshots: the same images as the main Dockerfile.
 Rust-image adapters/csharp/Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]RUST_IMAGE=\$\{REGISTRY\}/(.*)$
 Node-image adapters/csharp/Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$ Dockerfile ^ARG[[:space:]]NODE_IMAGE=\$\{REGISTRY\}/(.*)$
+# The .NET SDK, which builds the folder of a release: the same image as in the main Dockerfile.
+NET-image adapters/csharp/Dockerfile ^ARG[[:space:]]DOTNET_IMAGE=(.*)$ Dockerfile ^ARG[[:space:]]DOTNET_IMAGE=(.*)$
 # Pinned in one file only, so no group above: the analyzers that Roslyn
 # brings (Microsoft.CodeAnalysis.Analyzers), resolved in the lock files,
 # which restore in locked mode.

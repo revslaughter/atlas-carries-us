@@ -183,6 +183,17 @@ jobs:
           pattern: acu-*
           path: ${{ runner.temp }}/dist
           merge-multiple: true
+      # The Java, C# and C++ adapters need a JDK, the .NET SDK and libclang
+      # to map a fixture. The package clang brings libclang.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: adapters/java/.java-version
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: adapters/csharp/global.json
+      - name: Install libclang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
       - name: Check the Linux archive
         run: |
           cd "$RUNNER_TEMP"
@@ -196,6 +207,16 @@ jobs:
             echo "release: the Python adapter exits with 0 on a bad request; check its __main__.py in the Dockerfile." >&2
             exit 1
           fi
+          # Each other adapter starts too, from its own file or folder.
+          "$dir/acu-adapter-go" -help >/dev/null
+          "$dir/acu-adapter-rust" --help >/dev/null
+          node "$dir/acu-adapter-typescript/dist/src/main.js" --help >/dev/null
+          for name in lending-java lending-csharp lending-cpp lending-luau; do
+            config="$GITHUB_WORKSPACE/examples/$name/atlas.yaml"
+            "$dir/acu" doctor -c "$config"
+            "$dir/acu" extract -c "$config" -o "$name.json"
+            "$dir/acu" check -d "$name.json"
+          done
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             "$dir/acu" --version | grep -qF " ${VERSION#v}" \
               || { echo "release: acu --version names another version than $VERSION; check Cargo.toml." >&2; exit 1; }

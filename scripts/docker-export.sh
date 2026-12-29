@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Builds the Dockerfile's export stage and writes acu, acu-adapter-go,
-# acu-adapter-python, acu-adapter-rust and acu-adapter-typescript/ to a
-# folder on the host.
+# Builds the Dockerfile's export stage and writes acu and its eight adapters
+# to a folder on the host. The help text below lists the files.
 #
 #   scripts/docker-export.sh                           out/docker, this machine's platform
 #   scripts/docker-export.sh --platform darwin/arm64   another platform
@@ -21,9 +20,15 @@ usage() {
   cat <<'EOF'
 Usage: scripts/docker-export.sh [--platform <os/arch>] [<folder>] [-- <docker build arguments>...]
 
-Builds the Dockerfile's export stage and writes acu, acu-adapter-go,
-acu-adapter-python, acu-adapter-rust and acu-adapter-typescript/ to <folder>
-(default: out/docker).
+Builds the Dockerfile's export stage and writes these to <folder> (default:
+out/docker):
+  acu, acu-adapter-go, acu-adapter-luau, acu-adapter-rust
+                            Programs for the platform.
+  acu-adapter-python        The Python adapter, which python3 runs.
+  acu-adapter-java.jar      The Java adapter, which java runs.
+  acu-adapter-clang/        The C++ adapter, which python3 runs.
+  acu-adapter-csharp/       The C# adapter, which dotnet runs.
+  acu-adapter-typescript/   The TypeScript adapter, which node runs.
 
 Options:
   --platform <os/arch>  The platform to build for: linux/amd64, linux/arm64,
@@ -37,10 +42,10 @@ Options:
                         --build-arg REGISTRY=mirror.gcr.io, or
                         --secret id=extra_ca,src=<ca.pem> behind a TLS-inspecting proxy.
 
-On windows, acu, acu-adapter-go and acu-adapter-rust end in .exe, and the
-Python adapter takes the name acu-adapter-python.pyz. The programs need Go,
-Node, Python 3.12 or later and the pinned Rust nightly on the machine that
-runs them. docs/install.md tells how to install them.
+On windows, the four programs for the platform end in .exe, and the Python
+adapter takes the name acu-adapter-python.pyz. Each adapter needs the tools
+of its language on the machine that runs it. docs/install.md lists them and
+tells how to install them.
 EOF
 }
 
