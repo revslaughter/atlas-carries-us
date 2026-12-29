@@ -66,7 +66,9 @@ return [
     },
     'laravel names the parameter of a resource with the singular' => function () use ($resource): void {
         foreach (['statuses' => 'status', 'movies' => 'movie', 'categories' => 'category', 'boxes' => 'box', 'order-statuses' => 'order_status',
-            'addresses' => 'address', 'matches' => 'match', 'caches' => 'cache', 'people' => 'person', 'houses' => 'house', 'news' => 'news', 'analysis' => 'analysis'] as $name => $param) {
+            'addresses' => 'address', 'matches' => 'match', 'caches' => 'cache', 'people' => 'person', 'houses' => 'house', 'news' => 'news', 'analysis' => 'analysis',
+            'menus' => 'menu', 'side-menus' => 'side_menu', 'userMenus' => 'userMenu', 'gurus' => 'guru', 'emus' => 'emu',
+            'status' => 'status', 'virus' => 'virus', 'campus' => 'campus', 'bonus' => 'bonus', 'bus' => 'bus', 'focus' => 'focus', 'focuses' => 'focus'] as $name => $param) {
             Assert::same(['GET /' . $name . '/{' . $param . '}'], $resource("Route::resource('$name', C::class)->only('show');"), "The resource $name");
         }
     },

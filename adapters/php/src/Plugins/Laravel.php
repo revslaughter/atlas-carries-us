@@ -809,10 +809,10 @@ final class Laravel implements Plugin
             return $head . $last[0] . substr(self::IRREGULAR[strtolower($last)], 1);
         }
         return $head . match (true) {
-            preg_match('/(status|alias|campus|virus|bonus)es$/i', $last) === 1,
+            preg_match('/(status|alias|campus|virus|bonus|focus)es$/i', $last) === 1,
             preg_match('/(ss|sh|ch|x)es$/i', $last) === 1 => substr($last, 0, -2),
             preg_match('/([^aeiou]|qu)ies$/i', $last) === 1 => substr($last, 0, -3) . 'y',
-            preg_match('/(ss|us)$/i', $last) === 1 => $last,
+            preg_match('/(ss|status|virus|campus|bonus|bus|focus)$/i', $last) === 1 => $last,
             str_ends_with($last, 's') => substr($last, 0, -1),
             default => $last,
         };
