@@ -324,8 +324,8 @@ candidate or several.
 ### Calls and property code
 
 `from` names the function, constructor, property or enum entry around the use,
-and `to` the symbol that runs. Each row counts as `exact`, or as `heuristic` by the rule
-above.
+and `to` the symbol that runs. Each row counts as `exact`, or as `heuristic` by
+the rule above.
 
 | Construct | Edge | Other common forms |
 | --- | --- | --- |
