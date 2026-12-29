@@ -6,8 +6,8 @@
   "program": "acu-adapter-python",
   "dev": {
     "marker": "acu_adapter_python",
-    "command": ["python3", "-m", "acu_adapter_python"],
+    "command": ["python3", "-P", "-m", "acu_adapter_python"],
     "env": { "PYTHONPATH": "{dir}" }
   },
-  "hint": "acu-adapter-python, or acu-adapter-python.pyz on Windows, from a release archive beside acu; or a launcher that runs python3 -m acu_adapter_python with adapters/python on PYTHONPATH"
+  "hint": "acu-adapter-python, or acu-adapter-python.pyz on Windows, from a release archive beside acu; or a launcher that runs python3 -P -m acu_adapter_python with the full path of adapters/python as PYTHONPATH (-P keeps Python from running files of the current folder)"
 }
