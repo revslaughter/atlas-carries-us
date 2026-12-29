@@ -1,7 +1,7 @@
 # The Atlas Carries Us action: maps a repository with acu and writes the map
 # as a static site, and can hand that site to GitHub Pages.
 #
-#   - uses: revslaughter/atlas-carries-us@v0.1.0
+#   - uses: revslaughter/atlas-carries-us@v0.2.0
 #     with:
 #       publish: true
 #

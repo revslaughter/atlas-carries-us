@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "tool": {
       "name": "acu-adapter-rust",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "generated": "2000-01-01T00:00:00Z",
     "languages": [
@@ -13,7 +13,7 @@
     "adapters": [
       {
         "name": "rust",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "language": "rust",
         "notes": [
           "A reference to a function inside another function's body counts as a call, even where the code passes the function on without calling it.",

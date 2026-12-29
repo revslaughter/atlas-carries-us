@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: revslaughter/atlas-carries-us@v0.1.0
+      - uses: revslaughter/atlas-carries-us@v0.2.0
         with:
           publish: true
 
@@ -126,8 +126,8 @@ The image covers the adapters' tools, not your project's own dependencies.
 
 ## Pin a version
 
-`uses: revslaughter/atlas-carries-us@v0.1.0` pins the action, and through
-it the image `0.1.0`: with `version` empty, the action reads the version
+`uses: revslaughter/atlas-carries-us@v0.2.0` pins the action, and through
+it the image `0.2.0`: with `version` empty, the action reads the version
 from `Cargo.toml` in its own checkout. The commit SHA of a release tag pins
 the same way, and also guards against a moved tag.
 
@@ -144,7 +144,7 @@ People with read access to the repository can download it from the run's
 page:
 
 ```yaml
-      - uses: revslaughter/atlas-carries-us@v0.1.0
+      - uses: revslaughter/atlas-carries-us@v0.2.0
       - uses: actions/upload-artifact@v4
         with:
           name: atlas

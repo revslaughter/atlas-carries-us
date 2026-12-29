@@ -4,7 +4,7 @@
     "schemaVersion": 1,
     "tool": {
       "name": "acu-adapter-luau",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "generated": "2000-01-01T00:00:00Z",
     "languages": [
@@ -13,7 +13,7 @@
     "adapters": [
       {
         "name": "luau",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "language": "luau",
         "notes": [
           "Calls through values whose type the adapter cannot tell do not appear.",
