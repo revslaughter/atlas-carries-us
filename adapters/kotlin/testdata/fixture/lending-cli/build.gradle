@@ -1,0 +1,2 @@
+// The command line of the library, built with Gradle's Groovy syntax.
+plugins { id 'org.jetbrains.kotlin.jvm' }

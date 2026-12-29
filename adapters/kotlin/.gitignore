@@ -1,0 +1,2 @@
+# Maven's build output: the adapter's jar, its libraries and its compiled tests.
+/target/
