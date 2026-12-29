@@ -236,3 +236,37 @@ rules are in `.claude/skills/qizzical/docs/process.md`. The settings are in
    gate fails. Edit `.qizzical/audit-lenses.md` to fit the project before
    the first audit.
 <!-- qizzical:end -->
+
+### Clean up when an agent ends
+
+Each agent builds the Rust code again, and each adapter has its own image, so
+a cycle can fill the disk. Other agents work on the same machine at the same
+time: remove only what you made.
+
+Every agent (implementer, reviewer, auditor, coach):
+
+1. Put scratch copies of the repository in one folder named after the work,
+   such as `<scratchpad>/wp-23/` or `<scratchpad>/review-133/`. The folder's
+   name then shows its owner.
+2. Give an image that you build for one test a tag with the same name, such
+   as `wp-23-test`. Start containers with `docker run --rm`.
+3. Before your final report, and after you push your commits, remove:
+   1. your scratch folder;
+   2. `target/` and `node_modules/` in your own worktree;
+   3. the containers that you started and the images with your tag.
+4. Keep `acu-toolchain` and the `acu-adapter-<name>` images. Later agents
+   use them.
+5. Never run `docker system prune`, `docker image prune` or
+   `docker builder prune`. Never delete a folder that another agent made.
+
+The orchestrator:
+
+1. When an agent ends, check that it left nothing of the list above, and
+   remove what it left. First check that its worktree holds no commit or
+   change that the remote lacks. Keep the worktree itself while its pull
+   request stays open.
+2. Then run `df -h .`. With less than 10 GB free, start no new agent until the
+   cleanup frees more.
+3. At the end of the cycle, when no agent runs, run
+   `docker builder prune -f --max-used-space 5GB`, and remove the
+   `acu-adapter-<name>` images that no open pull request needs.
