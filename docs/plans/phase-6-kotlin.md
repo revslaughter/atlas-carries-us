@@ -102,7 +102,7 @@ request.
 | Project, commit | Proves | Step |
 | --- | --- | --- |
 | `square/okio`, `0ad572b` | `expect` and `actual`, source sets | symbols, types, calls |
-| `ktorio/ktor-samples`, `2725b11` | `kotlin-main`, `ktor` | 7 |
+| `ktorio/ktor-samples`, `2725b11` | one name in several projects; `kotlin-main`, `ktor` | calls; 7 |
 | `spring-petclinic/spring-petclinic-kotlin`, `a2a8457` | `spring-mvc` | 7 |
 
 ## What the adapter reads
@@ -155,7 +155,8 @@ So the session gets one module for each **layer**:
 3. Each other set of a project with a `commonMain` makes a layer, JavaScript,
    Wasm and native sets included.
 4. A layer holds the files of every project that has the set. Projects then
-   resolve each other's names without a read of their build scripts.
+   resolve each other's names without a read of their build scripts. "One name
+   in several projects" below covers the cost.
 5. The parent of a layer comes from Kotlin's
    [default hierarchy][kmp-hierarchy], by name: `iosArm64Main` → `iosMain` →
    `appleMain` → `nativeMain` → `commonMain`, over the sets that exist. Any
@@ -167,6 +168,56 @@ So the session gets one module for each **layer**:
 
 Names from platform libraries (`platform.posix`, `kotlinx.cinterop`) stay
 unresolved and join the note of unresolved names.
+
+### One name in several projects
+
+A layer joins all projects, also those that no build joins. So two of them may
+declare one name. A module for each project would need the dependencies that only
+the build scripts name, and the API refuses modules that depend on each other in
+a circle. A probe showed what the session answers in one layer:
+
+- For a class, object or alias, it gives the declaration of one project to every
+  user. A Kotlin class even hides the Java class of the user's own project.
+- For a top-level function with the same parameter types, or a top-level
+  property, it reports a failure, with one candidate from each project.
+- Two source sets of one project (`debug` and `release`) behave the same way.
+
+So the adapter corrects each target before it uses it:
+
+1. **A shared target.** A target counts as shared when a second project, or a
+   second source set of its project, declares the target's top-level declaration
+   in the same layer. A class, object, alias or property compares by its path, a
+   function by its path and parameter types. Java files count too. The rule
+   reads the top-level declaration, not the member: the user's own `User` may
+   inherit a `create` that the other project's `User` declares.
+2. **The right target.** A target in the user's own source set stays. Else the
+   adapter searches that source set, then the rest of the user's own project, in
+   the target's layer. It takes the one declaration with the target's path and
+   parameter types. When the parameter types differ, it takes the only
+   declaration with that path, and the edge counts as `heuristic`. For an alias,
+   it then reads the class that the right alias names.
+3. **No right target.** The use makes no edge, and a note counts it. This covers
+   a third project that uses the name, a member that the user's own class
+   inherits, and code in `main` that uses a class of both `debug` and `release`.
+4. **A type from the wrong declaration.** In `user.address().zip()`, the session
+   takes the type of `address()` from the `User` that it chose, so `zip` may sit
+   in a class that only the other project has. Two rules stop such an edge, and
+   the note of rule 3 counts it:
+   - No edge joins two projects that share a class, object or alias in one
+     layer. One class path holds one class of a name, so neither project should
+     depend on the other.
+   - In a file where rule 3 applies to a name, a call with a receiver makes no
+     edge to a project that declares this name.
+5. The rules cover every target: an edge, a `refs` entry, a `sym:` link, the
+   `expect` of an `actual`, a symbol that a test uses, a route function, a
+   handler, and a property whose value a plugin reads.
+
+A probe compared these rules with one session for each project, on the JVM files
+of `ktor-samples`: 32 projects that share 16 names. Each project's own session
+gave 464 calls a target. Without the rules, 3 of them pointed at another project,
+and 5 gave no edge. With the rules, none points at another project, and 3 give no
+edge. Those 3 call methods that the other project's class lacks, so they join the
+note of calls without a candidate. Moshi shares no name.
 
 ## Containers and IDs
 
@@ -314,12 +365,25 @@ The rules follow [Document Kotlin code: KDoc][kdoc].
 Every edge points from the user to the thing used. A probe confirmed that
 the API resolves each construct below.
 
-**Confidence.** An edge counts as `exact` when the API reports success. It
-counts as `heuristic` in one case: the API reports a failure with exactly one
-candidate, and the call has no receiver or a receiver with a known type. With a
-receiver of unknown type, the one candidate named the wrong function in several
-samples from Okio. Such a call only counts in a note, as does a call with no
-candidate or several.
+**Confidence.** An edge counts as `exact` when the API reports success. It also
+counts as `exact` when the API reports several candidates for one shared name,
+and "One name in several projects" leaves one of them. It counts as `heuristic`
+in two cases:
+
+1. The API reports a failure with exactly one candidate, and the call has no
+   receiver or a receiver with a known type.
+2. "One name in several projects" finds the target by its path alone.
+
+These calls make no edge, and a note counts them:
+
+1. a call with no candidate, or with several that the rules do not settle;
+2. a failed call with a receiver of unknown type: its one candidate named the
+   wrong function in several samples from Okio;
+3. a failed call without a receiver, when its one candidate sits in another
+   project, or extends a type that resolves. In `ktor-samples`, three calls of
+   Ktor's `get` matched a private `Random.get`, two of them in another project.
+   An extension of an unresolved type, such as `Route.login()`, keeps its
+   `heuristic` edge.
 
 ### Calls and property code
 
@@ -385,7 +449,9 @@ A counted note covers each of these:
 4. a call to a generated member (`valueOf`, `values`, `entries`), or to the
    constructor that a `fun interface` gives (`Action { }`);
 5. a call of a function value (`block()`), whose code no name gives;
-6. an `actual` declaration whose `expect` one the session does not find.
+6. an `actual` declaration whose `expect` one the session does not find;
+7. a use that "One name in several projects" leaves without an edge, by its
+   rule 3 or 4.
 
 No edge and no note: `Book::class`, `is Book`, `as Book`, the type of a local
 variable, and an annotation, which `annotations` shows. The schema has no edge
@@ -454,8 +520,18 @@ outside the framework never counts.
    parameters, with the result `Unit`, and with no parameter, one
    `Array<String>`, or `vararg` of `String`. It may carry `suspend`. A file
    with both forms gives one entry, for the form with the parameter.
+
+   The session gives the result, written or inferred:
+
+   | Result | Example | Entry |
+   | --- | --- | --- |
+   | `Unit` | `fun main() { }`, `fun main() = println()` | yes |
+   | Inferred, does not resolve | `fun main() = runBlocking { }`, `= coroutineScope { }`, `= Tool().main(args)`, without a class path | yes, and a note counts it |
+   | Written, does not resolve | `fun main(): Code` | no, and the note counts it |
+   | Another type | `fun main() = 42` | no |
+
 2. A `main` with `@JvmStatic` in an object or companion object, in the same
-   two forms.
+   two forms and with the same results.
 3. The entry: kind `cli`, named after the JVM class. That class is the file's
    (`LendCtlKt`, or the name in `@file:JvmName`), the object's, or the class
    around the companion.
@@ -472,8 +548,21 @@ rules. Ktor's source at `5a35a55` confirms the HTTP methods.
 
 1. A block starts at `routing { }` or `install(RoutingRoot) { }`.
 2. `route("/x") { }` adds a prefix. `route("/x", HttpMethod.Post) { }` and
-   `method(HttpMethod.Post) { }` set the method; the entry is their
-   `handle { }`.
+   `method(HttpMethod.Post) { }` set the method; their `handle { }` makes the
+   entry. A `handle { }` without a method around it answers every method, and
+   gives `ANY`. The method folds from these forms, with or without a class path:
+
+   - a constant of `HttpMethod`: `HttpMethod.Post`, or `Post` by an import from
+     the companion;
+   - `HttpMethod("CUSTOM")` and `HttpMethod.parse("CUSTOM")`, when the argument
+     folds to a constant; the text stays as written;
+   - a `val` that holds one of these or another such `val`: top-level, in an
+     object, or local, in any file or project. A `val` with an accessor or a
+     delegate, or one that a subclass may override, does not fold.
+
+   `ktor-samples` declares `val CUSTOM_METHOD = HttpMethod("CUSTOM")` in one
+   project and calls `method(CUSTOM_METHOD) { }` in another. A probe read the
+   value `CUSTOM` there without a class path.
 3. `get`, `post`, `put`, `delete`, `patch`, `head`, `options` and `query`, with
    a path or without one, make an entry.
 4. `get<Articles.Id> { }` takes its path from `@Resource` on the class and on
@@ -490,8 +579,10 @@ rules. Ktor's source at `5a35a55` confirms the HTTP methods.
    A constant or a template of constants folds.
 10. The handler: for a lambda, the function that registers the route, with
     `inline: true`; for a reference (`get("/x", ::list)`), that function.
-11. A note counts: a path that holds no constant, with the routes below it; a
-    route in a loop; static content (`staticResources` and its kin).
+11. A note counts: a path that holds no constant, or a method that does not
+    fold (a parameter, a `var`, a getter), each with the routes below it; a
+    route in a loop, such as `for (m in ALL_METHODS) method(m) { }`; static
+    content (`staticResources` and its kin). None of these makes an entry.
 12. A call on any other receiver (`client.get("…")`, `map.get(key)`) makes no
     entry.
 
@@ -600,6 +691,13 @@ Each step owns `adapters/kotlin/testdata/<step>/` and
     blocks and extensions (`-Xcompanion-blocks-and-extensions`), and
     collection literals for the project's own types.
 11. Packages carry no doc.
+12. A layer resolves names across projects that do not depend on each other. A
+    name that only one other project declares counts as that one's, although the
+    user's project may take it from a library.
+13. In a class that several projects declare, a member that only the user's own
+    class has resolves to nothing, and joins a note.
+14. A third project that uses a shared class in one file may still get an edge
+    through a type that another of its files infers from that class.
 
 ## Risks
 
@@ -633,6 +731,7 @@ and `R` classes. The rest changed:
 | Rejected options | two | KSP, parsers and class files too |
 | Trial run | none | command, time, memory and limits |
 | Session | one JVM module; other platforms left out | one module for each layer; every platform read |
+| A name that several projects declare | one project's declaration, as `exact` | the one of the user's own project, else a counted note |
 | Test files | name globs everywhere | the source set decides |
 | `sourcepath` | in the code, not in the record | an option |
 | Parameter list in an ID | for overloads only | for any clash of a function |
@@ -643,15 +742,15 @@ and `R` classes. The rest changed:
 | Members of an enum entry | no symbol | symbols |
 | Context parameters, `@all:`, backing fields, nested aliases | absent | covered |
 | KDoc | no `@param[name]`; no rule for an overloaded link | both covered |
-| Edges | all `exact` | `heuristic` for one candidate |
+| Edges | all `exact` | `heuristic` for one candidate, or for a shared name with other parameter types |
 | Operators, `for`, destructuring, `provideDelegate`, `invoke`, enum entries, `copy` | three operators only | covered |
 | Property accesses | no edge | an edge when code can run |
 | `actual` callable to `expect` | `implements` | `overrides` |
 | Lost calls | a line in the limits | counted notes |
 | Test helpers | the test's body only | followed through test files |
 | Kotest | the lambda form | `init` blocks, `x` words, `and`; `AnnotationSpec` noted |
-| `kotlin-main` | no mention of `vararg` | accepted; JavaScript and Wasm noted |
-| `ktor` | an unknown path became empty; trailing slashes lost | counted notes; slashes kept; typed routes, `query`, WebSockets, events and regular expressions added |
+| `kotlin-main` | no mention of `vararg`; any inferred result accepted | `vararg` accepted; the session gives the result; an unresolved one noted; JavaScript and Wasm noted |
+| `ktor` | an unknown path became empty; trailing slashes lost; a method read by its last word | counted notes; slashes kept; methods folded, else noted; `ANY`, typed routes, `query`, WebSockets, events and regular expressions added |
 | `spring-mvc` | no limits | counted notes for the forms it cannot follow |
 | Fixture | one for all steps | one for each step |
 
@@ -671,21 +770,31 @@ and `R` classes. The rest changed:
    `ktor` only.
 2. **WP-33 (#141), symbols.** Add criteria: implicit constructors, members of
    enum entries, context parameters, and each row of the ID table. The ID test
-   also runs on Okio from a scratch clone.
+   also runs on Okio from a scratch clone. This step writes the rules of "One name
+   in several projects", because `refs` need them first.
 3. **WP-34 (#142), docs.** Add `@receiver`, `@exception`, `@since`, `@author`,
    `@suppress`, `@param[name]`, `@Deprecated`, and labelled links.
 4. **WP-35 (#143), types and calls.** Split it: "Types and packages" first
    (fixture `types`), then "Calls and property code" (fixture `calls`). Each
    checks 30 random edges of Moshi. The first also checks `expect` and
-   `actual` on Okio.
+   `actual` on Okio. Add a criterion to both: a name that several projects
+   declare gives an edge to the declaration of the user's own project, or no
+   edge and a counted note. Named facts cover it on a fixture with three
+   projects, two of which declare one `User`: a type, a constructor, a member, a
+   member that one `User` inherits, a function, a function with other parameter
+   types, an alias, a call on a type from the wrong declaration, a use from the
+   third project, and a `debug` and `release` pair. On `ktor-samples`, no edge
+   from `postgres` ends in `mongodb` or `mvc-web`.
 5. **WP-36 (#144), tests.** Add criteria: the source set rule, helpers at any
    depth, Kotest's `init` form, and a note for `AnnotationSpec`.
 6. **WP-37 (#145), `kotlin-main`.** Add criteria: `vararg`, a file with both
    forms, `fun Application.main()` as a name that only resembles the real one,
-   and a run on `ktor-samples`.
+   each row of the result table, and a run on `ktor-samples` that shows
+   `fun main(args: Array<String>) = runBlocking { }` of `version-diff`.
 7. **WP-38 (#146), `ktor`.** Add criteria: typed routes, `handle`, `query`,
-   WebSockets, events, regular expressions, trailing slashes, the counted
-   notes, and a run on `ktor-samples`.
+   WebSockets, events, regular expressions, trailing slashes, each form of a
+   method in rule 2, a method that does not fold, the counted notes, and a run
+   on `ktor-samples` that shows the `CUSTOM` route of `opentelemetry`.
 8. **WP-39 (#147), `spring-mvc`.** Move "an example shows this" to WP-40, which
    owns `examples/lending-kotlin/`. Add the counted notes and a run on
    `spring-petclinic-kotlin`.
