@@ -69,17 +69,22 @@ emulation, so every platform builds at about the same speed.
 `--provenance=false` keeps buildx from writing a `provenance.json` into the
 folder.
 
-`out/docker` then holds `acu`, `acu-adapter-go`, `acu-adapter-python`,
-`acu-adapter-rust` and `acu-adapter-typescript/`. On Windows the three
-compiled programs end in `.exe`, and the Python adapter takes the name
-`acu-adapter-python.pyz`. `acu` finds its adapters beside itself, the
-`acu-adapter-typescript/` folder included, which it runs with Node; they need
-no `PATH` setup. The Python adapter comes as one zip application that
-`python3` runs. Windows reads no `#!` line, so there `acu` runs the `.pyz`
-file with `py -3`, `python` or `python3`. The adapters still need
-Go, Node, Python 3.12 or later and the pinned nightly on the machine that
-runs them, whatever its system. A release ships the same folder as an
-archive; see [`docs/install.md`](docs/install.md).
+`out/docker` then holds `acu` and its eight adapters:
+
+- four compiled programs: `acu`, `acu-adapter-go`, `acu-adapter-luau` and
+  `acu-adapter-rust`, which end in `.exe` on Windows;
+- `acu-adapter-python`, one zip application that `python3` runs. On Windows
+  it takes the name `acu-adapter-python.pyz`. Windows reads no `#!` line, so
+  there `acu` runs it with `py -3`, `python` or `python3`;
+- `acu-adapter-java.jar`, which `java` runs;
+- three folders: `acu-adapter-clang/` (C++), which Python runs,
+  `acu-adapter-csharp/`, which `dotnet` runs, and `acu-adapter-typescript/`,
+  which Node runs.
+
+`acu` finds its adapters beside itself; they need no `PATH` setup. Most of
+them still need the tools of their language on the machine that runs them,
+whatever its system; [`docs/install.md`](docs/install.md) lists those tools.
+A release ships the same folder as an archive.
 
 - Linux: the programs need glibc 2.28 or later. `acu-adapter-go` builds with
   `CGO_ENABLED=0` and runs on any Linux.
@@ -106,7 +111,7 @@ pip install ziglang==0.16.0
 cargo install --locked cargo-zigbuild@0.24.1
 rustup target add aarch64-apple-darwin
 npm run build -w viewer
-cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries-us -p acu-adapter-rust
+cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries-us -p acu-adapter-rust -p acu-adapter-luau
 ```
 
 ## 2. From idea to merge
@@ -127,8 +132,9 @@ cargo zigbuild --release --locked --target aarch64-apple-darwin -p atlas-carries
    only `docs/` or the Markdown files at the root, apart from this file. The
    runtime image builds only when a pull request changes its inputs (see
    `.github/workflows/image.yml`). The Windows job runs only when it changes
-   `cli/`, the Go, Rust or TypeScript adapter, or the build and pin files
-   that the workflow lists. It also runs on every push to `main`.
+   `cli/`, an adapter that the archives carry (apart from the Python one), or
+   the build and pin files that the workflow lists. It also runs on every
+   push to `main`.
    CI builds and packs the macOS programs, but does not run them. Before a
    release, run them on a Mac by hand.
 

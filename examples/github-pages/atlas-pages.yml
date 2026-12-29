@@ -33,7 +33,7 @@ jobs:
       # node_modules. Uncomment these two steps when you map TypeScript.
       # - uses: actions/setup-node@v4
       # - run: npm ci
-      - uses: revslaughter/atlas-carries-us@v0.1.0
+      - uses: revslaughter/atlas-carries-us@v0.2.0
         with:
           config: atlas.yaml
           output: site

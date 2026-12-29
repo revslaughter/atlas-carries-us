@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "acu-adapter-luau"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "full_moon",
@@ -16,7 +16,7 @@ dependencies = [
 
 [[package]]
 name = "acu-adapter-rust"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "jsonschema",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "atlas-carries-us"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
