@@ -8,22 +8,28 @@
 #              inside it. It runs on the build machine's own platform.
 #   cross      The toolchain, plus zig and cargo-zigbuild, which link Rust
 #              programs for another operating system or architecture.
-#   build      Builds the viewer, acu and the Go, TypeScript, Rust and
-#              Python adapters into /out, for the platform that --platform names
-#              (TARGETOS and TARGETARCH). It runs on the build machine's own
-#              platform and cross-compiles, so no step runs under emulation.
-#   export     The contents of /out alone, for `--output`: it writes the
-#              programs to a folder on the host. scripts/docker-export.sh
-#              runs it. Its --platform option picks linux/amd64,
-#              linux/arm64, darwin/amd64, darwin/arm64, windows/amd64 or
-#              windows/arm64.
+#   build      Builds the viewer, acu and the Go, TypeScript, Rust, Luau,
+#              Python and C++ adapters into /out, for the platform that
+#              --platform names (TARGETOS and TARGETARCH). It runs on the
+#              build machine's own platform and cross-compiles, so no step
+#              runs under emulation.
+#   build-java, build-csharp  Build the Java and the C# adapter into /out,
+#              each in its language's own image. Their output runs on every
+#              platform. The runtime image leaves both out.
+#   export     The contents of /out of the three build stages, for
+#              `--output`: it writes the programs to a folder on the host.
+#              scripts/docker-export.sh runs it. Its --platform option picks
+#              linux/amd64, linux/arm64, darwin/amd64, darwin/arm64,
+#              windows/amd64 or windows/arm64.
 #   rust-nightly  The pinned nightly alone, for the runtime image.
-#   runtime    acu and the four adapters, plus the Go toolchain that the Go
-#              adapter needs to load packages, the Node runtime that runs the
-#              TypeScript adapter, and the nightly Rust toolchain whose
-#              rustdoc and rust-analyzer the Rust adapter runs, and the
-#              CPython that runs the Python adapter. The default target. It
-#              builds for linux platforms only.
+#   runtime    acu and the Go, TypeScript, Rust, Python and Luau adapters,
+#              plus the Go toolchain that the Go adapter needs to load
+#              packages, the Node runtime that runs the TypeScript adapter,
+#              the nightly Rust toolchain whose rustdoc and rust-analyzer the
+#              Rust adapter runs, and the CPython that runs the Python
+#              adapter. The Luau adapter needs no tool. The image holds no
+#              JDK, .NET SDK or Clang, so the Java, C# and C++ adapters stay
+#              out. The default target. It builds for linux platforms only.
 #
 #   docker build --target toolchain -t acu-toolchain .
 #   docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh
@@ -57,6 +63,12 @@ ARG RUST_NIGHTLY=nightly-2026-11-01
 # CPython for the Python adapter, which needs only the standard library.
 # Keep the tag in step with .python-version.
 ARG PYTHON_IMAGE=${REGISTRY}/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+# Maven with its JDK, and the .NET SDK, which build the Java and the C#
+# adapter. Keep each line in step with the adapter's own Dockerfile
+# (adapters/java/pins and adapters/csharp/pins; scripts/check-pins.sh checks
+# them). The .NET image comes from Microsoft's own registry.
+ARG MAVEN_IMAGE=${REGISTRY}/library/maven:3.9.16-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976
+ARG DOTNET_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff
 
 # The Go, Node and CPython of the build machine, for the toolchain stage.
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS go
@@ -175,8 +187,8 @@ RUN npm run build -w viewer \
  && cp -r adapters/typescript/dist/src /out/acu-adapter-typescript/dist/src \
  && cp -r /deps/node_modules /out/acu-adapter-typescript/node_modules \
  && chmod +x /out/acu-adapter-typescript/dist/src/main.js
-# acu, acu-adapter-rust and acu-adapter-go for the target platform, with
-# .exe on Windows. The suffix .2.28 on the Linux triples makes the Linux
+# acu, acu-adapter-rust, acu-adapter-luau and acu-adapter-go for the target
+# platform, with .exe on Windows. The suffix .2.28 on the Linux triples makes the Linux
 # programs need glibc 2.28 or later. MACOSX_DEPLOYMENT_TARGET names macOS 12,
 # the oldest macOS that this Go version supports.
 ARG TARGETOS
@@ -194,8 +206,9 @@ RUN case "${TARGETOS}/${TARGETARCH}" in \
  && if [ "${TARGETOS}" = windows ]; then ext=.exe; fi \
  && rustup target add "${triple}" \
  && MACOSX_DEPLOYMENT_TARGET=12.0 cargo zigbuild --release --locked --target "${triple}${suffix}" \
-      -p atlas-carries-us -p acu-adapter-rust \
- && cp "target/${triple}/release/acu${ext}" "target/${triple}/release/acu-adapter-rust${ext}" /out/ \
+      -p atlas-carries-us -p acu-adapter-rust -p acu-adapter-luau \
+ && cp "target/${triple}/release/acu${ext}" "target/${triple}/release/acu-adapter-rust${ext}" \
+      "target/${triple}/release/acu-adapter-luau${ext}" /out/ \
  && (cd adapters/go && CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
       go build -trimpath -o "/out/acu-adapter-go${ext}" ./cmd/acu-adapter-go)
 # The Python adapter as one zip application (the standard zipapp module): the
@@ -214,17 +227,67 @@ RUN name=acu-adapter-python \
  && python3 -m zipapp /tmp/pyapp -p '/usr/bin/env python3' -o "/out/${name}" \
  && chmod 755 "/out/${name}" \
  && rm -rf /tmp/pyapp
+# The C++ adapter as a folder that acu runs with Python, the same on every
+# platform. It takes no zip application, because libclang reads the headers
+# in its folder stubs/ from the disk.
+RUN mkdir /out/acu-adapter-clang \
+ && cp -r adapters/clang/__main__.py adapters/clang/acu_adapter_clang /out/acu-adapter-clang/ \
+ && find /out/acu-adapter-clang -name __pycache__ -prune -exec rm -rf {} +
+
+# ---------------------------------------------------------------------------
+# The Java adapter: one jar that holds no other library and runs on every
+# platform. acu runs it with `java -jar`. Maven reads no proxy variable, so
+# the step hands it the proxy of the build arguments as Java properties.
+FROM --platform=$BUILDPLATFORM ${MAVEN_IMAGE} AS build-java
+WORKDIR /src
+COPY adapters/java/pom.xml ./
+COPY adapters/java/src/main src/main
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then \
+      keytool -importcert -noprompt -cacerts -storepass changeit -alias extra-ca -file /run/secrets/extra_ca; \
+    fi \
+ && proxy="${HTTPS_PROXY:-${https_proxy:-}}" \
+ && if [ -n "${proxy}" ]; then \
+      proxy="${proxy#*://}"; proxy="${proxy%%/*}"; \
+      set -- -Daether.connector.http.useSystemProperties=true "-Dhttps.proxyHost=${proxy%:*}" "-Dhttps.proxyPort=${proxy##*:}"; \
+    fi \
+ && mvn -B -q "$@" -Dmaven.test.skip=true package \
+ && mkdir /out \
+ && cp target/acu-adapter-java.jar /out/
+
+# ---------------------------------------------------------------------------
+# The C# adapter: its folder of .NET assemblies, which run on every platform.
+# acu runs acu-adapter-csharp.dll with `dotnet`, so the folder needs no
+# program for one system (UseAppHost). Roslyn's translated messages stay out.
+FROM --platform=$BUILDPLATFORM ${DOTNET_IMAGE} AS build-csharp
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1
+WORKDIR /src
+COPY adapters/csharp/global.json adapters/csharp/nuget.config ./
+COPY adapters/csharp/src src
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cp /run/secrets/extra_ca /usr/local/share/ca-certificates/extra-ca.crt && update-ca-certificates; \
+    fi \
+ && rm -rf src/obj \
+ && dotnet restore src/AcuAdapterCsharp.csproj --locked-mode \
+ && dotnet publish src/AcuAdapterCsharp.csproj -c Release --no-restore -o /out/acu-adapter-csharp \
+      -p:UseAppHost=false -p:SatelliteResourceLanguages=en -p:DebugType=none -p:PublishDocumentationFile=false
 
 # ---------------------------------------------------------------------------
 # The build output alone, with no base image. Use it with --output to write
-# acu, acu-adapter-go, acu-adapter-python, acu-adapter-rust and
-# acu-adapter-typescript/ to a folder on the host, for the platform that
-# --platform names. On Windows the three compiled programs end in .exe, and
-# the Python adapter in .pyz. Linux programs need glibc 2.28 or later; macOS
-# programs need macOS 12 or later. Keep runtime the last stage, so that a
-# build without --target still makes the runtime image.
+# acu and its eight adapters to a folder on the host, for the platform that
+# --platform names: acu, acu-adapter-go, acu-adapter-luau,
+# acu-adapter-python, acu-adapter-rust, acu-adapter-java.jar, and the folders
+# acu-adapter-clang/, acu-adapter-csharp/ and acu-adapter-typescript/. On
+# Windows the four compiled programs end in .exe, and the Python adapter in
+# .pyz. Linux programs need glibc 2.28 or later; macOS programs need macOS 12
+# or later. Keep runtime the last stage, so that a build without --target
+# still makes the runtime image.
 FROM scratch AS export
 COPY --from=build /out /
+COPY --from=build-java /out /
+COPY --from=build-csharp /out /
 
 # ---------------------------------------------------------------------------
 # The pinned nightly alone, for the target platform: the runtime image copies
@@ -244,7 +307,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 FROM ${GO_IMAGE} AS runtime
 
 LABEL org.opencontainers.image.title="Atlas Carries Us" \
-      org.opencontainers.image.description="acu and its Go, TypeScript, Rust and Python adapters: turn a code base and its doc comments into an interactive map." \
+      org.opencontainers.image.description="acu and its Go, TypeScript, Rust, Python and Luau adapters: turn a code base and its doc comments into an interactive map." \
       org.opencontainers.image.source="https://github.com/revslaughter/atlas-carries-us" \
       org.opencontainers.image.licenses="MIT"
 
@@ -253,7 +316,7 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     PATH=/usr/local/cargo/bin:${PATH}
 COPY --from=rust-nightly /usr/local/rustup /usr/local/rustup
 COPY --from=rust-nightly /usr/local/cargo /usr/local/cargo
-COPY --from=build /out/acu /out/acu-adapter-go /out/acu-adapter-rust /usr/local/bin/
+COPY --from=build /out/acu /out/acu-adapter-go /out/acu-adapter-luau /out/acu-adapter-rust /usr/local/bin/
 COPY --from=node-target /usr/local/bin/node /usr/local/bin/node
 COPY --from=build /out/acu-adapter-typescript /usr/local/lib/acu-adapter-typescript
 RUN ln -s /usr/local/lib/acu-adapter-typescript/dist/src/main.js /usr/local/bin/acu-adapter-typescript

@@ -10,5 +10,5 @@
     "build": "dotnet build adapters/csharp/src/AcuAdapterCsharp.csproj -c Release",
     "command": ["dotnet", "{dir}/bin/acu-adapter-csharp.dll"]
   },
-  "hint": "a launcher named acu-adapter-csharp that runs dotnet on acu-adapter-csharp.dll, built with dotnet build adapters/csharp/src/AcuAdapterCsharp.csproj; it needs the .NET 10 SDK, whose reference packs it reads"
+  "hint": "the folder acu-adapter-csharp from a release archive beside acu; or a launcher named acu-adapter-csharp that runs dotnet on acu-adapter-csharp.dll, built with dotnet build adapters/csharp/src/AcuAdapterCsharp.csproj; it needs the .NET 10 SDK, whose reference packs it reads"
 }

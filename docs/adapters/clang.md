@@ -26,7 +26,9 @@ analysis, and it downloads nothing. On fmt the counts sit in
    No setting in `atlas.yaml` can name it, because a config may come with
    code that nobody has checked. For the same reason, `acu` starts Python
    with `-P`, so that a file such as `json.py` in the current folder never
-   runs, and the adapter runs no `llvm-config` from that folder.
+   runs, and the adapter runs no `llvm-config` from that folder. The flag
+   `--libclang` prints the version and the file of the library that the
+   adapter loads; `acu doctor` uses it.
 3. `adapters/clang/Dockerfile` holds the pinned tools, and
    `adapters/clang/check.sh` runs every check in it:
 

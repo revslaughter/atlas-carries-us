@@ -32,6 +32,10 @@ to run it. Other files hold the details:
 | TypeScript, JavaScript, Svelte | `typescript` | The TypeScript compiler API | `node` 20 or later |
 | Rust | `rust` | rustdoc JSON and rust-analyzer | The pinned nightly toolchain, `nightly-2026-11-01` |
 | Python | `python` | The `ast` module | `python3` 3.12 or later |
+| Java | `java` | The JDK's own compiler | A JDK 25 or later |
+| C++ | `clang` | libclang | `python3` 3.12 or later, and libclang from LLVM 17 or later |
+| C# | `csharp` | Roslyn, the C# compiler | The .NET 10 SDK |
+| Luau (Roblox) | `luau` | `full_moon` and Moonwave | Nothing |
 
 One config may name several adapters. `acu` merges them into one map.
 
@@ -44,9 +48,10 @@ action in [`action.yml`](action.yml); see
 
 ### Route A: the container image
 
-The image holds `acu`, the four adapters and every tool that the adapters
-need at run time. It runs on Linux, for amd64 and arm64. Each release
-publishes it as `ghcr.io/revslaughter/atlas-carries-us`:
+The image holds `acu`, the Go, TypeScript, Rust, Python and Luau adapters,
+and every tool that they need at run time. It holds no JDK, .NET SDK or
+Clang, so take route B to map Java, C# or C++. The image runs on Linux, for
+amd64 and arm64. Each release publishes it as `ghcr.io/revslaughter/atlas-carries-us`:
 
 ```sh
 docker run --rm -v "$PWD:/work" -p 4321:4321 ghcr.io/revslaughter/atlas-carries-us:latest \
@@ -103,13 +108,15 @@ docker build --platform darwin/arm64 --target export --provenance=false \
 ```
 
 The folder, like a release archive, holds `acu`, `acu-adapter-go`,
-`acu-adapter-python`, `acu-adapter-rust` and the folder
-`acu-adapter-typescript/`. On Windows the three compiled programs end in
-`.exe`, and the Python adapter takes the name `acu-adapter-python.pyz`.
+`acu-adapter-luau`, `acu-adapter-python`, `acu-adapter-rust`,
+`acu-adapter-java.jar`, and the folders `acu-adapter-clang/`,
+`acu-adapter-csharp/` and `acu-adapter-typescript/`. On Windows the four
+compiled programs end in `.exe`, and the Python adapter takes the name
+`acu-adapter-python.pyz`.
 
 1. `acu` finds its adapters beside itself. You need no `PATH` setup.
-2. The adapters still need their tools at run time: Go, Node, Python and the
-   pinned nightly (see the table above).
+2. The adapters still need their tools at run time (see the table above).
+   `acu doctor` checks them.
 3. The Python adapter comes as one zip application that `python3` runs.
    On Windows, `acu` runs `acu-adapter-python.pyz` with Python by itself.
 4. The Linux programs need glibc 2.28 or later. `acu-adapter-go` runs on any
@@ -192,10 +199,12 @@ For each entry in `languages`, `acu` picks the first match in this list:
 2. The variable `ACU_ADAPTER_<NAME>`, for example `ACU_ADAPTER_GO`. The value
    holds the program and its arguments, split on spaces.
 3. A program named `acu-adapter-<name>` on the `PATH`.
-4. A program (or, for TypeScript, a folder) named `acu-adapter-<name>` in the
-   folder that holds `acu`, or a file `acu-adapter-<name>.pyz` there, which
-   `acu` runs with Python. A symbolic link to `acu` counts as the real
-   program, so `acu` looks in the folder of the program that the link names.
+4. In the folder that holds `acu`: a program `acu-adapter-<name>`; a file
+   `acu-adapter-<name>.pyz`, which `acu` runs with Python; a file
+   `acu-adapter-<name>.jar`, which `acu` runs with Java; or a folder
+   `acu-adapter-<name>`, which `acu` runs with `dotnet`, Python or Node. A
+   symbolic link to `acu` counts as the real program, so `acu` looks in the
+   folder of the program that the link names.
 5. The adapter source in this checkout, for the build that you made here.
 
 When none matches, `acu` stops and names the options. Messages from `acu`
@@ -237,7 +246,7 @@ describe the file itself.
 version: 1
 project: { name: My service, repo: me/my-service }
 languages:
-  - adapter: go # go, typescript, rust or python
+  - adapter: go # go, typescript, rust, python, java, clang, csharp or luau
 ```
 
 This config maps the Go code in the folder that holds `atlas.yaml`. Run
@@ -293,6 +302,10 @@ tour:
    | `typescript` | `express`, `hono`, `sveltekit` |
    | `rust` | `axum`, `clap` |
    | `python` | `flask`, `fastapi`, `django`, `click`, `typer`, `python-main` |
+   | `java` | `spring-mvc`, `jaxrs`, `java-main` |
+   | `clang` | `cpp-main` |
+   | `csharp` | `aspnetcore`, `csharp-main` |
+   | `luau` | `roblox-script`, `roblox-remote`, `roblox-loop` |
 
 3. `regions` groups packages for the overview. Name each region by its job,
    not by its folder. Without regions, `acu` makes one per top-level folder.
@@ -513,7 +526,7 @@ The design follows research on how developers read code
 
 ## Status
 
-The data format (version 1), the four adapters, `acu` and the viewer all
+The data format (version 1), the adapters, `acu` and the viewer all
 work. Svelte and SvelteKit ride on the TypeScript adapter. The MCP server in
 `acu serve`, which lets a language model read the map and draft regions and
 tours, remains planned.

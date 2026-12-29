@@ -228,19 +228,35 @@ these changes to shared files:
    3. A file with a `#!` line, as the Python adapter does with one zip
       application. Windows reads no `#!` line, so there the Python adapter
       takes the name `acu-adapter-python.pyz`, which `acu` runs with Python.
-      Another interpreter needs its own rule in `beside_acu`
-      (`cli/src/adapter.rs`), or users set `ACU_ADAPTER_<NAME>`.
+   4. A jar `acu-adapter-<name>.jar`, as the Java adapter does: `acu` runs
+      it with `java -jar`.
+   5. A folder `acu-adapter-<name>/` that holds `acu-adapter-<name>.dll`, as
+      the C# adapter does (`acu` runs that file with `dotnet`), or a
+      `__main__.py`, as the C++ adapter does (`acu` runs the folder with
+      Python). Take the Python folder in place of a zip application when
+      another program reads the adapter's files from the disk.
+
+   Forms 4 and 5 are the same on every platform. Build such an adapter in a
+   stage of its own, from the image that the adapter's `Dockerfile` pins, and
+   copy its `/out` into the `export` stage, as `build-java` and `build-csharp`
+   do. Another interpreter needs its own rule in `beside_acu`
+   (`cli/src/adapter.rs`), or users set `ACU_ADAPTER_<NAME>`.
 2. **The `runtime` stage.** Copy the program to `/usr/local/bin`, and the
    tools that it needs at run time from a base image pinned by tag and
    digest. Add the image to `scripts/check-pins.sh` with the file that pins
    the same version outside Docker, and list the group in
-   [`CONTRIBUTING.md`](../CONTRIBUTING.md) section 4.11. Name the adapter in
-   the image's `description` label.
-3. **The release archive.** Add the program's name to the list `want` in
-   `scripts/release-pack.sh`, and to its `chmod 755` line, which sets the
-   executable mode on each program (a Node package names its entry point
-   there). The script refuses a folder that holds more or fewer programs,
-   so CI fails until the list matches the `build` stage.
+   [`CONTRIBUTING.md`](../CONTRIBUTING.md) section 4.11. When the adapter's
+   own `Dockerfile` pins the same image, add a group to
+   `adapters/<name>/pins` instead. Name the adapter in the image's
+   `description` label. An adapter whose tools would make the image much
+   larger can stay out, as the Java, C# and C++ adapters do; `install.md`
+   then says so.
+3. **The release archive.** Add the adapter to `scripts/release-pack.sh`: a
+   program to the list `programs`, which also sets the executable mode, and
+   the file that starts a folder to the list `starts`. The script refuses a
+   folder that holds more or fewer adapters, so CI fails until the lists
+   match the `export` stage. When a platform cannot carry the adapter, make
+   the script expect that, and give the reason in `install.md`.
 4. **CI.** In `.github/workflows/image.yml`, map the adapter's fixture with
    the image, and with the unpacked archives on Linux, macOS and Windows.
    Install the language's tools on those runners with its `setup-*` action.

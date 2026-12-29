@@ -92,7 +92,7 @@ jobs:
           fi
           files=$(git diff --name-only "$BASE...$HEAD")
           echo "$files"
-          if echo "$files" | grep -Eq '^(cli/|adapters/(go|rust|typescript)/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|package\.json$|package-lock\.json$|Dockerfile$|\.dockerignore$|\.node-version$|scripts/docker-export\.sh$|\.github/workflows/image\.yml$)'; then
+          if echo "$files" | grep -Eq '^(cli/|adapters/(clang|csharp|go|java|luau|rust|typescript)/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|package\.json$|package-lock\.json$|Dockerfile$|\.dockerignore$|\.node-version$|scripts/docker-export\.sh$|\.github/workflows/image\.yml$)'; then
             echo "cross=true" >> "$GITHUB_OUTPUT"
           else
             echo "cross=false" >> "$GITHUB_OUTPUT"
@@ -126,6 +126,8 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/work" acu:ci check -d out/lending-python.json
           docker run --rm -v "$GITHUB_WORKSPACE:/work" acu:ci extract -c examples/lending-js/atlas.yaml -o out/lending-js.json
           docker run --rm -v "$GITHUB_WORKSPACE:/work" acu:ci check -d out/lending-js.json
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" acu:ci extract -c examples/lending-luau/atlas.yaml -o out/lending-luau.json
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" acu:ci check -d out/lending-luau.json
       # The repository's own action (action.yml), with the image that this
       # job just built in place of a published one.
       - name: Map a fixture with the action
@@ -184,7 +186,7 @@ jobs:
             type=gha,scope=toolchain
             type=gha,scope=runtime
       # scripts/release-pack.sh packs each folder as release.yml does: it
-      # checks that the folder holds acu and its four adapters, and keeps the
+      # checks that the folder holds acu and its eight adapters, and keeps the
       # executable mode inside the archive. The job "cross" runs the Windows
       # archive, so CI tests the same file that a release ships.
       - name: Pack the macOS and Windows programs as release archives
@@ -223,15 +225,37 @@ jobs:
           "$dir/acu" check -d "$RUNNER_TEMP/mixed-export.json"
           "$dir/acu" extract -c examples/lending-python/atlas.yaml -o "$RUNNER_TEMP/lending-python-export.json"
           "$dir/acu" check -d "$RUNNER_TEMP/lending-python-export.json"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: adapters/java/.java-version
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: adapters/csharp/global.json
+      # The package clang brings libclang and Clang's own headers, in the
+      # version that the runner's Ubuntu carries.
+      - name: Install libclang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+      # acu starts through a symbolic link here, as from a folder on the
+      # PATH, and must still find each adapter beside the real program.
+      - name: Map the Java, C#, C++ and Luau fixtures with the exported folder
+        run: |
+          mkdir "$RUNNER_TEMP/link"
+          ln -s "$RUNNER_TEMP/acu-ci-linux-amd64/acu" "$RUNNER_TEMP/link/acu"
+          for name in lending-java lending-csharp lending-cpp lending-luau; do
+            "$RUNNER_TEMP/link/acu" doctor -c "examples/$name/atlas.yaml"
+            "$RUNNER_TEMP/link/acu" extract -c "examples/$name/atlas.yaml" -o "$RUNNER_TEMP/$name-export.json"
+            "$RUNNER_TEMP/link/acu" check -d "$RUNNER_TEMP/$name-export.json"
+          done
 
   # The Windows archive from the "image" job, unpacked and run on a machine
-  # of that system with its own Go, Node and Python. Outputs go to
-  # the runner's temp folder. When the image job is skipped, so is this one.
+  # of that system with its own Go, Node, Python, JDK, .NET SDK and LLVM.
+  # Outputs go to the runner's temp folder. When the image job is skipped, so is this one.
   cross:
     name: Exported programs on ${{ matrix.os }}
     needs: image
     if: needs.image.outputs.cross == 'true'
-    # The job maps two small examples; it takes about two minutes.
+    # The job maps six small examples; it takes a few minutes.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -286,3 +310,25 @@ jobs:
           "$dir/acu$EXE" check -d "$tmp/mixed-export.json"
           "$dir/acu$EXE" extract -c examples/lending-python/atlas.yaml -o "$tmp/lending-python-export.json"
           "$dir/acu$EXE" check -d "$tmp/lending-python-export.json"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: adapters/java/.java-version
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: adapters/csharp/global.json
+      # GitHub's Windows image holds LLVM in C:\Program Files\LLVM, where the
+      # C++ adapter looks for libclang.
+      - name: Map the Java, C#, C++ and Luau fixtures with the unpacked archive
+        env:
+          EXE: ${{ matrix.exe }}
+          ARTIFACT: ${{ matrix.artifact }}
+        run: |
+          tmp=$RUNNER_TEMP
+          if command -v cygpath >/dev/null 2>&1; then tmp=$(cygpath -u "$tmp"); fi
+          acu="$tmp/${ARTIFACT/acu-/acu-ci-}/acu$EXE"
+          for name in lending-java lending-csharp lending-cpp lending-luau; do
+            "$acu" doctor -c "examples/$name/atlas.yaml"
+            "$acu" extract -c "examples/$name/atlas.yaml" -o "$tmp/$name-export.json"
+            "$acu" check -d "$tmp/$name-export.json"
+          done

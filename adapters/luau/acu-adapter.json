@@ -18,5 +18,5 @@
       "--"
     ]
   },
-  "hint": "cargo install --path adapters/luau from a checkout"
+  "hint": "acu-adapter-luau from a release archive beside acu; or cargo install --path adapters/luau from a checkout"
 }

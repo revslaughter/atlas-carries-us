@@ -18,7 +18,9 @@
 #               action.yml, examples/github-pages/*.yml and docs/github-action.md
 #   This action `uses: revslaughter/atlas-carries-us@v<version>` = v + [workspace.package]
 #               version in Cargo.toml, so the docs name the release that comes next
-#   Adapters    each group in an adapters/<name>/pins file (format below)
+#   Adapters    each group in an adapters/<name>/pins file (format below).
+#               The Dockerfile's MAVEN_IMAGE and DOTNET_IMAGE equal those of
+#               adapters/java/Dockerfile and adapters/csharp/Dockerfile
 #
 # It also checks that each base image carries a digest, in the Dockerfile and
 # in each adapters/<name>/Dockerfile, that each zig archive carries a SHA-256
@@ -57,9 +59,9 @@ node_image=$(image_arg NODE_IMAGE)
 rust_image=$(image_arg RUST_IMAGE)
 python_image=$(image_arg PYTHON_IMAGE)
 
-for img in "$go_image" "$node_image" "$rust_image" "$python_image"; do
+while read -r img; do
   if [[ "$img" != *@sha256:* ]]; then echo "pins: the base image $img has no digest"; fail=1; fi
-done
+done < <(sed -nE 's/^ARG [A-Z0-9_]+_IMAGE=(.+)$/\1/p' Dockerfile)
 
 tag_version() { sed -E 's/^.*:([0-9]+\.[0-9]+\.[0-9]+).*$/\1/' <<<"$1"; }
 
