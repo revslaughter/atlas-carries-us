@@ -69,9 +69,11 @@ Each adapter also accepts flags for a run by hand; see its `-help`.
 ## Ship an adapter
 
 A new adapter in this repository adds files, and changes no file that
-another adapter owns. So several adapters can take shape at once, each in
-its own pull request. Its pull request adds these files, where `<name>`
-names the adapter, such as `kotlin`:
+another adapter owns. So several adapters can take shape at once. The work
+on one adapter spans several issues, each with its own pull request;
+[`plans/adapter-issues.md`](plans/adapter-issues.md) holds the standard set.
+Together they add these files, where `<name>` names the adapter, such as
+`kotlin`:
 
 | File | Holds |
 | --- | --- |

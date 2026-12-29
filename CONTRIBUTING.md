@@ -333,6 +333,10 @@ generated maps of private code. Never commit generated files such as
 
 ## 5. Adding a language adapter
 
+Split the work into the standard issues of
+[`docs/plans/adapter-issues.md`](docs/plans/adapter-issues.md), one pull
+request each. Together they cover these steps:
+
 1. Open an issue that records the design: which compiler or tool reads the
    code, what counts as a unit, and which entry-point plugins it offers.
 2. Create `adapters/<language>/`. Use the language's own ecosystem and its own
