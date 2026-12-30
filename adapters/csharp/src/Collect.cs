@@ -377,7 +377,7 @@ public sealed partial class Extraction
     private static SyntaxNode DocNode(SyntaxNode decl) =>
         decl is VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax f } ? f : decl;
 
-    /// <summary>Gives each entity its ID: <c>cs:&lt;namespace&gt;#&lt;path&gt;</c>, with <c>@file:line</c> on a second declaration of one name.</summary>
+    /// <summary>Gives each entity its ID: <c>cs:&lt;namespace&gt;#&lt;path&gt;</c>, with <c>@file:line</c> on a second declaration of one name, and <c>:column</c> after that when the line's ID is taken.</summary>
     private void AssignIds()
     {
         var taken = new HashSet<string>(StringComparer.Ordinal);
@@ -387,7 +387,11 @@ public sealed partial class Extraction
             if (!taken.Add(id))
             {
                 id += "@" + RepoPath(e.File) + ":" + Line(e.Decl);
-                taken.Add(id);
+                if (!taken.Add(id))
+                {
+                    id += ":" + (e.Decl.GetLocation().GetLineSpan().StartLinePosition.Character + 1);
+                    taken.Add(id);
+                }
             }
             e.Id = id;
         }

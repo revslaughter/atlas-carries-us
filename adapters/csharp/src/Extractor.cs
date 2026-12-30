@@ -119,6 +119,14 @@ public sealed partial class Extraction
         {
             notes.Add((lostPrefixes == 1 ? "1 route call uses" : $"{lostPrefixes} route calls use") + " a route builder from a field or property that the adapter cannot follow, so a MapGroup prefix may be missing.");
         }
+        if (unprovenRoutes > 0)
+        {
+            notes.Add((unprovenRoutes == 1 ? "1 Map* call binds" : $"{unprovenRoutes} Map* calls bind") + " to no method, on a receiver that the adapter cannot tell is a route builder, so the map shows no route there.");
+        }
+        if (found.Crowded.Count > 0)
+        {
+            notes.Add("These projects get no C# file, because another project in their folder takes the files: " + string.Join(", ", found.Crowded) + ".");
+        }
         if (found.Razor.Count > 0)
         {
             notes.Add(found.Razor.Count == 1 ? "1 Razor file stays out of the map." : $"{found.Razor.Count} Razor files stay out of the map.");

@@ -118,7 +118,11 @@ public static class ProjectFinder
     /// <param name="Razor">The Razor files (<c>.razor</c>, <c>.cshtml</c>) that the adapter does not read.</param>
     /// <param name="Links">The links to folders, which the search does not follow.</param>
     /// <param name="Unreadable">The files and folders that the system refused to read; <see cref="Workspace.Build"/> adds the C# files.</param>
-    public sealed record Result(List<Project> Projects, List<string> Razor, List<string> Links, List<string> Unreadable);
+    public sealed record Result(List<Project> Projects, List<string> Razor, List<string> Links, List<string> Unreadable)
+    {
+        /// <summary>The project files that get no C# file, because another project in their folder takes them; sorted.</summary>
+        public List<string> Crowded { get; } = [];
+    }
 
     /// <summary>Finds every project under the root, reads its project file, and gives it the C# files in its folder.</summary>
     /// <param name="req">The request: root, include, exclude and tests.</param>
@@ -138,8 +142,23 @@ public static class ProjectFinder
         {
             projects.Add(Read(req.Root, rel));
         }
-        // A file belongs to the project in the deepest folder above it.
-        var byDir = projects.GroupBy(p => p.RelDir).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var p in projects)
+        {
+            p.IsTest = p.Flag("IsTestProject")
+                || p.Packages.Any(TestPackages.Contains)
+                || (req.Tests.Count > 0 && p.RelDir.Length > 0 && Glob.Matches(p.RelDir, req.Tests));
+        }
+        // A file belongs to the project in the deepest folder above it. Of several projects in one
+        // folder, the first by path that holds no tests takes the files.
+        var byDir = new Dictionary<string, Project>(StringComparer.Ordinal);
+        foreach (var p in projects.OrderBy(p => p.IsTest))
+        {
+            if (!byDir.TryAdd(p.RelDir, p))
+            {
+                result.Crowded.Add(p.RelFile);
+            }
+        }
+        result.Crowded.Sort(StringComparer.Ordinal);
         Project? loose = null;
         foreach (var f in csFiles)
         {
@@ -171,12 +190,6 @@ public static class ProjectFinder
         if (loose is not null)
         {
             projects.Add(loose);
-        }
-        foreach (var p in projects)
-        {
-            p.IsTest = p.Flag("IsTestProject")
-                || p.Packages.Any(TestPackages.Contains)
-                || (req.Tests.Count > 0 && p.RelDir.Length > 0 && Glob.Matches(p.RelDir, req.Tests));
         }
         projects.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name) is var c && c != 0 ? c : string.CompareOrdinal(a.RelFile, b.RelFile));
         NameApart(projects, req);
