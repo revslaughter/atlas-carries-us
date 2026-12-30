@@ -271,3 +271,8 @@ Once, after the first release:
 1. Open the image's package settings on GitHub and set its visibility to
    public. GitHub creates a new package as private, and nobody outside the
    repository can pull it until then.
+
+The PHP adapter is not in the 0.2 release. The repository holds its source
+and its [plan](plans/phase-6-php.md), but no release archive or image carries
+it yet. When tagging a release before PHP ships, the maintainer must say so in
+the GitHub release body.
