@@ -118,7 +118,7 @@ final class Laravel implements Plugin
     /**
      * Returns the attributes of no group.
      *
-     * @return array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool}
+     * @return array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool}
      */
     private static function root(): array
     {
@@ -129,7 +129,7 @@ final class Laravel implements Plugin
      * Returns the attributes that Laravel's default routing gives a file
      * that no group loads.
      *
-     * @return array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool}
+     * @return array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool}
      */
     private static function alone(SourceFile $f): array
     {
@@ -143,7 +143,7 @@ final class Laravel implements Plugin
     /**
      * Reads the routes at the top level of a file, under a group.
      *
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function file(SourceFile $f, array $group): void
     {
@@ -163,7 +163,7 @@ final class Laravel implements Plugin
      * attributes around them.
      *
      * @param array<Node> $stmts
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function stmts(array $stmts, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -182,7 +182,7 @@ final class Laravel implements Plugin
      * or a call such as `$this->routes(function () { … })` whose closure
      * registers routes.
      *
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function expression(Expr $e, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -210,7 +210,7 @@ final class Laravel implements Plugin
     /**
      * Reads the routes of a group: a closure, a file, or a list of them.
      *
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function routes(?Expr $routes, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -231,7 +231,7 @@ final class Laravel implements Plugin
      * Reads the routes of a file that a group loads, with the group's
      * attributes, or counts a file that the plugin cannot find.
      *
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function load(Expr $path, SourceFile $f, array $group): void
     {
@@ -334,7 +334,7 @@ final class Laravel implements Plugin
      * resource or group it registers.
      *
      * @param list<array{name: string, args: array<Node>, node: Expr}> $chain
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function chainCall(array $chain, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -342,10 +342,7 @@ final class Laravel implements Plugin
             $args = $call['args'];
             switch ($call['name']) {
                 case 'prefix':
-                    $p = Registry::string(Registry::arg($args, 0, 'prefix'));
-                    if ($p !== null) {
-                        $group['prefix'][] = $p;
-                    }
+                    $group['prefix'][] = self::prefix(Registry::arg($args, 0, 'prefix'));
                     break;
                 case 'controller':
                     $group['controller'] = self::controller(Registry::arg($args, 0, 'controller'), $sym);
@@ -363,19 +360,21 @@ final class Laravel implements Plugin
                             }
                             return;
                         }
+                        $prefix = '';
                         foreach ($first->items as $item) {
                             $key = $item !== null ? Registry::string($item->key) : null;
-                            if ($key === 'prefix') {
-                                $p = Registry::string($item->value);
-                                if ($p !== null) {
-                                    $group['prefix'][] = $p;
-                                }
+                            if ($item !== null && ($item->unpack || ($item->key !== null && $key === null))) {
+                                // Such an item may set the prefix; a later literal `prefix` replaces it.
+                                $prefix = null;
+                            } elseif ($key === 'prefix') {
+                                $prefix = self::prefix($item->value);
                             } elseif ($key === 'controller') {
                                 $group['controller'] = self::controller($item->value, $sym);
                             } elseif ($key === 'namespace') {
                                 $group['namespace'] = $this->namespace($group['namespace'], $item->value, $sym);
                             }
                         }
+                        $group['prefix'][] = $prefix;
                         $routes = Registry::arg($args, 1, 'routes');
                     }
                     $group['nested'] = true;
@@ -410,10 +409,31 @@ final class Laravel implements Plugin
     }
 
     /**
+     * Returns the path that a group's prefix gives: empty for none or for
+     * `null`, and null when it is no literal string.
+     */
+    private static function prefix(?Expr $e): ?string
+    {
+        if ($e === null || ($e instanceof Expr\ConstFetch && strtolower($e->name->toString()) === 'null')) {
+            return '';
+        }
+        return Registry::string($e);
+    }
+
+    /**
+     * Counts a route that stays out because the prefix of a group around it
+     * is one that the plugin cannot read.
+     */
+    private function unreadPrefix(): void
+    {
+        $this->reg->miss('Laravel routes under a prefix that the laravel plugin cannot read, such as a call to config(), stay out: %d.');
+    }
+
+    /**
      * Adds one route for each HTTP method.
      *
      * @param list<string> $methods
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function route(array $methods, ?Expr $uri, ?Expr $action, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -421,11 +441,17 @@ final class Laravel implements Plugin
         if ($path === null || $methods === [] || $this->scan) {
             return;
         }
-        $full = Registry::join([...$group['prefix'], $path]);
         [$handler, $inline] = $this->action($action, $sym, $ctx, $group);
         if ($handler === null) {
             return;
         }
+        if (in_array(null, $group['prefix'], true)) {
+            foreach ($methods as $ignored) {
+                $this->unreadPrefix();
+            }
+            return;
+        }
+        $full = Registry::join([...$group['prefix'], $path]);
         foreach ($methods as $method) {
             $this->reg->add('laravel', 'http', $method . ' ' . $full, $handler, $sym, $f, $node->getStartLine(), ['method' => $method, 'path' => $full], $inline);
         }
@@ -435,7 +461,7 @@ final class Laravel implements Plugin
      * Resolves a route's action to the ID of its handler, and whether it
      * serves inline; counts an action that resolves to nothing.
      *
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      * @return array{0: ?string, 1: bool}
      */
     private function action(?Expr $action, ?Sym $sym, NameCtx $ctx, array $group): array
@@ -557,7 +583,7 @@ final class Laravel implements Plugin
      * @param string $kind The method that registers one entry, such as `apiresource`.
      * @param array<Node> $args
      * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function resources(string $kind, array $args, array $rest, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -595,7 +621,7 @@ final class Laravel implements Plugin
      *
      * @param string $kind The method of Route, in lower case.
      * @param list<array{name: string, args: array<Node>, node: Expr}> $rest
-     * @param array{prefix: list<string>, controller: ?string, namespace: string|false|null, nested: bool} $group
+     * @param array{prefix: list<?string>, controller: ?string, namespace: string|false|null, nested: bool} $group
      */
     private function resource(string $kind, ?Expr $nameExpr, ?Expr $controller, ?Expr $array, array $rest, Expr $node, SourceFile $f, ?Sym $sym, NameCtx $ctx, array $group): void
     {
@@ -660,6 +686,10 @@ final class Laravel implements Plugin
             $m = $this->reg->r->method($cls, $action);
             if ($m === null) {
                 $lacking[$action] = true;
+                continue;
+            }
+            if (in_array(null, $group['prefix'], true)) {
+                $this->unreadPrefix();
                 continue;
             }
             // A shallow route that names one item leaves the parents out.

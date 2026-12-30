@@ -69,10 +69,15 @@ final class TypeParser
      * @param array<string, true> $known The class-likes of the project, by fully qualified name as declared.
      */
     public function __construct(
+        /** The namespace and `use` statements that resolve class names. */
         private NameCtx $ctx,
+        /** The class that `self` names, or null. */
         private ?string $self = null,
+        /** The class that `parent` names, or null. */
         private ?string $parent = null,
+        /** @var array<string, true> The lower-case names that `@template` declares. */
         private array $templates = [],
+        /** @var array<string, true> The class-likes of the project, by fully qualified name. */
         private array $known = [],
     ) {
     }

@@ -21,8 +21,12 @@ final class Resolver
      *
      * @param bool $tests True to find the classes of the test files too, which the map leaves out.
      */
-    public function __construct(public Index $index, private bool $tests = false)
-    {
+    public function __construct(
+        /** The symbols that names resolve against. */
+        public Index $index,
+        /** True when the resolver also knows the classes of the test files. */
+        private bool $tests = false,
+    ) {
     }
 
     /**

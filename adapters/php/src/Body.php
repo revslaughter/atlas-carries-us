@@ -46,11 +46,16 @@ final class Body
      * @param Sym|null $cls The class whose `$this`, `self` and `static` the code means.
      */
     public function __construct(
+        /** The resolver that types the values and finds members. */
         private Resolver $r,
+        /** @var array<Node> The statements of the body. */
         private array $stmts,
         array $params,
+        /** The class whose `$this`, `self` and `static` the code means. */
         private ?Sym $cls,
+        /** The file that holds the code. */
         private SourceFile $file,
+        /** The parser of the types that PHPDoc tags name. */
         private TypeParser $types,
     ) {
         foreach ($params as $p) {

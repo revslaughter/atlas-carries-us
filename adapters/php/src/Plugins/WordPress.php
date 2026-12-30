@@ -11,8 +11,10 @@ use Acu\Php\Index;
 use Acu\Php\NameCtx;
 use Acu\Php\SourceFile;
 use Acu\Php\Sym;
+use Acu\Php\Walk;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\NodeFinder;
 
 /**
  * Finds WordPress actions and filters.
@@ -25,36 +27,57 @@ final class WordPress implements Plugin
     /** The registry that collects the entry points. */
     private Registry $reg;
 
+    /** @var array<int, true> The hook calls read so far, by object ID. */
+    private array $read = [];
+
     /**
-     * Finds the hooks in every mapped file and function body.
+     * Finds the hooks in every mapped file and function body, at any depth:
+     * in a closure, a condition, a loop or any other expression. It counts
+     * the hooks in code that makes no symbol.
      */
     public function run(Registry $reg, array $options): void
     {
         $this->reg = $reg;
         foreach ($reg->bodies() as [$f, $stmts, $sym, $ctx]) {
-            foreach (Registry::expressions($stmts) as $s) {
-                if ($s->expr instanceof Expr\FuncCall) {
-                    $this->hook($s->expr, $f, $sym, $ctx);
+            Walk::nodes($stmts, function (Node $n) use ($f, $sym, $ctx): void {
+                if ($n instanceof Expr\FuncCall && self::word($n) !== null) {
+                    $this->read[spl_object_id($n)] = true;
+                    $this->hook($n, $f, $sym, $ctx);
+                }
+            });
+        }
+        $finder = new NodeFinder();
+        foreach ($reg->r->index->files as $f) {
+            foreach ($finder->findInstanceOf($f->stmts, Expr\FuncCall::class) as $call) {
+                if (self::word($call) !== null && !isset($this->read[spl_object_id($call)])) {
+                    $reg->miss('WordPress hooks in code that makes no symbol, such as an anonymous class, stay out: %d.');
                 }
             }
         }
     }
 
     /**
-     * Adds one hook, when a call registers one.
+     * Returns the word that a call's entry takes, `action` or `filter`, or
+     * null when the call registers no hook.
+     */
+    private static function word(Expr\FuncCall $call): ?string
+    {
+        if (!$call->name instanceof Node\Name || $call->isFirstClassCallable()) {
+            return null;
+        }
+        return self::HOOKS[strtolower($call->name->getLast())] ?? null;
+    }
+
+    /**
+     * Adds the hook that a call registers, or counts one that stays out.
      */
     private function hook(Expr\FuncCall $call, SourceFile $f, ?Sym $sym, NameCtx $ctx): void
     {
-        if (!$call->name instanceof Node\Name) {
-            return;
-        }
-        $word = self::HOOKS[strtolower($call->name->getLast())] ?? null;
-        if ($word === null) {
-            return;
-        }
+        $word = self::word($call);
         $hook = Registry::string(Registry::arg($call->args, 0, 'hook_name'), $ctx, $sym?->owner);
         $callback = Registry::arg($call->args, 1, 'callback');
         if ($hook === null || $callback === null) {
+            $this->reg->miss('WordPress hooks whose name or callback argument the wordpress plugin cannot read, such as a variable, stay out: %d.');
             return;
         }
         if ($callback instanceof Expr\Closure || $callback instanceof Expr\ArrowFunction) {

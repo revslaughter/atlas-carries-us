@@ -47,8 +47,12 @@ final class Extract
     /**
      * Prepares a run over one project.
      */
-    private function __construct(private Project $p, private Index $index)
-    {
+    private function __construct(
+        /** The project that the run reads. */
+        private Project $p,
+        /** The symbols and units of the project. */
+        private Index $index,
+    ) {
         $this->r = new Resolver($index);
     }
 

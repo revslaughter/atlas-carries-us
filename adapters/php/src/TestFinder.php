@@ -25,8 +25,11 @@ final class TestFinder
     /**
      * Prepares to read the test files of a project.
      */
-    public function __construct(private Project $p, Index $index)
-    {
+    public function __construct(
+        /** The project whose test files the finder reads. */
+        private Project $p,
+        Index $index,
+    ) {
         $this->r = new Resolver($index, true);
     }
 

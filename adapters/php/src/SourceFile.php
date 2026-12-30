@@ -40,9 +40,13 @@ final class SourceFile
      * @param bool $isTest True when the file matches the test globs; it stays off the map.
      */
     public function __construct(
+        /** The path from the repository root. */
         public string $path,
+        /** The path from the root that the run maps. */
         public string $rel,
+        /** The text of the file. */
         public string $code,
+        /** True when the file matches the test globs. */
         public bool $isTest,
     ) {
     }
