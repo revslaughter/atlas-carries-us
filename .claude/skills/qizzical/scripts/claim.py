@@ -4,6 +4,8 @@
     qizzical claim start ISSUE                       set status:in-progress on a WP
     qizzical claim review PR                         a reviewer starts on the PR head
     qizzical claim fix PR [--relabel MODEL]          an implementer starts a fix round
+    qizzical claim done PR                           the fix round ended with no commit:
+                                                     the PR gets a new review
     qizzical claim decision PR                       the PR waits for the developer
     qizzical claim release REF [--relabel MODEL]     the agent stopped with no result:
                                                      free the work again
@@ -20,9 +22,9 @@ they ask. When no fix round is due, `next` starts one, also on an approved PR.
 `orchestrate-next.py` prints the claim of each action that starts an agent.
 Run the claim, then start the agent. A PR claim is one comment
 `<!-- claim:KIND head=SHA -->` (ghlib.CLAIM). It ends by itself: a review
-claim at the next verdict, a fix claim at the next push, any claim without a
-result after ghlib.CLAIM_HOURS (a decision waits for the developer as long
-as it takes). `--relabel` also moves the WP (of the PR, or the issue itself)
+claim at the next verdict, a fix claim at the next push or at `claim done`,
+any claim without a result after ghlib.CLAIM_HOURS (a decision waits for the
+developer as long as it takes). `--relabel` also moves the WP (of the PR, or the issue itself)
 to `model:MODEL` and logs `Decision: relabel.` on its issue (process 4.8):
 use `release N --relabel sonnet` when a haiku implementer returns a model
 escalation request.
@@ -109,7 +111,7 @@ def remark(n, quote):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("kind", choices=["start", "review", "fix", "decision", "release", "decide", "remark"])
+    ap.add_argument("kind", choices=["start", "review", "fix", "done", "decision", "release", "decide", "remark"])
     ap.add_argument("ref", help="the issue (start) or PR number; '#' and 'PR' are allowed")
     ap.add_argument("result", nargs="?", choices=["fix", "overrule"],
                     help="for decide: the developer's answer")

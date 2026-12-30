@@ -42,7 +42,9 @@ that its "Depends on" section names. The links are the dependencies
 (.claude/skills/qizzical/docs/process.md section 3.1).
 
 "priority" is p0, p1, p2, or p3 (or "none" to clear it). Setting it removes
-the other priority labels. "close" is "completed" or "not_planned".
+the other priority labels. "close" is "completed" or "not_planned". An entry
+with "close" also removes every `status:*` label of the issue, when the issue
+is closed already too.
 
 "wp" turns a non-WP issue into a work package in place: the title gets the
 next free `[WP-NN]` prefix, the body becomes the WP sections followed by the
@@ -57,13 +59,30 @@ true sets the label `needs-L2`, false removes it. Every "wp" entry holds
 existing WP can hold "l2" at the top level, beside "issue"; `apply` refuses
 that key on an issue that is not a WP.
 
+`apply` refuses the whole plan when a "wp" entry owns a tracked file that
+matches the `contract` setting and the issue would not have the label
+`contract` (put it in "add"). For an issue that is a WP already, the Owned
+files of its current body count.
+
 The snapshot ends with the orchestrator's state (reference/run.md): each
 open WP as blocked, ready, in progress, in review (with its PR), or
 escalated, and each `status:*` label that disagrees. Only /qizzical owns
 `status:*` labels, so only it passes --fix-status, which sets the label
-that the snapshot computed. Two cases need a person, and the flag leaves
-them alone: `status:in-review` with no open PR, and `status:in-progress`
-(the snapshot cannot see a running agent).
+that the snapshot computed. One case needs a person, and the flag leaves it
+alone: `status:in-review` with no open PR.
+
+`apply` ends with the same computation and the same writes as --fix-status,
+for the WPs that the plan touched only: the issue of each "issues" entry,
+each issue of "open", and each WP that depends on an issue that the plan
+closes. It prints `#N: status:<state>` for each change. A dry run prints the
+changes and makes none; an issue that "open" has yet to create shows as
+`#new`. Every other WP keeps its label.
+
+`status:in-progress` with no open PR is stale when the event that set the
+label is older than ghlib.CLAIM_HOURS: the snapshot flags it with its age,
+and --fix-status sets `status:ready`, or `status:blocked` when a blocker is
+open. The snapshot cannot see a running agent, so the age alone decides.
+A younger label, or events that cannot be read, change nothing.
 
 Dependencies are GitHub's blocked-by links. A WP is blocked while one of
 its blockers is open; a closed blocker no longer blocks, whatever the close
@@ -434,6 +453,36 @@ def finish_flags(rows, prs):
                                       + (f" (has {', '.join(have)})" if have else ""))
 
 
+def label_since(number, label):
+    """When the newest event set `label` on the issue, or None when no event
+    says so or the events cannot be read."""
+    try:
+        events = ghlib.pages(f"issues/{number}/events")
+    except (SystemExit, ValueError):  # ghlib.gh exits on a failed call
+        return None
+    return max((e["created_at"] for e in events if e.get("event") == "labeled"
+                and (e.get("label") or {}).get("name") == label), default=None)
+
+
+def flag_stale_starts(rows, now):
+    """Flag each WP that holds `status:in-progress` with no open PR for longer
+    than ghlib.CLAIM_HOURS, and set its "status_fix". Run after finish_flags.
+    Only the events of those WPs are read."""
+    for r in rows:
+        if r.get("wp_state") != "in-progress" or r.get("pr"):
+            continue
+        since = label_since(r["number"], "status:in-progress")
+        if since is None:
+            continue
+        age = ghlib.hours_between(since, now)
+        if age <= ghlib.CLAIM_HOURS:
+            continue
+        want = "status:blocked" if r["open_deps"] else "status:ready"
+        r["status_fix"] = want
+        r["flags"].append(f"stale status:in-progress: set {int(age)}h ago, no open PR; "
+                          f"should be {want}")
+
+
 def prio_key(r):
     p = r["priority"]
     return (p if p else "p9", r["number"])
@@ -468,6 +517,7 @@ def cmd_snapshot(args):
     rows = build(issues, fetch_links(issues))
     prs = fetch_open_prs()
     finish_flags(rows, prs)
+    flag_stale_starts(rows, now_stamp())
     open_rows = [r for r in rows if r["state"] == "open"]
     next_wp = next_wp_number(issues)
     freezes = ghlib.freezes_of(issues)
@@ -600,14 +650,18 @@ def print_state(open_rows):
         print(f"    #{r['number']:<4} {r['status_note']}: decide by hand")
 
 
-def fix_status(open_rows, out=sys.stdout):
+def fix_status(open_rows, out=None, dry_run=False):
     """Set the computed status:* label on each WP whose label disagrees.
-    Only /qizzical runs this."""
+    Only /qizzical runs this (`snapshot --fix-status` and `apply`). A dry run
+    prints the changes only; a number below 1 is an issue not yet created."""
     for r in open_rows:
         want = r.get("status_fix")
         if not want:
             continue
         n = r["number"]
+        if dry_run:
+            print(f"#{n if n > 0 else 'new'}: {want} (dry run)", file=out)
+            continue
         ghlib.api(f"issues/{n}/labels", "POST", {"labels": [want]})
         for lab in r["labels"]:
             if lab.startswith("status:") and lab != want:
@@ -835,27 +889,39 @@ def issue_body(text):
 
 def apply_open(entries, open_titles, dry_run):
     """Create the issues of the plan's "open" list. `open_titles` is
-    {title: number} of the open issues; a title in it is not opened again."""
+    {title: number} of the open issues; a title in it is not opened again.
+    Returns (numbers of the open issues that had the title, issues made). A
+    dry run returns each issue that it would make, with a number below 1."""
+    there, made_issues = [], []
     for e in entries:
         title = e["title"].strip()
         labels = list(e.get("labels", []))
         if title in open_titles:
             print(f"open {title[:60]!r}: #{open_titles[title]} is open with this title; no change")
+            there.append(open_titles[title])
             continue
         print(f"open {title[:60]!r}" + (f" labels {','.join(labels)}" if labels else "")
               + (" (dry run)" if dry_run else ""))
-        if dry_run:
-            continue
-        made = ghlib.api("issues", "POST",
-                         {"title": title, "body": issue_body(e["body"]), "labels": labels})
-        open_titles[title] = made["number"]
-        print(f"opened #{made['number']}: {title[:60]}")
+        number = -len(made_issues)
+        if not dry_run:
+            number = ghlib.api("issues", "POST", {
+                "title": title, "body": issue_body(e["body"]), "labels": labels})["number"]
+            open_titles[title] = number
+            print(f"opened #{number}: {title[:60]}")
+        stamp = now_stamp()
+        made_issues.append({
+            "number": number, "title": title, "body": issue_body(e["body"]), "state": "open",
+            "labels": [{"name": lab} for lab in labels], "created_at": stamp,
+            "updated_at": stamp, "comments": 0})
+    return there, made_issues
 
 
 def apply_close_pr(entries, prs, comments, dry_run, now):
     """Close the PRs of the plan's "close_pr" list. `prs` and `comments` are
     {number: pull request} and {number: [comment]}. Never merges, never
-    reopens."""
+    reopens. Returns the numbers of the PRs that it closes (or, in a dry run,
+    would close)."""
+    closed = set()
     for e in entries:
         n = e["pr"]
         pr = prs[n]
@@ -871,12 +937,14 @@ def apply_close_pr(entries, prs, comments, dry_run, now):
         post = not any(c.get("body") == body for c in comments[n])
         print(f"PR #{n}: " + ("comment; " if post else "") + "close, no merge"
               + (" (forced)" if e.get("force") else "") + (" (dry run)" if dry_run else ""))
+        closed.add(n)
         if dry_run:
             continue
         if post:
             ghlib.api(f"issues/{n}/comments", "POST", {"body": body})
         ghlib.api(f"pulls/{n}", "PATCH", {"state": "closed"})
         print(f"closed PR #{n}")
+    return closed
 
 
 def wp_change(issue, wp, number):
@@ -913,6 +981,49 @@ def l2_labels(want, entry):
     return want
 
 
+def contract_errors(entry, issue):
+    """The error of a "wp" entry whose WP edits a contract file and would not
+    have the label `contract`, as a list (empty when there is none)."""
+    wp = entry.get("wp")
+    if not wp:
+        return []
+    have = {l["name"] for l in issue["labels"]}
+    if "contract" in (have | set(entry.get("add", []))) - set(entry.get("remove", [])):
+        return []
+    # An issue that is a WP already keeps its body; a conversion gets the plan's.
+    conv = wp_change(issue, {"body": wp.get("body") or ""}, 0)
+    body = conv[1] if conv else issue.get("body")
+    files = closure.owned_contracts(ghlib.section(body, "Owned files") or "")
+    if not files:
+        return []
+    return [f"#{entry['issue']}: owns contract file(s) {', '.join(files)} "
+            "and lacks the label `contract` (add it in the entry's \"add\")"]
+
+
+def apply_status(issues, links, touched, closed, closed_prs, dry_run):
+    """Set the status:* labels of the WPs that a plan touched, as
+    `snapshot --fix-status` does. `issues` and `links` are the backlog as the
+    plan leaves it: computed, not read back, so that a dry run sees it too and
+    the lagging dependency summary does not count. `touched` is the set of
+    issue numbers that the plan names; a WP that depends on an issue in
+    `closed` joins it. A real run reads the labels of those WPs again, so
+    that it keeps a status that /qizzical set meanwhile."""
+    rows = build(issues, links)
+    touched = touched | {r["number"] for r in rows if closed & set(r["deps"])}
+    wps = {r["number"] for r in rows
+           if r["number"] in touched and r["state"] == "open" and r["kind"] == "wp"}
+    if not wps:
+        return
+    if not dry_run:
+        issues = [dict(i, labels=ghlib.api(f"issues/{i['number']}")["labels"])
+                  if i["number"] in wps else i for i in issues]
+        rows = build(issues, links)
+    rows = [r for r in rows if r["number"] in wps]
+    finish_flags(rows, [p for p in fetch_open_prs() if p["number"] not in closed_prs])
+    flag_stale_starts(rows, now_stamp())
+    fix_status(sorted(rows, key=lambda r: r["number"]), dry_run=dry_run)
+
+
 def cmd_apply(args):
     with open(args.plan) as f:
         plan = json.load(f)
@@ -940,6 +1051,7 @@ def cmd_apply(args):
             names = {l["name"] for l in issues[e["issue"]]["labels"]}
             if any(n.startswith("upstream") for n in names):
                 errs.append(f"#{e['issue']}: upstream issues are a human's")
+            errs += contract_errors(e, issues[e["issue"]])
             if "l2" in e and "wp" not in names:
                 errs.append(f"#{e['issue']}: l2 at the top is for an existing WP; "
                             "convert the issue with a wp entry")
@@ -953,10 +1065,9 @@ def cmd_apply(args):
 
     closing = [e["issue"] for e in entries
                if e.get("close") and issues[e["issue"]]["state"] == "open"]
-    everything = (fetch_issues()
-                  if closing or opens
-                  or any("wp" in e or "blocked_by" in e for e in entries) else [])
-    close_links = fetch_links(everything) if closing else {}
+    everything = fetch_issues() if entries or opens else []
+    all_links = fetch_links(everything)
+    after = {}  # {number: issue as the plan leaves it}
     by_num = {i["number"]: i for i in everything}
     by_id = id_index(everything)
     unknown = [f"#{e['issue']}: blocked_by #{d} is not an issue"
@@ -975,6 +1086,8 @@ def cmd_apply(args):
                 want.add(PRIORITY[e["priority"]][0])
         want |= set(e.get("add", []))
         want -= set(e.get("remove", []))
+        if e.get("close"):  # a closed issue holds no status:* label
+            want = {l for l in want if not l.startswith("status:")}
 
         conv = wp_change(issue, e["wp"], next_wp) if e.get("wp") else None
         if conv:
@@ -989,8 +1102,10 @@ def cmd_apply(args):
         if conv:
             named, _ = text_deps({"number": n, "body": conv[1]}, by_id)
             links |= {d for d in named if d in by_num and by_num[d]["state"] == "open"}
+        blockers = None
         if links:
-            links -= {b["number"] for b in ghlib.pages(f"issues/{n}/dependencies/blocked_by")}
+            blockers = ghlib.pages(f"issues/{n}/dependencies/blocked_by")
+            links -= {b["number"] for b in blockers}
 
         comment = None
         if e.get("comment"):
@@ -998,6 +1113,14 @@ def cmd_apply(args):
             if issue["comments"] and any(
                     c["body"] == comment for c in ghlib.pages(f"issues/{n}/comments")):
                 comment = None
+
+        after[n] = dict(issue, labels=[{"name": lab} for lab in sorted(want)])
+        if conv:
+            after[n]["title"], after[n]["body"] = conv
+        if e.get("close"):
+            after[n]["state"] = "closed"
+        if blockers is not None:
+            all_links = {**all_links, n: blockers + [by_num[d] for d in sorted(links)]}
 
         actions = []
         if conv:
@@ -1020,7 +1143,7 @@ def cmd_apply(args):
                 print(w.replace("closure: ", f"closure: #{n} ", 1))
         if e.get("close") and issue["state"] == "open":
             # Warn only: a close is never refused (the same lines in a dry run and a real run).
-            for w in close_warnings(n, everything, close_links, set(closing)):
+            for w in close_warnings(n, everything, all_links, set(closing)):
                 print(w)
         if not actions:
             print(f"#{n}: no change")
@@ -1036,6 +1159,8 @@ def cmd_apply(args):
         if want - have:
             ghlib.api(f"issues/{n}/labels", "POST", {"labels": sorted(want - have)})
         for lab in sorted(have - want):
+            if e.get("close") and lab.startswith("status:"):
+                continue  # removed after the close
             ghlib.api(f"issues/{n}/labels/{urllib.parse.quote(lab, safe='')}", "DELETE")
         for d in sorted(links):
             # The API takes the blocker's internal id, not its number.
@@ -1045,13 +1170,28 @@ def cmd_apply(args):
         if e.get("close") and issue["state"] == "open":
             ghlib.api(f"issues/{n}", "PATCH",
                 {"state": "closed", "state_reason": e["close"]})
+        if e.get("close"):
+            # Read again: /qizzical can change a status:* label after the first read.
+            for lab in ghlib.api(f"issues/{n}")["labels"]:
+                if lab["name"].startswith("status:"):
+                    name = urllib.parse.quote(lab["name"], safe="")
+                    ghlib.api(f"issues/{n}/labels/{name}", "DELETE")
 
     open_titles = {}
     for i in reversed(everything):
         if i["state"] == "open":
             open_titles[i["title"].strip()] = i["number"]
-    apply_open(opens, open_titles, args.dry_run)
-    apply_close_pr(close_prs, prs, pr_comments, args.dry_run, now_stamp())
+    there, made = apply_open(opens, open_titles, args.dry_run)
+    closed_prs = apply_close_pr(close_prs, prs, pr_comments, args.dry_run, now_stamp())
+
+    backlog = made + [after.get(i["number"], i) for i in everything]
+    state = {i["number"]: i for i in backlog}
+    apply_status(
+        backlog,
+        {n: [state.get(b["number"], b) for b in bs] for n, bs in all_links.items()},
+        set(after) | set(there) | {i["number"] for i in made},
+        {e["issue"] for e in entries if e.get("close")},
+        closed_prs, args.dry_run)
 
 
 def main():
@@ -1060,9 +1200,12 @@ def main():
     s = sub.add_parser("snapshot")
     s.add_argument("--json", action="store_true")
     s.add_argument("--fix-status", action="store_true",
-                   help="set the computed status:* labels (/qizzical only)")
+                   help="set the computed status:* labels of every WP (/qizzical only); "
+                        "`apply` does this for the WPs that its plan touched")
     s.set_defaults(fn=cmd_snapshot)
-    a = sub.add_parser("apply")
+    apply_help = ("apply the agreed plan, then set the status:* labels of the WPs that it "
+                  "touched, as `snapshot --fix-status` does for every WP")
+    a = sub.add_parser("apply", help=apply_help, description=apply_help)
     a.add_argument("plan")
     a.add_argument("--dry-run", action="store_true")
     a.set_defaults(fn=cmd_apply)

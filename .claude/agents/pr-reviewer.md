@@ -89,17 +89,20 @@ After the layer-1 checks:
 
 1. Paste the output of `l2-precheck.py` and accept or reject each line in
    one phrase.
-2. Contracts: the PR uses the merged contracts (the `contract` setting)
+2. Run `.claude/skills/qizzical/scripts/pr-guard.py --pr <n>` before you
+   report the checks as passing. A failure is a blocking `check-fails`
+   finding.
+3. Contracts: the PR uses the merged contracts (the `contract` setting)
    exactly. On a PR that changes one, classify it: `contract=additive` only
    when it only adds and keeps every signature and behaviour, else
    `contract=breaking`.
-3. Security, concurrency, and the consistency with merged WPs and other open
+4. Security, concurrency, and the consistency with merged WPs and other open
    PRs into the same base.
-4. The riskiest path of the diff has a test.
-5. An `audit:fix` issue: the finding's reproduction is a regression test that
+5. The riskiest path of the diff has a test.
+6. An `audit:fix` issue: the finding's reproduction is a regression test that
    fails at the audit tag and passes on the head.
-6. Triage the L1 comment, when one exists: accept or reject each finding.
-7. For each blocking finding, write `needs decision: yes` only when the fix
+7. Triage the L1 comment, when one exists: accept or reject each finding.
+8. For each blocking finding, write `needs decision: yes` only when the fix
    needs a file only the developer grants, a change to a merged contract or a
    rule, a change to the WP's goal, or a choice between fixes with different
    results for users. Else `needs decision: no`. More than one possible fix is

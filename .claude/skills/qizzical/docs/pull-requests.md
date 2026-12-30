@@ -80,6 +80,7 @@ Fill in every section. If a section does not apply, write "None." Do not
 delete it.
 
 **Draft first.** An agent opens its PR as a draft. CI does not run on a draft.
+An agent opens it with `gh api repos/{owner}/{repo}/pulls` (`-F draft=true`), never `gh pr create`, which fails in cloud sessions.
 Each PR gets one reviewer: L1, or L2 in its place when the WP has `needs-L2`.
 The orchestrator marks the PR ready after that reviewer approves
 (`.claude/skills/qizzical/docs/process.md` sections 4.3 to 4.5, and 4.11). A person can open a PR as ready

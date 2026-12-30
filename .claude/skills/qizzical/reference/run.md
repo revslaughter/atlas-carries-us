@@ -35,17 +35,27 @@ each judgment.
    6. `rerun-guard`: run `.claude/skills/qizzical/scripts/qizzical rerun-guard PR`. If it
       fails, add the PR to the list for the developer.
    7. `wait`: an agent or CI runs on it. Do nothing.
-3. An implementer returned a request instead of a PR:
+3. An implementer returned a request, or `no commit`:
    1. A model escalation request (a haiku WP): run
       `.claude/skills/qizzical/scripts/qizzical claim release N --relabel sonnet`. `next` starts it again.
    2. Any other request (scope, contract, test change): run
       `.claude/skills/qizzical/scripts/qizzical claim release N`, and add the request to the list for the
       developer.
+   3. `no commit` after a `fix-round`: run
+      `.claude/skills/qizzical/scripts/qizzical claim done PR`. `next` starts a new review of the
+      same head. Do not run `claim release`: it starts the fix round again.
 4. When an agent ends, run step 1 again. When only `wait` and developer lines
    remain and no agent of yours runs, end your turn with no text, and run
    step 1 when you wake. Stop when the script prints `nothing to do`. It
    counts both limits: with the cycle limit met, it starts no WP and finishes
    the open PRs.
+5. Nothing wakes you when CI ends. So when only `wait ... CI` lines (and
+   developer lines) remain and no agent of yours runs, run
+   `.claude/skills/qizzical/scripts/qizzical wait PR` for the first such PR
+   in the background, and end your turn. Its end wakes you: run step 1. Add
+   the PR to the list for the developer when its line ends in `ci none` and
+   `next` still prints `wait` for it, or in `ci timeout` for the second time
+   on one head, and do not wait for that PR again.
 
 ## Rules
 

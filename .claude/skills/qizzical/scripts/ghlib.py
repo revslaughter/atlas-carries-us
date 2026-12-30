@@ -285,11 +285,15 @@ def ci_of(head, base=None, issues=()):
 # with the label `status:in-progress` instead.
 #   review    a reviewer runs on head SHA. A verdict after it ends it.
 #   fix       an implementer fixes head SHA. A push (a new head) ends it.
+#   done      the fix round on head SHA ended with no commit (a PR body edit
+#             or a reply only). It ends a fix claim and nothing else.
 #   decision  the developer decides head SHA. `qizzical decide` adds the
 #             result: `fix` (a fix round follows) or `overrule` (the
-#             reviewer's changes stand aside; gates 2 and 3 pass).
+#             reviewer's changes stand aside; gates 2 and 3 pass). The
+#             overrule outlasts a fix round with no commit
+#             (standing_overrule).
 #   release   the agent of the latest claim stopped without a result.
-CLAIM = re.compile(r"\A\s*<!-- claim:(review|fix|decision|release) head=([0-9a-f]{7,40})"
+CLAIM = re.compile(r"\A\s*<!-- claim:(review|fix|done|decision|release) head=([0-9a-f]{7,40})"
                    r"(?: result=(fix|overrule))? -->")
 CLAIM_HOURS = 3  # an older claim is stale: its agent is gone
 
@@ -305,6 +309,22 @@ def is_remark(comment):
         comment.get("author_association") in WRITERS
 
 
+# The merge approval of the developer (`qizzical approve`, not --grant-only).
+# It answers an escalation on the same head, so only a comment of a person with
+# write access counts.
+APPROVAL = re.compile(r"\A\s*<!-- approval head=([0-9a-f]{7,40}) -->")
+
+
+def approval_after(comments, head, since):
+    """True when a developer approval on `head` is newer than `since`."""
+    for c in comments:
+        m = APPROVAL.match(c.get("body") or "")
+        if m and (not head or head.startswith(m.group(1))) and \
+                c.get("author_association") in WRITERS and c["created_at"] > since:
+            return True
+    return False
+
+
 def claim_body(kind, head, result=None, quote=None):
     tail = f" result={result}" if result else ""
     body = f"<!-- claim:{kind} head={head}{tail} -->\nqizzical claim: {kind}" + \
@@ -317,13 +337,62 @@ def claim_body(kind, head, result=None, quote=None):
 
 def latest_claim(comments, head):
     """The latest claim comment on `head`, as dict(comment, kind, result), or
-    None. A `release` claim, and a claim on another head, give None."""
-    found = None
+    None. A `release` or `done` claim, and a claim on another head, give None."""
+    found = claims_on(comments, head)
+    return None if not found or found[-1]["kind"] in ("release", "done") else found[-1]
+
+
+def claims_on(comments, head):
+    """The claim comments on `head`, oldest first, as dict(comment, kind,
+    result). A `done` that does not follow a `fix` claim is left out: it must
+    not end the claim of a reviewer or of the developer."""
+    out = []
     for c in sorted(comments, key=lambda c: c["created_at"]):
         m = CLAIM.match(c.get("body") or "")
-        if m and (not head or head.startswith(m.group(2))):
-            found = dict(c, kind=m.group(1), result=m.group(3))
-    return None if found is None or found["kind"] == "release" else found
+        if m and (not head or head.startswith(m.group(2))) and \
+                (m.group(1) != "done" or (out and out[-1]["kind"] == "fix")):
+            out.append(dict(c, kind=m.group(1), result=m.group(3)))
+    return out
+
+
+def standing_overrule(comments, head):
+    """The developer's `overrule` claim that stands on `head`, or None. A fix
+    round with no commit keeps it, however its claim ends: the code did not
+    change. A later verdict, a later decision claim, or a `release` directly
+    after the decision ends it. A new head has no claim of it."""
+    over = previous = None
+    for c in claims_on(comments, head):
+        if c["kind"] == "decision":
+            over = c if c["result"] == "overrule" else None
+        elif c["kind"] == "release" and previous is over:
+            over = None
+        previous = c
+    latest, _ = verdicts(comments)
+    if over and all(v["created_at"] < over["created_at"] for v in latest.values()):
+        return over
+    return None
+
+
+def fix_done_at(comments, head):
+    """The time of the latest `done` claim on `head`, or None. An answer of
+    the developer after it (`qizzical decide`) takes its place: None."""
+    at = None
+    for c in claims_on(comments, head):
+        if c["kind"] == "done":
+            at = c["created_at"]
+        elif c["result"]:
+            at = None
+    return at
+
+
+def newest_branch(prefix):
+    """The remote branch that starts with `prefix` and has the newest commit,
+    or None."""
+    refs = api(f"git/matching-refs/heads/{urllib.parse.quote(prefix)}") or []
+    shas = {r["ref"][len("refs/heads/"):]: r["object"]["sha"] for r in refs}
+    if len(shas) < 2:
+        return next(iter(shas), None)
+    return max(shas, key=lambda b: api(f"commits/{shas[b]}")["commit"]["committer"]["date"])
 
 
 def pushed_at(head, commit):
@@ -332,6 +401,29 @@ def pushed_at(head, commit):
     suites = api(f"commits/{head}/check-suites")["check_suites"]
     stamps = sorted(s["created_at"] for s in suites)
     return stamps[0] if stamps else commit["commit"]["committer"]["date"]
+
+
+# A closing keyword with an issue number, anywhere in a PR body.
+CLOSING = re.compile(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b:?\s+#\d+", re.I)
+COACH_BRANCH = "qi/coach-"
+
+
+def is_coach_pr(pr):
+    """True for a PR of the coach (section 9.3): its head branch starts with
+    `qi/coach-` and its body closes no issue. No agent reviews it; the
+    developer merges or closes it."""
+    return ((pr.get("head") or {}).get("ref") or "").startswith(COACH_BRANCH) \
+        and not CLOSING.search(pr.get("body") or "")
+
+
+def developer_approval(labels, approved_reviews):
+    """How the developer approved the merge, or None. The delegate's approve
+    is not the developer's."""
+    if "human-approved" in labels:
+        return "label human-approved"
+    if approved_reviews:
+        return "approved by " + ", ".join(sorted(set(approved_reviews)))
+    return None
 
 
 def gate_human(labels, approved_reviews, l2=None, delegate=None, pushed_at=None):
@@ -347,10 +439,9 @@ def gate_human(labels, approved_reviews, l2=None, delegate=None, pushed_at=None)
     developer. A PR with both labels needs the developer."""
     if "needs-human" not in labels and "contract" not in labels:
         return True, "not needs-human"
-    if "human-approved" in labels:
-        return True, "label human-approved"
-    if approved_reviews:
-        return True, "approved by " + ", ".join(sorted(set(approved_reviews)))
+    developer = developer_approval(labels, approved_reviews)
+    if developer:
+        return True, developer
     if delegate and delegate["verdict"] == "approve" and (pushed_at is None or delegate["created_at"] >= pushed_at):
         return True, "approved by the delegate review"
     if "needs-human" in labels:

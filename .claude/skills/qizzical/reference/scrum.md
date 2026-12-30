@@ -52,7 +52,9 @@ the meeting. Do not change the script in the meeting.
 One priority label for each issue. `apply` removes the others. Use `wontfix`
 or `duplicate` with a close for an issue that will not be done. Epics and the
 `ci:billing` notice of `/qizzical` take no priority. `apply` refuses `status:*` labels (they belong to `/qizzical`)
-and issues with an `upstream*` label (a human sends those).
+and issues with an `upstream*` label (a human sends those). You do not set a
+`status:*` label: `apply` computes and sets it for the WPs that the plan
+touched.
 
 ## Meeting
 
@@ -165,7 +167,10 @@ and issues with an `upstream*` label (a human sends those).
    Add `needs-human` for a UI or design change, or the first definition of a
    contract. A change to a merged contract gets `contract` instead: the L2
    reviewer can approve an additive one (`.claude/skills/qizzical/docs/process.md`
-   section 6.3). A draft that
+   section 6.3). A WP that both defines a new contract and edits a merged
+   one gets `contract` and `needs-human`. Match the Owned files of each draft
+   against the `contract` setting: `apply` refuses a WP that owns an existing
+   contract file and lacks the label. A draft that
    you cannot fill from the code is not ready: make it p2 and say what is
    missing.
 5. **Present the plan as one table**, grouped by priority. Put it where the
@@ -214,7 +219,11 @@ and issues with an `upstream*` label (a human sends those).
    5. Run `.claude/skills/qizzical/scripts/scrum.py apply PLAN.json --dry-run`. Check the output
       against the table: each change to an issue, each issue to open, and
       each PR to close or skip. Then run it without `--dry-run`. It prints
-      the numbers of the new issues and of the closed PRs. Read its `closure:`
+      the numbers of the new issues and of the closed PRs. It ends with one
+      line `#N: status:<state>` for each `status:*` label that it sets: it
+      does what `snapshot --fix-status` does, for the WPs that the plan
+      touched (those it names or opens, and those that depend on an issue it
+      closes). A dry run prints these lines and changes nothing. Read its `closure:`
       warnings: an owned file whose existing test is not listed, an owned
       contract file whose charter file is not listed, and an owned file that
       many other files use. List each warned file in Owned files, or say why
@@ -224,6 +233,8 @@ and issues with an `upstream*` label (a human sends those).
    1. "without priority" counts only issues that you left on purpose.
    2. "p0 or p1 but not a WP" is 0.
    3. The orchestrate queue starts with the p0 and p1 WPs.
+   4. "status labels to fix" is `none`. A WP that the plan did not touch can
+      still show there; leave it to `/qizzical`.
 
    Then say in one line:
    `Plan applied. Queue: #A, #B, #C. Run /qizzical to start.`

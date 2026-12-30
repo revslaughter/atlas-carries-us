@@ -4,12 +4,13 @@
     .claude/skills/qizzical/scripts/after-merge.py PR [--local-ci RESULT.json] [--dry-run]
 
 Each step prints one line: `done`, `nothing`, or `failed`. A rerun repeats
-nothing: a closed issue stays closed, a PR is listed in the ci:billing issue
-once, and the token report is posted once. --dry-run prints the steps and
-writes nothing.
+nothing: a closed issue stays closed, a removed label stays removed, a PR is
+listed in the ci:billing issue once, and the token report is posted once.
+--dry-run prints the steps and writes nothing.
 
     1. close the WP issue, if the merge did not (a merge into a branch other
-       than the default one)
+       than the default one), and remove its status:* labels, also when GitHub
+       closed it. A coach PR (section 9.3) has none: `nothing`
     2. close the phase epic when its last sub-issue closed
     3. list the open PRs that now conflict with their base
     4. list the PR in the ci:billing issue (section 4.10), with the jobs
@@ -27,6 +28,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -65,22 +67,42 @@ def close_issue(gh, dry, number, comment):
     return "done", f"closed #{number} as completed"
 
 
+def drop_status(gh, dry, issue, number):
+    """Remove every status:* label of the issue. Returns a text for each."""
+    out = []
+    for name in [l["name"] for l in issue.get("labels", [])]:
+        if not name.startswith("status:"):
+            continue
+        if dry:
+            out.append(f"would remove {name} from #{number}")
+            continue
+        gh.write(f"issues/{number}/labels/{urllib.parse.quote(name, safe='')}", "DELETE", None)
+        out.append(f"removed {name} from #{number}")
+    return out
+
+
 def step_wp_issue(gh, dry, pr, issues):
     if not issues:
+        if ghlib.is_coach_pr(pr):
+            return "nothing", "coach PR: it closes no issue"
         return "failed", "the PR body has no leading `Closes #N` line"
-    out = []
+    out, done = [], False
     for n in issues:
         issue = gh.get(f"issues/{n}")
         if issue is None:
             out.append(f"#{n} not found")
-        elif issue["state"] == "closed":
+            continue
+        if issue["state"] == "closed":
             out.append(f"#{n} already closed")
         else:
             base = pr["base"]["ref"]
             msg = (f"Closed by hand: PR #{pr['number']} merged into `{base}`, "
                    "where GitHub does not act on `Closes`.")
             out.append(close_issue(gh, dry, n, msg)[1])
-    done = any(o.startswith(("closed", "would close")) for o in out)
+            done = True
+        removed = drop_status(gh, dry, issue, n)
+        out += removed
+        done |= bool(removed)
     return ("done" if done else "nothing"), "; ".join(out)
 
 

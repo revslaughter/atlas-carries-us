@@ -6,9 +6,13 @@ sections 3.4 and 6.4).
     .claude/skills/qizzical/scripts/approve.py --issue N --quote "<answer>" --paths a,b [--glob] [--dry-run]
 
 1. Posts a PR comment that quotes the developer's answer. The comment holds
-   no review marker.
+   no review marker. Without --grant-only its first line is
+   `<!-- approval head=SHA -->`: on that head, it answers a delegate
+   escalation, so `qizzical next` goes on to the merge.
 2. Adds the label `human-approved` to the PR. This is the merge approval of
-   process section 3.4 (gate 4).
+   process section 3.4 (gate 4). It also moves the WP that the PR closes from
+   `status:escalated` to `status:in-review`, unless the latest L1 or L2
+   verdict is `changes`: an approval does not answer that.
 3. With --paths, records a scope grant on the issue that the PR closes (its
    one leading `Closes #N` line): it adds each path to the issue's "Owned
    files" section, and comments `Scope granted: <paths>. <reason>` on the
@@ -45,8 +49,10 @@ import argparse
 import os
 import re
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claim  # noqa: E402
 import ghlib  # noqa: E402
 
 LABEL = "human-approved"
@@ -93,9 +99,12 @@ def blockquote(text):
     return "\n".join(("> " + ln) if ln.strip() else ">" for ln in text.splitlines())
 
 
-def pr_comment(quote, paths=(), issue=None, label=True):
+def pr_comment(quote, paths=(), issue=None, label=True, sha=None):
+    """The quote comment on the PR. With `label`, it is a merge approval: its
+    first line is the marker of the head `sha` that `next` reads (ghlib.APPROVAL)."""
     head = "Developer approval" if label else "Developer scope grant (not a merge approval)"
-    lines = [f"{head}, recorded with `qizzical approve`. The developer's answer, word for word:",
+    lines = [f"<!-- approval head={sha} -->"] if label and sha else []
+    lines += [f"{head}, recorded with `qizzical approve`. The developer's answer, word for word:",
              "", blockquote(quote), ""]
     if label:
         lines.append(f"Label added: `{LABEL}`.")
@@ -139,8 +148,32 @@ def add_owned(body, paths, pr):
     return body[:start] + kept + new + tail + body[end:], added
 
 
+def unescalate(pr, pr_num, read_issue, read_comments):
+    """The writes that move each WP the PR closes out of `status:escalated`.
+    None when the latest L1 or L2 verdict is `changes`: the question stays open."""
+    escalated = []
+    for n in ghlib.closing_lines(pr.get("body")):
+        issue = read_issue(n) or {}
+        have = [l["name"] for l in issue.get("labels", [])]
+        if "status:escalated" in have:
+            escalated.append((n, have))
+    if not escalated:
+        return []
+    latest, _ = ghlib.verdicts(read_comments(pr_num))
+    reviews = sorted((latest[k] for k in ("L1", "L2") if k in latest), key=lambda c: c["created_at"])
+    if reviews and reviews[-1]["verdict"] == "changes":
+        return []
+    writes = []
+    for n, have in escalated:
+        add, drop = claim.label_ops(have, "status:in-review", "status:")
+        if add:
+            writes.append(("POST", f"issues/{n}/labels", {"labels": add}))
+        writes += [("DELETE", f"issues/{n}/labels/{urllib.parse.quote(lab, safe='')}", None) for lab in drop]
+    return writes
+
+
 def plan(pr_num, quote, raw_paths, read_pr=None, read_issue=None, grant_only=False,
-         issue_num=None, allow_glob=False):
+         issue_num=None, allow_glob=False, read_comments=None):
     """Check everything and return the list of writes: (method, path, body).
     Give either pr_num or issue_num (a grant before a PR exists). With
     grant_only, or with issue_num, no label is added.
@@ -155,6 +188,7 @@ def plan(pr_num, quote, raw_paths, read_pr=None, read_issue=None, grant_only=Fal
     paths = split_paths(raw_paths, allow_glob) if raw_paths is not None else []
     read_pr = read_pr or (lambda n: ghlib.api(f"pulls/{n}", missing_ok=True))
     read_issue = read_issue or (lambda n: ghlib.api(f"issues/{n}", missing_ok=True))
+    read_comments = read_comments or (lambda n: ghlib.pages(f"issues/{n}/comments"))
     if pr_num is not None:
         pr = read_pr(pr_num)
         if not pr:
@@ -178,9 +212,11 @@ def plan(pr_num, quote, raw_paths, read_pr=None, read_issue=None, grant_only=Fal
     if pr_num is None:
         return writes_after
     writes = [("POST", f"issues/{pr_num}/comments",
-               {"body": pr_comment(quote, paths, issue_num, label=not grant_only)})]
+               {"body": pr_comment(quote, paths, issue_num, label=not grant_only,
+                                       sha=pr["head"]["sha"])})]
     if not grant_only:
         writes.append(("POST", f"issues/{pr_num}/labels", {"labels": [LABEL]}))
+        writes += unescalate(pr, pr_num, read_issue, read_comments)
     return writes + writes_after
 
 
