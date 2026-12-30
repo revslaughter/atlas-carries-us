@@ -62,6 +62,8 @@ public static class PartTests
         ("a route builder in a field or property keeps its MapGroup prefix, or a note counts it", HeldBuilders),
         ("an unbound Map call on no route builder gives no entry point", UnboundMapElsewhere),
         ("an unbound Map call on a route builder keeps its entry point", UnboundMapOnBuilder),
+        ("an application builder that passes through a package still makes routes", BuilderThroughPackage),
+        ("a note counts a Map call on a class with an unresolved base or interface", UnresolvedBase),
         ("a route keeps the prefix of a MapGroup call on a receiver of unknown type", GroupOnUnknownType),
         ("overloads on one line get IDs of their own", OverloadsOnOneLine),
         ("a test project takes no file from the project that shares its folder", SharedFolder),
@@ -426,6 +428,53 @@ public static class PartTests
         """, doc => Check.Equal(
             "http:DELETE /v/chain http:GET /api/books http:GET /bound http:POST /direct",
             Routes(doc), "the entry points"));
+
+    /// <summary>Maps routes on an application whose builder passes through a method of a package that is not restored.</summary>
+    private static void BuilderThroughPackage() => InWebProject("""
+        var direct = WebApplication.CreateBuilder(args).AddPkg().Build();
+        direct.MapGet("/a", () => "a");
+        var builder = WebApplication.CreateBuilder(args);
+        var app = builder.AddPkg().Build();
+        app.MapGet("/b", () => "b");
+        var g = app.MapGroup("/g");
+        g.MapGet("/c", () => "c");
+        """, doc => Check.Equal(
+            "http:GET /a http:GET /b http:GET /g/c",
+            Routes(doc), "the entry points"));
+
+    /// <summary>Maps calls on classes whose base type or interface is unresolved, and checks that a note counts them.</summary>
+    private static void UnresolvedBase() => InWebProject("""
+        var mine = new MyBuilder();
+        mine.MapGet("/d", () => "d");
+
+        public class MyBuilder : PackageRouteBuilder { }
+
+        public class Versioned : IVersionedEndpointRouteBuilder
+        {
+            public void Add() => this.MapGet("/v", () => "v");
+        }
+
+        public class Second : object, System.IDisposable, IPackageRoutes
+        {
+            public void Dispose() { }
+
+            public void Add() => this.MapGet("/s", () => "s");
+        }
+
+        public class Child : MyBuilder
+        {
+            public void Add() => this.MapGet("/child", () => "child");
+        }
+
+        public static class Generic
+        {
+            public static void Add<T>(T routes) where T : IPackageRoutes => routes.MapGet("/t", () => "t");
+        }
+        """, doc =>
+    {
+        Check.Equal("", Routes(doc), "the entry points");
+        CheckNote(doc, "5 Map* calls bind to no method, on a receiver that the adapter cannot tell is a route builder");
+    });
 
     /// <summary>Maps routes on groups that come from a parameter whose type lives in a package that is not restored.</summary>
     private static void GroupOnUnknownType() => InWebProject("""

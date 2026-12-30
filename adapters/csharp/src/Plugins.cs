@@ -135,8 +135,8 @@ public sealed partial class Extraction
             }
             if (!Framework(inv, model))
             {
-                // A receiver of a known type that is no route builder leaves no doubt.
-                unprovenRoutes += Unbound(inv, model) && Unknown(model.GetTypeInfo(ma.Expression).Type) ? 1 : 0;
+                // Only a type that resolves in full, and that is no route builder, leaves no doubt.
+                unprovenRoutes += Unbound(inv, model) && Doubtful(model.GetTypeInfo(ma.Expression).Type) ? 1 : 0;
                 continue;
             }
             var around = Around(inv);
@@ -280,6 +280,14 @@ public sealed partial class Extraction
     /// <param name="type">The type of an expression.</param>
     private static bool Unknown(ITypeSymbol? type) => type is null or { TypeKind: TypeKind.Error };
 
+    /// <summary>Reports whether a type, a base type, an interface or a constraint of it is unresolved, so that it may be a route builder.</summary>
+    /// <param name="type">The type of an expression.</param>
+    private static bool Doubtful(ITypeSymbol? type) =>
+        Unknown(type)
+        || type!.BaseType is { } b && Doubtful(b)
+        || type.AllInterfaces.Any(i => i.TypeKind == TypeKind.Error)
+        || type is ITypeParameterSymbol t && t.ConstraintTypes.Any(Doubtful);
+
     /// <summary>Reports whether a type's name, or an interface that it implements, marks a route builder of ASP.NET Core.</summary>
     /// <param name="type">The type; an unresolved type keeps the name as written.</param>
     private static bool IsRouteBuilderType(ITypeSymbol type) =>
@@ -287,7 +295,7 @@ public sealed partial class Extraction
         || type.AllInterfaces.Any(i => i.Name == "IEndpointRouteBuilder")
         || type is ITypeParameterSymbol t && t.ConstraintTypes.Any(IsRouteBuilderType);
 
-    /// <summary>Reports whether an expression is a route builder. A known type decides alone. Behind an unknown type, such as the result of a method of a package, it follows a local to its value and a call to its receiver.</summary>
+    /// <summary>Reports whether an expression is a route builder. A known type decides alone. Behind an unknown type, such as the result of a method of a package, it follows a local to its value and a call to its receiver; there a <c>WebApplicationBuilder</c> counts too, because it builds the application.</summary>
     /// <param name="expr">The receiver of a call.</param>
     /// <param name="model">Its file's semantic model.</param>
     /// <param name="depth">The depth so far, to stop a long or circular chain.</param>
@@ -295,7 +303,7 @@ public sealed partial class Extraction
     {
         expr = Unwrap(expr);
         var type = model.GetTypeInfo(expr).Type;
-        if (type is not null && IsRouteBuilderType(type))
+        if (type is not null && (IsRouteBuilderType(type) || depth > 0 && type.Name == "WebApplicationBuilder"))
         {
             return true;
         }

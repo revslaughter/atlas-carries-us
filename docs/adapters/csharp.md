@@ -228,8 +228,10 @@ with `format: "xmldoc"`:
    an `IEndpointRouteBuilder`, a `WebApplication` or a `RouteGroupBuilder`,
    by type or by name. Behind an unknown type, such as the result of a
    method of a package, the plugin follows a local to its value and a call
-   to its receiver. A note counts the other such calls whose receiver has an
-   unknown type. The
+   to its receiver. There a `WebApplicationBuilder` counts too, so
+   `builder.AddSomething().Build()` makes an application. A note counts the
+   other such calls whose receiver has an unknown type, or a type with an
+   unresolved base type or interface. The
    prefixes of `MapGroup` calls join in front; the plugin follows them
    through locals, fluent calls, and the callers of a method that takes
    the builder as a parameter, as `api.MapBooks()` passes `/api` into
