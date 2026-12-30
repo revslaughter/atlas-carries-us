@@ -496,6 +496,9 @@ issue #2.
 | `adapters/typescript/` | The TypeScript adapter. |
 | `adapters/rust/` | The Rust adapter. |
 | `adapters/python/` | The Python adapter. |
+| `adapters/clang/` | The C++ adapter, on libclang. |
+| `adapters/csharp/` | The C# adapter, on Roslyn. |
+| `adapters/java/` | The Java adapter, on the JDK compiler. |
 | `adapters/luau/` | The Luau adapter, for Roblox. |
 | `cli/` | `acu`, the command (Rust). It embeds the built viewer. |
 | `viewer/` | The viewer: TypeScript, one canvas plus a docs panel, no framework. |
