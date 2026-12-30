@@ -11,9 +11,9 @@ An issue lists its files in backticks, mixed with prose:
     - Tests for the above.
     - `docs/guide.md`: not owned.
 
-A backticked token is a path when it holds a "/" or a file extension. A
-token with "*" is a glob ("**" crosses folders). A token that ends in "/"
-is a folder. A token with no "/" matches a file of that name in any folder.
+A backticked token is a path when it holds a "/" or a file extension, or
+is a name in NAMES (such as "Dockerfile"). A token with "*" is a glob
+("**" crosses folders). A token that ends in "/" is a folder. A token with no "/" matches a file of that name in any folder.
 A line that says "not owned" owns nothing.
 
 The script cannot read prose such as "the TangentWorker file". It returns
@@ -41,13 +41,22 @@ TEST_SOURCE = [(re.compile(a), b) for a, b in SETTINGS["test_source"]]
 DEPS_FILES = set(SETTINGS["deps_files"])
 
 
+# Files that have no extension by convention. Only these exact names count.
+NAMES = {"Dockerfile", "Makefile"}
+
+
 def is_path(token):
-    return "/" in token or "*" in token or bool(EXT.search(token))
+    return "/" in token or "*" in token or token in NAMES or bool(EXT.search(token))
 
 
 # Words that show a line names files in prose, beside or instead of paths.
 PROSE_NOUN = re.compile(r"\b(files?|repositor(y|ies)|checklist|folder|director(y|ies)|"
                         r"components?|modules?|tests? for)\b", re.I)
+# A whole clause such as "Tests for the above." names no file beyond the listed
+# ones (owns() covers their tests), so it gives the reviewer nothing to judge.
+BACK_REF = re.compile(r"\s*([-*]\s+)?((and|plus)\s+)?((the|unit|new)\s+)*tests?\s+(for|of)\s+"
+                      r"(the above( files?)?|these( files?)?|those( files?)?|them|"
+                      r"the listed files?|the files? above)\s*[.:,]?\s*", re.I)
 SENTENCE = re.compile(r"(?<=[.;])\s+(?=[A-Z])")
 CLAUSE = re.compile(r"[;()]")
 
@@ -93,7 +102,8 @@ def parse(text):
                 if NOT_OWNED.search(clause):
                     continue
                 found += [t.rstrip(":,.;") for t in TICK.findall(clause) if is_path(t)]
-                words.append(TICK.sub("", clause))
+                if not BACK_REF.fullmatch(clause):
+                    words.append(TICK.sub("", clause))
         patterns += found
         rest = " ".join(words)
         if (not found and words) or PROSE_NOUN.search(rest):

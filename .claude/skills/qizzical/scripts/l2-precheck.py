@@ -34,14 +34,11 @@ import argparse
 import importlib.util
 import json
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghlib  # noqa: E402
 from owned import check_owned  # noqa: E402
-
-CLOSING = re.compile(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b:?\s+#\d+", re.I)
 
 
 # ---- 2. overlap ----------------------------------------------------------
@@ -63,7 +60,7 @@ def check_closes(title, body, issue_title_of):
     lead = ghlib.closing_lines(body)
     rest = "\n".join((body or "").lstrip().splitlines()[len(lead):])
     findings = [f"closes: closing keyword outside the leading lines: {m.group(0)!r}"
-                for m in CLOSING.finditer(rest)]
+                for m in ghlib.CLOSING.finditer(rest)]
     tid = ghlib.title_id(title)
     if not tid:
         return findings

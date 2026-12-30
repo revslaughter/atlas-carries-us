@@ -54,6 +54,8 @@ followed by the state of a stopped implementer.
    `.claude/skills/qizzical/scripts/pr-body.py --issue <N>` for the title and the body.
    Fill in the placeholders. Open a **draft** PR to the base branch. Never
    mark it ready: the orchestrator does that after the review approves.
+   Never run `gh pr create`: GraphQL fails in cloud sessions. Write the body to a file outside the repo, then open the PR with:
+   `gh api repos/{owner}/{repo}/pulls -f title=TITLE -f head=BRANCH -f base=BASE -F body=@FILE -F draft=true`
    1. The first line of the body is `Closes #<issue>`. Nothing comes
       before it.
    2. Do not use `Closes`, `Fixes`, or `Resolves` anywhere else in the
@@ -87,7 +89,9 @@ followed by the state of a stopped implementer.
    prompt names a `Developer remark` or a decision comment, do what it asks
    too: `qizzical issue <PR>` prints the comments with their times. Push new
    commits. Do not force-push. Reply on the PR with one line for each
-   finding: fixed in `<sha>`, or why not.
+   finding: fixed in `<sha>`, or why not. When the round needs no commit (a
+   PR body edit or a reply is the whole fix), push nothing, and start your
+   result with `no commit`. The orchestrator then starts a new review.
 6. In a story-first epic, do not change a path that the `epic_protected`
    setting matches (process section 8.4). The tests are the spec. If a test
    contradicts an approved story or a merged contract, stop and return a
@@ -102,7 +106,7 @@ followed by the state of a stopped implementer.
    twice for a reason you cannot trace. Return a **model escalation
    request**: one line that says what makes the WP not mechanical. Do not
    open a PR.
-9. Never run `gh issue view` or `gh pr view`: cloud sessions block GraphQL,
-   so they fail. Run `.claude/skills/qizzical/scripts/qizzical issue N` for
-   an issue and its comments.
+9. Never run `gh issue view`, `gh pr view` or `gh pr create`: cloud sessions
+   block GraphQL, so they fail. Run `.claude/skills/qizzical/scripts/qizzical issue N` for
+   an issue and its comments. Open a PR only with the REST command of step 8.
 10. The shell tool is named `Bash`, with a capital B. Call it by that name.

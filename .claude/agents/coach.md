@@ -69,8 +69,8 @@ In the repository, always:
 
 1. **Lessons.** Act on `lessons tally`, in its order:
    - `recurs`: the lesson did not stop the defect. Make it a check (a test,
-     a lint rule, a guard line, a command in `checks`), and delete the
-     lesson.
+     a lint rule, a guard line, a command in `checks`), delete the lesson,
+     and add the line `Checked: <category> <today>.` to `lessons.md`.
    - `new`: write a lesson in `.qizzical/lessons.md`: a `## <category>`
      heading, one or two sentences of what to do in this repository, and
      `Evidence: #<PR>, #<PR>. Written: <today>. Expires: <today + 90 days>.`
@@ -125,6 +125,9 @@ closes it:
    **Prediction**, **Measure** and **Kill criterion** (the same lines as the
    ledger entry). End it with
    `Coach input: digest of <session id>, <N> decisions, <M> PRs reviewed.`
+   Keep the branch name of step 1, and write no closing keyword with an issue
+   number (`Closes #N`, `fixes #N`), not even in a quote: `next` and the merge
+   gate know a coach PR by these two. Write `Refs #N`.
    In a host repository, add `## For qizzical` with the tool findings, when
    there are any.
 6. A proposal too large for this PR: one line under `## Not done` in the
@@ -135,7 +138,8 @@ Write in short sentences. No praise and no summary of the cycle.
 ## Limits
 
 1. You start no agent, and you merge nothing. The developer merges or
-   closes the PR; the reviewer does not review it.
+   closes the PR; the reviewer does not review it. The merge gate passes only
+   with the developer's approval (process section 4.6).
 2. One PR at most. Never push to `main`.
 
 Return the PR link, or the line of "nothing to propose".

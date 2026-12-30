@@ -36,7 +36,13 @@ prints one line for each gate:
        the issues, it exits with an error and merges nothing.
     A developer overrule (`qizzical decide PR overrule`, a decision claim
     with `result=overrule` on the head, after the latest verdict) passes
-    gates 2 and 3, and names the overrule.
+    gates 2 and 3, and names the overrule. It stands after a fix round with
+    no commit (ghlib.standing_overrule).
+
+    A coach PR (ghlib.is_coach_pr) gets no review (section 9.3). Gates 2 and 3
+    pass on the developer's approval (an APPROVED review or the label
+    human-approved) and fail without it. Verdicts, an overrule and a delegate
+    approve do not count there. The other gates apply as for any PR.
 
 It also fails when a review marker was escaped (`&lt;!--` in place of
 `<!--`). An escaped marker is not a verdict.
@@ -45,6 +51,13 @@ The exit code is 0 when every gate passes and 1 when one fails. With
 --merge, a pass is followed by a squash merge that pins the full head SHA. A
 PR from an `epic/*` branch into main is refused: the developer merges it by
 rebase (section 8.6).
+
+When the merge call fails, or its answer is empty or not JSON, GitHub may
+have merged all the same. The script reads the PR once more. Merged at the
+reviewed head SHA: it prints the merge and exits 0. In every other case it
+exits non-zero and says which: not merged (with the error of the merge call),
+merged at another head SHA, or merge state unknown (the read failed too). It
+does not retry the merge call.
 
 RESULT.json is the file of a local CI run, for when GitHub Actions cannot
 run (section 4.10). .claude/skills/qizzical/scripts/local-ci.py <PR> --out RESULT.json writes
@@ -138,6 +151,13 @@ def gate_l2(latest, pushed_at, labels):
     return gate_verdict("L2", latest, pushed_at)
 
 
+def gate_coach(approval):
+    """Gates 2 and 3 of a coach PR. `approval` is ghlib.developer_approval()."""
+    if approval:
+        return True, "coach PR: not reviewed, developer approved"
+    return False, "coach PR: not reviewed; the developer merges it, and has not approved it"
+
+
 def gate_conflict(mergeable, state):
     if mergeable is False or state == "dirty":
         return False, "merge conflict"
@@ -156,26 +176,24 @@ def gate_freeze(freezes):
                    "close NAME), or the developer closes the issue")
 
 
-def overruled(comments, head, latest):
-    """The developer's overrule claim on `head` after the latest verdict, or None."""
-    c = ghlib.latest_claim(comments, head)
-    last = max((v["created_at"] for v in latest.values()), default="")
-    if c and c["kind"] == "decision" and c["result"] == "overrule" and c["created_at"] > last:
-        return c
-    return None
-
-
 def evaluate(pr, files, comments, ci, labels, approved, local, base_sha,
              pushed_at, l1_kept=False, freezes=()):
     """The gate results as a list of (name, ok, reason)."""
     latest, escaped = verdicts(comments)
     head = pr["head"]["sha"]
-    over = overruled(comments, head, latest)
+    over = ghlib.standing_overrule(comments, head)
     why = f"overruled by the developer at {over['created_at']}" if over else ""
+    if ghlib.is_coach_pr(pr):
+        l1 = l2 = gate_coach(ghlib.developer_approval(labels, approved))
+    elif over:
+        l1 = l2 = (True, why)
+    else:
+        l1 = gate_l1(latest, pushed_at, labels, l1_kept)
+        l2 = gate_l2(latest, pushed_at, labels)
     out = [
         ("1 CI", *gate_ci(files, ci, local, head, base_sha)),
-        ("2 L1", *((True, why) if over else gate_l1(latest, pushed_at, labels, l1_kept))),
-        ("3 L2", *((True, why) if over else gate_l2(latest, pushed_at, labels))),
+        ("2 L1", *l1),
+        ("3 L2", *l2),
         ("4 human", *gate_human(labels, approved, latest.get("L2"), latest.get("D"), pushed_at)),
         ("5 conflict", *gate_conflict(pr.get("mergeable"), pr.get("mergeable_state"))),
         ("6 freeze", *gate_freeze(freezes)),
@@ -253,16 +271,41 @@ def collect(n, local_path):
                         ghlib.open_freezes())
 
 
+def merge_after_error(n, head, error):
+    """The merge call of PR `n` failed with `error`. Return the merge commit
+    SHA when GitHub merged it at `head` all the same; else exit non-zero."""
+    try:
+        now = ghlib.api(f"pulls/{n}")
+        merged, at = now["merged"], now["head"]["sha"]
+    except (SystemExit, ValueError, TypeError, KeyError) as e:
+        sys.exit(f"merge state of #{n} unknown: the merge call failed ({error}), "
+                 f"and the read of the PR failed too ({e}). Check the PR on GitHub.")
+    if not merged:
+        sys.exit(f"#{n} is not merged: {error}")
+    if at != head:
+        sys.exit(f"#{n} is merged at head {at}, not at the reviewed head {head}. "
+                 f"The merge call failed: {error}")
+    print(f"the merge call failed ({error}), but #{n} is merged at the reviewed head")
+    return now.get("merge_commit_sha") or "?"
+
+
 def merge(pr):
     if pr["base"]["ref"] == "main" and pr["head"]["ref"].startswith("epic/"):
         sys.exit("refused: an epic branch merges into main by the developer's rebase (section 8.6)")
     n = pr["number"]
-    res = ghlib.api(f"pulls/{n}/merge", "PUT", {
-        "merge_method": "squash",
-        "sha": pr["head"]["sha"],
-        "commit_title": f"{pr['title']} (#{n})",
-    })
-    print(f"merged #{n}: {res.get('sha', '?')}")
+    head = pr["head"]["sha"]
+    try:
+        res = ghlib.api(f"pulls/{n}/merge", "PUT", {
+            "merge_method": "squash",
+            "sha": head,
+            "commit_title": f"{pr['title']} (#{n})",
+        })
+        if not res:
+            raise ValueError("the merge call gave an empty answer")
+        sha = res.get("sha", "?")
+    except (SystemExit, ValueError) as e:  # gh failed, or its answer is unreadable
+        sha = merge_after_error(n, head, e)
+    print(f"merged #{n}: {sha}")
 
 
 def main():

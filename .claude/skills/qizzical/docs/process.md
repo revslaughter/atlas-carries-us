@@ -92,10 +92,16 @@ always by a script or in a fixed form:
    first line. The latest of each layer counts; a push makes it stale,
    except a merge commit that changes only `deps_files`. An
    escaped marker (`&lt;!--`) fails the gate.
-2. A claim: `<!-- claim:review|fix|decision|release head=SHA -->`
-   (`claim.py`). It stops `next` from starting the same work twice.
+2. A claim: `<!-- claim:review|fix|done|decision|release head=SHA -->`
+   (`claim.py`). It stops `next` from starting the same work twice. `done`
+   ends a `fix` claim whose round pushed no commit: the layer that asked for
+   the changes reviews the same head again.
 3. A developer decision: a `decision` claim with `result=fix|overrule` and
    the developer's words quoted (`qizzical decide`).
+4. A merge approval: `<!-- approval head=SHA -->` on the first line
+   (`qizzical approve`, not `--grant-only`). On that head it answers a
+   delegate escalation, and moves the WP out of `status:escalated` unless
+   the latest L1 or L2 verdict is `changes`.
 
 ---
 
@@ -175,6 +181,11 @@ an L1 review that asks for it adds it. Nobody removes it during a run.
 5. No merge conflict.
 6. No audit holds the merge freeze: no open issue has the label
    `audit:freeze` (section 10).
+
+A coach PR (head branch `qi/coach-*`, and a body that closes no issue) gets
+no review (9.3). Gates 2 and 3 pass when the developer approved it (the label
+`human-approved` or an APPROVED review; the delegate does not count), and fail
+without that. Gates 0, 1, 4, 5 and 6 apply as for any PR.
 
 `--merge` squash-merges the full head SHA; `qizzical gate PR --merge` then
 runs `after-merge.py`. A PR from `epic/*` into `main` is the developer's
@@ -426,12 +437,19 @@ It opens at most one `[QI] Coach` PR with up to three small changes to the
 repository (checks, tests, lint rules, settings, the rules file, lessons),
 each with its evidence and effect.
 
+No agent reviews a coach PR, and `next` prints only `needs-human` for it: the
+developer merges or closes it. To merge it through the gate, the developer's
+approval is recorded first with `qizzical approve` (4.6). It closes no issue,
+so `after-merge.py` prints `wp-issue nothing`. The branch name `qi/coach-*` and
+a body with no closing keyword mark it.
+
 Lessons (`.qizzical/lessons.md`, `lessons.py`) carry what reviews keep
 finding back to the agents. Reviewers tag each blocking finding with a
 category (`[blocking:missing-test]`). A category in two or more PRs becomes
 a lesson; implementers read the lessons before they start, and reviewers
 check each PR against them. A lesson that the defect outlives becomes a
-check; a lesson with no new finding expires after 90 days. At most 15. The developer merges or closes it: the loop ends in
+check, and a `Checked:` line keeps `tally` from asking for it again; a lesson
+with no new finding expires after 90 days. At most 15. The developer merges or closes it: the loop ends in
 a decision, not a backlog.
 
 Each coach change is an experiment. The coach writes one entry per change in

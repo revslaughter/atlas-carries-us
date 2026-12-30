@@ -41,7 +41,9 @@ The work splits in two. A `scrum-master` agent reasons. You stay mechanical.
    word>.` Show only what changed.
 4. Nothing goes to GitHub before the developer accepts. On acceptance run
    `.claude/skills/qizzical/scripts/qizzical scrum apply .qizzical/plan.json --dry-run`, then without
-   `--dry-run`, then `.claude/skills/qizzical/scripts/qizzical snapshot` once. Report in one line:
+   `--dry-run`, then `.claude/skills/qizzical/scripts/qizzical snapshot` once. `apply` sets the
+   `status:*` labels of the WPs that the plan touched, so the snapshot shows
+   `status labels to fix: none`. Report in one line:
    `Plan applied. Queue: #A, #B, #C.`
 5. Rules of the scrum file (`reference/scrum.md`, steps 8 and 9) apply to this
    step. Do not change a label, comment, or issue by hand.

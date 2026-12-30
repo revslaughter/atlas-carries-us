@@ -9,7 +9,7 @@
     qizzical approve PR --quote "<answer>" [--paths a,b]
                               record the developer's answer: quote comment, human-approved, scope grant
     qizzical claim KIND REF   claim work before an agent starts it (start, review, fix,
-                              decision, release); `next` prints the exact claim
+                              done, decision, release); `next` prints the exact claim
     qizzical lessons tally|check
                               what reviews keep finding, against .qizzical/lessons.md
     qizzical cleanup [--dry-run]
@@ -21,6 +21,8 @@
     qizzical cycle --since TIME [--end TIME]
                               record this cycle's row in the measurement store (~/qizzical-data)
     qizzical rerun-guard PR   re-run `protected-paths` when it failed before a scope grant
+    qizzical wait PR [--timeout MINUTES]
+                              wait until the CI of a PR ends, and print its state
     qizzical <verb> ...       run a process script: next, gate, guard, scrum, snapshot,
                               ci, l2, audit, tokens, digest, body, after-merge, decisions
 
@@ -53,7 +55,8 @@ VERBS = {"next": "orchestrate-next.py", "gate": "merge-gate.py", "guard": "pr-gu
          "audit": "audit.py", "tokens": "token-report.py", "digest": "transcript-digest.py",
          "body": "pr-body.py", "after-merge": "after-merge.py",
          "decisions": "decisions.py", "approve": "approve.py", "claim": "claim.py",
-         "cleanup": "cleanup.py", "lessons": "lessons.py", "rerun-guard": "rerun-guard.py"}
+         "cleanup": "cleanup.py", "lessons": "lessons.py", "rerun-guard": "rerun-guard.py",
+         "wait": "wait-ci.py"}
 
 
 def run(*cmd: str, cwd: Path | None = None, timeout: int = 20) -> tuple[int, str]:

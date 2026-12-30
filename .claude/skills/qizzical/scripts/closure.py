@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import codeindex  # noqa: E402
 import config  # noqa: E402
 import owned  # noqa: E402
 from closure_ctags import Ctags  # noqa: E402
@@ -25,12 +26,14 @@ REASONS = ("tests", "callers", "charter", "shared")
 
 
 def tracked_files():
-    """The files of the checkout (`git ls-files`), or [] outside a repo."""
+    """The files of the checkout (`git ls-files`), as paths from the root of the
+    repository, or [] outside a repo."""
     try:
-        out = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True)
+        out = subprocess.run(["git", "ls-files", "-z", "--full-name", "--", ":/"],
+                             capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
         return []
-    return out.stdout.splitlines()
+    return [f for f in out.stdout.split("\0") if f]
 
 
 class Naming:
@@ -63,6 +66,21 @@ def related(path, files=None, providers=None):
         except Exception:  # a broken optional provider must not stop the check
             continue
     return out
+
+
+def owned_contracts(owned_text, contract=None, files=None):
+    """The tracked files that match a `contract` regex and that the Owned files
+    text owns. pr-guard fails a change to one unless the issue has the label
+    `contract`. A new file is not tracked, so it is not in the result. A test
+    that only shares a folder with an owned file is not in it either."""
+    contract = config.SETTINGS["contract"] if contract is None else contract
+    if not contract:
+        return []
+    patterns, _prose, tests = owned.parse(owned_text)
+    files = tracked_files() if files is None else files
+    return [f for f in files
+            if any(re.search(c, f) for c in contract)
+            and owned.owns(f, patterns, tests) in ("listed", "test of a listed file")]
 
 
 def missing_tests(owned_text, files=None, providers=None):
@@ -126,8 +144,14 @@ def shared(owned_text, files=None, providers=None, threshold=None):
 
 
 def main():
-    for arg in sys.argv[1:]:
-        for path, reason, source in related(arg):
+    args = sys.argv[1:]
+    paths = args
+    top = codeindex.toplevel()
+    if top:  # tracked_files() gives root paths, and the providers open them
+        paths = [codeindex.rel(top, a) for a in args]
+        os.chdir(top)
+    for arg, name in zip(args, paths):
+        for path, reason, source in related(name):
             print(f"{arg}\t{reason}\t{path}\t{source}")
 
 

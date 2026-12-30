@@ -26,6 +26,13 @@ holds at most MAX_LESSONS lessons, each in this form:
     A bug fix comes with a test that fails without the fix.
     Evidence: #12, #15. Written: 2026-12-10. Expires: 2027-03-10.
 
+A category whose lesson became a check has a line at the start of a line:
+
+    Checked: criterion 2026-12-10.
+
+`tally` then counts only the findings after that date, so it does not ask for
+the deleted lesson again.
+
 The heading is the category. Implementers read the file before they start;
 reviewers check each PR against it. The coach writes, renews and deletes
 lessons from `tally`. Needs python3; `tally` needs an authenticated `gh`.
@@ -49,6 +56,7 @@ HEAD = re.compile(r"^##\s+([a-z0-9][a-z0-9-]*)\s*$", re.M)
 EVIDENCE = re.compile(r"Evidence:\s*([^.]*)\.")
 WRITTEN = re.compile(r"Written:\s*(\d{4}-\d{2}-\d{2})")
 EXPIRES = re.compile(r"Expires:\s*(\d{4}-\d{2}-\d{2})")
+CHECKED = re.compile(r"^Checked:\s*([a-z0-9][a-z0-9-]*)\s+(\d{4}-\d{2}-\d{2})", re.M)
 
 
 def lessons_path() -> str:
@@ -100,8 +108,16 @@ def findings(comments: list[dict]) -> list[tuple[str, int, str]]:
     return out
 
 
-def tally(found: list[tuple[str, int, str]], lessons: dict, today: str) -> list[dict]:
-    """One row per category with a finding or a lesson, most urgent first."""
+def parse_checked(text: str) -> dict:
+    """{category: date} from the `Checked:` lines of lessons.md."""
+    return dict(sorted(CHECKED.findall(text), key=lambda m: m[1]))
+
+
+def tally(found: list[tuple[str, int, str]], lessons: dict, today: str,
+          checked: dict | None = None) -> list[dict]:
+    """One row per category with a finding or a lesson, most urgent first.
+    A finding up to the date in `checked` has its check and is not counted."""
+    found = [f for f in found if not (checked and f[0] in checked and f[2][:10] <= checked[f[0]])]
     rows = {}
     for cat, n, at in found:
         r = rows.setdefault(cat, {"category": cat, "prs": set(), "last": ""})
@@ -156,7 +172,7 @@ def main(argv: list[str]) -> int:
     since = a.since or (date.today() - timedelta(days=60)).isoformat()
     comments = ghlib.pages(f"issues/comments?since={since}T00:00:00Z&sort=created&direction=asc")
     today = datetime.now(timezone.utc).date().isoformat()
-    rows = tally(findings(comments), lessons, today)
+    rows = tally(findings(comments), lessons, today, parse_checked(raw))
     if a.json:
         print(json.dumps(rows, indent=2))
     else:

@@ -28,6 +28,18 @@ claim lives, the PR gets a `wait` line. A claim ends with its result (a
 verdict, a push, the developer's answer), or after ghlib.CLAIM_HOURS. When an
 agent stops with no result, run `qizzical claim release REF`.
 
+A fix round that pushes no commit (a PR body edit or a reply only) ends with
+`qizzical claim done PR`. A changes verdict from before it is answered, so the
+layer that wrote it reviews the same head again. An approve stays: the code
+did not change. The new verdict counts toward the limits of section 4.5. When
+CI is still red after such a round, the action is `needs-human`: a second
+round would have no more to change. An open developer remark gives it more to
+change, so then the action is a fix round with the remark.
+A round that took a remark
+does not count either: it can end before the first CI run. The fix round for
+red CI then follows, with no remark, so `claim done` after it gives
+`needs-human`.
+
     start-implementer  #717 [WP-145]  implementer  sonnet  medium
     start-implementer  #720 [Mod-4]   test-author  opus    medium  (label test-wp)
     start-L1           PR #12         pr-reviewer  sonnet
@@ -41,6 +53,7 @@ agent stops with no result, run `qizzical claim release REF`.
     escalate           PR #12         developer    -
     wait               PR #12         -            -  (a reviewer runs / CI runs)
     needs-human        PR #12         developer    -  (an escalation waits for an answer)
+    needs-human        PR #12         developer    -  (coach PR: ...)
     freeze             #1001          orchestrator -  (audit merge freeze: ...)
 
 A `freeze` line comes first while an audit holds the merge freeze (an open
@@ -72,7 +85,11 @@ PR (after a fix round) leads to escalate: the developer decides. Its claim
 (`claim decision PR`) records that the question is open; `next` then prints
 `needs-human` for the PR until the developer answers with
 `qizzical decide PR fix|overrule`. `fix` gives the fix round; `overrule`
-treats the review as approved (merge gates 2 and 3 pass on it). A `model:haiku` WP after its first round gets its fix round on
+treats the review as approved (merge gates 2 and 3 pass on it), also after
+a fix round that pushed no commit (ghlib.standing_overrule). A merge
+approval (`qizzical approve`, not --grant-only) that is newer than the claim,
+on the same head, also ends the wait when the reviewer approves (a delegate
+escalation). It never overrides a reviewer's `changes`. A `model:haiku` WP after its first round gets its fix round on
 sonnet, and the claim relabels it (4.8).
 
 A `needs-human` PR (or a contract change that L2 did not class additive)
@@ -87,10 +104,17 @@ with the failing checks; pending CI gives `wait`. When the only red check is
 a `protected-paths` job that ran before the last scope grant, the action is
 `rerun-guard`: no code change fixes it.
 
+A coach PR (ghlib.is_coach_pr, section 9.3) gets only `needs-human`, whatever
+its reviews, remarks and CI say: the developer merges or closes it.
+
 A developer remark (`qizzical remark`) goes into the prompt of the next fix
 round. When the PR waits for a review, for CI or for the merge, the remark
 starts a fix round first. A fix claim takes the remarks before it; they come
-back when that agent stops with no push.
+back when that agent stops with no result.
+
+A ready WP with a pushed branch `wp/NN-*` (`wp/<slug>-<n>-*` in an epic), as
+after a scope request, gets the prompt `... Resume branch <branch>.` With more
+than one such branch, the one with the newest commit.
 
 The order of ready WPs is: priority label, wave, number. The "critical path"
 tie-break of section 4.1 is a judgment and stays with the orchestrator.
@@ -170,6 +194,8 @@ def dispatch(a):
     if a["action"] == "start-implementer":
         wp = re.search(r"\[([^\]]+)\]", ref)
         d["prompt"] = f"{wp.group(1) if wp else ''}, issue #{n}."
+        if a.get("branch"):
+            d["prompt"] += f" Resume branch {a['branch']}."
         d["isolation"] = "worktree"
     elif a["action"] == "start-L1":
         d["prompt"] = f"Review PR #{n}."
@@ -235,6 +261,23 @@ def start_actions(rows, running, limit, started=None, cycle_limit=DEFAULT_CYCLE_
     return out
 
 
+def branch_prefix(tid):
+    """The start of the branch name of a WP (section 8.1): `WP-36` gives
+    `wp/36-`, the epic WP `Mod-8` gives `wp/mod-8-`."""
+    name, num = tid.lower().split("-", 1)
+    return f"wp/{num}-" if name == "wp" else f"wp/{name}-{num}-"
+
+
+def add_resume_branches(actions):
+    """Give each implementer start the pushed branch of its WP, when one exists."""
+    for a in actions:
+        tid = re.search(r"\[([^\]]+)\]", a["ref"])
+        if a["action"] == "start-implementer" and a["agent"] == "implementer" and tid:
+            branch = ghlib.newest_branch(branch_prefix(tid.group(1)))
+            if branch:
+                a["branch"] = branch
+
+
 def verdict_count(comments, layer, verdict=None):
     """How many review comments of `layer` (with `verdict`, when given)."""
     n = 0
@@ -270,8 +313,8 @@ def live_claim(comments, head, now, last_verdict):
 
 def open_remarks(comments, head, now):
     """The times of the developer remarks that no fix round took. A fix claim
-    takes the remarks before it. A release on the same head, or a claim that
-    went stale with no push, gives them back."""
+    takes the remarks before it, also when it ends with `done`. A release on
+    the same head, or a claim that went stale with no push, gives them back."""
     free, taken, fix = [], [], None
     for c in sorted(comments, key=lambda c: c["created_at"]):
         if ghlib.is_remark(c):
@@ -285,10 +328,21 @@ def open_remarks(comments, head, now):
             free, fix = [], (m.group(2), c["created_at"])
         elif m.group(1) == "release" and same:
             free, taken, fix = taken + free, [], None
+        elif m.group(1) == "done" and same:
+            taken, fix = [], None
     if fix and head and head.startswith(fix[0]) and now and \
             ghlib.hours_between(fix[1], now) > ghlib.CLAIM_HOURS:
         free = taken + free
     return free
+
+
+def done_took_remark(comments, head, done_at):
+    """True when the fix round that the `done` claim at `done_at` ended took a
+    developer remark. Such a round can end before the first CI run, so it does
+    not show that no commit can fix red CI."""
+    fix = [c["created_at"] for c in ghlib.claims_on(comments, head)
+           if c["kind"] == "fix" and c["created_at"] <= done_at][-1]
+    return bool(open_remarks([c for c in comments if c["created_at"] < fix], head, fix))
 
 
 # A remark goes before these steps: the PR changes, so a review or a merge now is lost work.
@@ -297,7 +351,11 @@ AFTER_REMARK = {"start-L1", "do-L2", "do-delegate", "mark-ready", "merge-gate", 
 
 def pr_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None, now=None):
     """The actions of one PR: review_actions(), with the open developer
-    remarks put into the fix round, or into a new one."""
+    remarks put into the fix round, or into a new one. A coach PR is the
+    developer's: no review, fix round or merge."""
+    if ghlib.is_coach_pr(pr):
+        return [action("needs-human", f"PR #{pr['number']}", "developer",
+                       note="coach PR: the developer merges or closes it (9.3)")]
     out = review_actions(pr, wp_row, comments, pushed_at, human_ok, head, ci, now)
     remarks = open_remarks(comments, head, now)
     if not remarks or len(out) != 1:
@@ -323,41 +381,51 @@ def review_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None
     ref = f"PR #{n}"
     labels = set(wp_row["labels"]) if wp_row else set()
     labels |= {l["name"] for l in pr.get("labels", [])}
-    if "status:escalated" in labels:
-        return []
     latest, _ = ghlib.verdicts(comments)
     l1, l2, dlg = latest.get("L1"), latest.get("L2"), latest.get("D")
     last_verdict = max((c["created_at"] for c in (l1, l2, dlg) if c), default=None)
     claim = live_claim(comments, head, now, last_verdict)
-    decided_fix = overruled = False
+    done_at = ghlib.fix_done_at(comments, head)
+    question = claim if claim and claim["kind"] == "decision" and claim["result"] is None else None
+    approved = bool(question and human_ok and ghlib.approval_after(comments, head, question["created_at"]))
+    if "status:escalated" in labels and not approved:
+        return []
+    unanswered = [action("needs-human", ref, "developer",
+                         note=f"escalated: answer with `qizzical decide {n} fix|overrule`")]
+
+    def current(c):
+        # A fix round with no commit answered the findings from before it.
+        return fresh(c, pushed_at) and not (
+            done_at and c["verdict"] != "approve" and c["created_at"] < done_at)
+    decided_fix = False
     if claim:
         if claim["kind"] == "review":
             return [wait(ref, "a reviewer runs")]
         if claim["kind"] == "fix":
             return [wait(ref, "a fix round runs")]
-        if claim["result"] is None:
-            return [action("needs-human", ref, "developer",
-                           note=f"escalated: answer with `qizzical decide {n} fix|overrule`")]
+        if question and not approved:
+            return unanswered
         decided_fix = claim["result"] == "fix"
-        overruled = claim["result"] == "overrule"
-    if overruled:
+    if ghlib.standing_overrule(comments, head):
         review = {"verdict": "approve"}
     elif NEEDS_L2 in labels:
         # Section 4.4: one reviewer, L2. It also does the L1 checks. A label
         # that arrived after an L1 review on this head starts it there.
-        if not fresh(l2, pushed_at):
+        if not current(l2):
             return [action("do-L2", ref, "pr-reviewer", "opus", claim=f"claim review {n}")]
         review = l2
     else:
-        if not fresh(l1, pushed_at):
+        if not current(l1):
             return [action("start-L1", ref, "pr-reviewer", "sonnet", claim=f"claim review {n}")]
         review = l1
         # A stale L2 changes still fails merge gate 3, so a new L2 must
         # replace it once L1 approves.
         if l1["verdict"] == "approve" and l2 is not None and l2["verdict"] == "changes":
-            if l2["created_at"] < l1["created_at"]:
+            if l2["created_at"] < l1["created_at"] or not current(l2):
                 return [action("do-L2", ref, "pr-reviewer", "opus", claim=f"claim review {n}")]
             review = l2
+    if approved and review["verdict"] != "approve":
+        return unanswered  # only `decide PR overrule` stands a review aside
     who = "L2" if review is l2 else "L1"
     model = model_of(labels)
     if review["verdict"] == "approve":
@@ -366,10 +434,15 @@ def review_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None
             return [action("mark-ready", ref, "orchestrator",
                            note="CI starts when the PR is ready")]
         if not human_ok:
-            d = delegate_step(n, ref, comments, dlg, pushed_at, labels, decided_fix)
+            d = delegate_step(n, ref, comments, dlg, current(dlg), labels, decided_fix)
             if d:
                 return d
         state, detail = ci or ("green", "")
+        if state == "red" and done_at and done_at > (last_verdict or "") \
+                and not open_remarks(comments, head, now) \
+                and not done_took_remark(comments, head, done_at):
+            return [action("needs-human", ref, "developer",
+                           note=f"CI is still red after a fix round with no commit: {detail}")]
         if state == "red":
             return [action("fix-round", ref, "implementer", model, note=f"CI is red: {detail}",
                            effort=effort_of(labels), claim=f"claim fix {n}",
@@ -415,11 +488,12 @@ def review_actions(pr, wp_row, comments, pushed_at, human_ok, head=None, ci=None
                    effort=effort_of(labels), claim=fix_claim, prompt=prompt)]
 
 
-def delegate_step(n, ref, comments, dlg, pushed_at, labels, decided_fix):
+def delegate_step(n, ref, comments, dlg, is_current, labels, decided_fix):
     """Section 4.6, gate 4: a needs-human PR that the reviewer approved gets
     the delegate's review, on opus, before the developer. None when the
-    delegate approved on this head (then gate 4 passes)."""
-    if not fresh(dlg, pushed_at):
+    delegate approved on this head (then gate 4 passes). `is_current` is False
+    when `dlg` is None, on an old head, or answered by a round with no commit."""
+    if not is_current:
         return [action("do-delegate", ref, "delegate-reviewer", "opus", claim=f"claim review {n}",
                        prompt=f"Delegate review PR #{n}.")]
     if dlg["verdict"] == "approve":
@@ -544,6 +618,7 @@ def main():
         info[pr["number"]] = collect_pr(pr, row, now)
     actions = plan(rows, prs, info, args.running, args.limit,
                    ghlib.freezes_of(issues), started, args.cycle_limit)
+    add_resume_branches(actions)
     if args.json:
         json.dump([dispatch(a) for a in actions], sys.stdout, indent=1)
         print()

@@ -41,6 +41,8 @@ implementer, or review findings to fix on an existing PR.
    skipped by the gate.
 8. Commit with the message `[<WP-ID>] <summary>`. Push. Open a **draft** PR
    to the epic branch, not to `main`. Follow `.claude/skills/qizzical/docs/pull-requests.md`.
+   Never run `gh pr create`: GraphQL fails in cloud sessions. Write the body to a file outside the repo, then open the PR with:
+   `gh api repos/{owner}/{repo}/pulls -f title=TITLE -f head=BRANCH -f base=EPIC_BRANCH -F body=@FILE -F draft=true`
    The first line of the body is `Closes #<issue>`. Run
    `.claude/skills/qizzical/scripts/pr-guard.py --pr <n>`. Fix any failure, push, and run it
    again.

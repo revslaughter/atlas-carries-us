@@ -31,6 +31,9 @@ If an issue stays unreadable, say so in the plan, and do not guess its body.
 2. Rank every open issue (step 3 of the scrum file). Pick the WP candidates and
    draft each WP body from the issue, its comments, and the code that it names.
    Owned files are real paths from the code. Criteria are testable.
+   Match the Owned files of each WP against the `contract` setting of
+   `.qizzical/agentic.json`. When a file that exists on `main` matches, give
+   the entry `"add": ["contract"]`; `apply` refuses the plan without it.
 3. Write `.qizzical/plan.json` in the format of `scrum.py apply` (step 7 of the
    scrum file). Check it with
    `.claude/skills/qizzical/scripts/qizzical scrum apply .qizzical/plan.json --dry-run`. Fix what the
