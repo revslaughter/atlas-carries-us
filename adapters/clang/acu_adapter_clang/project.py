@@ -134,6 +134,11 @@ class Project:
         """Reports whether an absolute path leads to something under the root, mapped or not."""
         return any(p.startswith(os.path.join(self.root, "")) for p in (path, os.path.realpath(path)))
 
+    def forces_outside(self, args: list[str]) -> bool:
+        """Reports whether `-include` or `-imacros` among the flags names a file outside the root."""
+        inside = os.path.join(self.root, "")
+        return any(flag in FILE_FLAGS and not os.path.realpath(file).startswith(inside) for flag, file in zip(args, args[1:]))
+
     def flags_near(self, path: str) -> list[str]:
         """Returns the flags for a file that the database does not name.
 

@@ -137,11 +137,18 @@ symbol. Its `parent` names the header, and its `location` the definition.
 | Edge | Comes from |
 | --- | --- |
 | `calls`, `exact` | A call that Clang resolved, constructors and operators included; the use of a function-like macro. A call of a template's instance points at the template. |
-| `calls`, `heuristic` | A function that the code names without a call, such as a callback; a call in a template that waits for a parameter, when one function alone fits by name and number of arguments. |
-| `extends` | Each base class of the map. Others go to `satisfies`. |
+| `calls`, `heuristic` | A function that the code names without a call, such as a callback; a call in a template that waits for a parameter, when one function alone fits by name and number of arguments, such as `Base<T>::parse(ctx)`. |
+| `extends` | Each base class of the map. Others go to `satisfies`. A base that depends on a template parameter leads to the matching partial specialization. |
 | `overrides` | A virtual function and the one it overrides. |
 | `imports` | `#include` between two folders. |
 | `field_type`, `param_type`, `return_type` | The types that a declaration names as written. |
+
+Clang names the primary template for a base such as `formatter<std::tm,
+Char>` that depends on a parameter. The adapter compares the arguments with
+each partial specialization of the map and takes the most specialized one
+that fits. It does the same for an object of such a type. When the arguments
+cannot tell, as with a number or `enable_if_t<...>` and no other fit, the
+edge stays at the primary template, and a note of the run counts the case.
 
 `externalImports` holds the first part of each `#include` that leads out of
 the project, such as `boost`. The headers of C, C++, POSIX and Windows stay
@@ -185,7 +192,9 @@ or of its folder when the file bears the name `main.cc`.
 
 Each run repeats the main ones in its notes, with the number of call sites
 that resolved and the first error of the units that have one, with the file
-and line that hold the error.
+and line that hold the error. When `-include` or `-imacros` of a unit names a
+file outside the root, the note gives the place of its error without Clang's
+message, which may quote that file.
 
 1. The map shows one configuration. Code that the preprocessor removes does
    not appear, and when two units read one header under different flags, the

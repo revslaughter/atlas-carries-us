@@ -304,6 +304,110 @@ class Small(unittest.TestCase):
         self.assertEqual((len(doc["containers"]), doc["symbols"], doc["edges"]), (1, [], []))
 
 
+class Specializations(unittest.TestCase):
+    """Checks the base that depends on a template parameter."""
+
+    #: A family of invented specializations: each derives from the one for `Clock`.
+    CODE = """
+struct Clock {};
+struct Day {};
+template <typename T, typename C = char> struct Printer { int parse(int c) { return c; } };
+template <typename C> struct Printer<Clock, C> {
+  int parse(int c) { return c; }
+  int format(int c) const { return c; }
+};
+template <typename C> struct Printer<Day, C> : private Printer<Clock, C> {
+  int parse(int c) { return Printer<Clock, C>::parse(c); }
+  int format(int c) const { return Printer<Clock, C>::format(c); }
+};
+template <typename C> struct Alias : Printer<Clock, C> {
+  using base = Printer<Clock, C>;
+  int go() { return base::format(1); }
+};
+template <typename...> using always_void = void;
+template <typename T, typename E = void> struct Trait {};
+template <typename T> struct Trait<T, always_void<typename T::type>> {};
+template <typename T> struct Generic : Trait<T> {};
+template <typename T, int N> struct Sized {};
+template <typename T> struct Sized<T, 1> {};
+template <typename T> struct User : Sized<T, 1> {};
+"""
+
+    def test_the_matching_specialization_is_the_base(self) -> None:
+        """The base and the calls through it lead to the specialization, not to the primary template."""
+        doc = map_files({"a.h": self.CODE})
+        edges = {(e["from"], e["kind"], e["to"]) for e in doc["edges"]}
+        base = "cpp:<global>#Printer<Clock, C>"
+        day = "cpp:<global>#Printer<Day, C>"
+        self.assertIn((day, "extends", base), edges)
+        self.assertNotIn((day, "extends", "cpp:<global>#Printer"), edges)
+        for name in ("parse", "format"):
+            self.assertIn((f"{day}.{name}", "calls", f"{base}.{name}"), edges)
+        self.assertIn(("cpp:<global>#Alias.go", "calls", f"{base}.format"), edges)
+
+    def test_a_choice_that_the_text_cannot_make_gets_a_note(self) -> None:
+        """A number among the arguments leaves the primary template, and the notes count the case."""
+        doc = map_files({"a.h": self.CODE})
+        self.assertIn("could not tell which partial specialization", notes(doc))
+        edges = {(e["from"], e["to"]) for e in doc["edges"]}
+        self.assertIn(("cpp:<global>#User", "cpp:<global>#Sized"), edges)
+        # A condition that the canonical spelling drops must not fit every use.
+        self.assertIn(("cpp:<global>#Generic", "cpp:<global>#Trait"), edges)
+
+    def test_arguments_fit_their_patterns(self) -> None:
+        """A parameter stands for one text; a computed type leaves the answer open."""
+        t, u = "type-parameter-0-0", "type-parameter-0-1"
+        self.assertTrue(source.arguments_fit((t + " *", t), ("int *", "int")))
+        self.assertFalse(source.arguments_fit((t, t), ("int", "char")))
+        self.assertFalse(source.arguments_fit(("Clock", t), (u, "char")))
+        self.assertTrue(source.arguments_fit(("Box<" + t + ">",), ("Box<Pair<int, char>>",)))
+        self.assertFalse(source.arguments_fit(("Box<" + t + ">",), ("Box<int, char>",)))
+        self.assertIsNone(source.arguments_fit((t, "typename enable_if<v<" + t + ">>::type"), ("int", "void")))
+
+
+class Marks(unittest.TestCase):
+    """Checks a file that starts with a byte order mark."""
+
+    def test_the_include_guard_stays_out(self) -> None:
+        """The guard is no constant, and the doc comment on the first line stays."""
+        code = "\ufeff#ifndef LIB_H\n#define LIB_H\nint f();\n#endif\n"
+        self.assertEqual(source.include_guard(code), "LIB_H")
+        doc = map_files({"a.h": code, "b.h": "\ufeff/// Counts.\n#define COUNT 1\n"})
+        self.assertNotIn("cpp:<global>#LIB_H", ids(doc))
+        count = next(s for s in doc["symbols"] if s["name"] == "COUNT")
+        self.assertIn("doc", count)
+
+
+class Forced(unittest.TestCase):
+    """Checks that the notes quote no file from outside the root."""
+
+    def test_an_error_quotes_no_forced_file_from_outside(self) -> None:
+        """`-include` and `-imacros`, from the database or the option `flags`, keep their text out of the notes."""
+        secret = "#define NAMED outside_secret_word\nouter_secret_type outside_value;\n"
+        with tempfile.TemporaryDirectory() as folder:
+            outside = os.path.join(folder, "outside.h")
+            root = os.path.join(folder, "root")
+            os.mkdir(root)
+            with open(outside, "w", encoding="utf-8") as f:
+                f.write(secret)
+            with open(os.path.join(root, "a.cc"), "w", encoding="utf-8") as f:
+                f.write("int f() { return NAMED; }\n")
+            for flag in ["-include", "-imacros"]:
+                for in_database in [False, True]:
+                    database = os.path.join(root, "compile_commands.json")
+                    options: dict = {}
+                    if in_database:
+                        with open(database, "w", encoding="utf-8") as f:
+                            json.dump([{"directory": root, "file": "a.cc", "arguments": ["c++", flag, "../outside.h", "a.cc"]}], f)
+                    else:
+                        options = {"flags": [flag, outside]}
+                    doc = extract({"protocol": 1, "root": root, "repoRoot": root, "options": options})
+                    self.assertIn("Clang reported errors", notes(doc), (flag, in_database))
+                    self.assertNotIn("secret", notes(doc), (flag, in_database))
+                    if in_database:
+                        os.remove(database)
+
+
 class Programs(unittest.TestCase):
     """Checks the names of programs."""
 

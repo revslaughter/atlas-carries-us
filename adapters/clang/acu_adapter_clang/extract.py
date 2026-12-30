@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import posixpath
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from . import docs as docparse
@@ -606,6 +606,14 @@ class Output:
                 self.stats["heuristic"] += 1
                 self.edge(e.id, target.id, "calls", line, "heuristic")
                 return
+        if use.how == "qualified" and e.owner is not None:
+            bases = [keys for names, keys in e.owner.decl.base_names if names & use.qualifiers]
+            if len(bases) == 1 and bases[0]:
+                target = self._member_call(replace(use, targets=bases[0]), unique)
+                if target is not None:
+                    self.stats["heuristic"] += 1
+                    self.edge(e.id, target.id, "calls", line, "heuristic")
+                    return
         self.stats["pointer" if use.how == "pointer" else "open"] += 1
 
     def _member_call(self, use: Use, unique: dict[str, Entity]) -> Optional[Entity]:
@@ -665,6 +673,11 @@ class Output:
             out.append(
                 f"Of {total} call sites, {s['map']} resolved to the project's code, {s['outside']} to outside code, {s['heuristic']} to the one function that fits "
                 f"(heuristic), {s['pointer']} go through a variable, and {s['open']} stay open in a template."
+            )
+        if self.index.unsure:
+            out.append(
+                f"For {self.index.unsure} use(s) of a class template, the adapter could not tell which partial specialization the compiler takes, "
+                "so the map points at the template itself."
             )
         if self.index.errors:
             unit = min(self.index.errors)

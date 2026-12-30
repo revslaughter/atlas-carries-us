@@ -178,6 +178,8 @@ _FUNCTIONS: list[tuple[str, list, object]] = [
     ("clang_isFunctionTypeVariadic", [CXType], ctypes.c_uint),
     ("clang_getCanonicalType", [CXType], CXType),
     ("clang_getTypeDeclaration", [CXType], Cursor),
+    ("clang_Type_getNumTemplateArguments", [CXType], ctypes.c_int),
+    ("clang_Type_getTemplateArgumentAsType", [CXType, ctypes.c_uint], CXType),
     ("clang_getPointeeType", [CXType], CXType),
     ("clang_getCursorAvailability", [Cursor], ctypes.c_int),
     ("clang_Cursor_getNumArguments", [Cursor], ctypes.c_int),
@@ -442,15 +444,32 @@ class Lib:
 
     def record_of_type(self, cursor: Cursor) -> Optional[Cursor]:
         """Returns the class behind the type of a cursor, with aliases, pointers and references followed."""
+        c = self.dll.clang_getTypeDeclaration(self._class_type(cursor))
+        # The kinds from 70 to 73 stand for "no declaration".
+        return None if self.dll.clang_Cursor_isNull(c) or 70 <= c.kind <= 73 else c
+
+    def _class_type(self, cursor: Cursor) -> CXType:
+        """Returns the canonical type of a cursor, with pointers and references followed."""
         t = self.dll.clang_getCanonicalType(self.dll.clang_getCursorType(cursor))
         for _ in range(4):
             pointee = self.dll.clang_getPointeeType(t)
             if pointee.kind == 0:
                 break
             t = pointee
-        c = self.dll.clang_getTypeDeclaration(t)
-        # The kinds from 70 to 73 stand for "no declaration".
-        return None if self.dll.clang_Cursor_isNull(c) or 70 <= c.kind <= 73 else c
+        return t
+
+    def template_arguments(self, cursor: Cursor) -> tuple[str, ...]:
+        """Returns the template arguments of a cursor's class type, in canonical spelling.
+
+        Defaults count, and a template parameter reads as `type-parameter-0-0`.
+        An argument that is no type, such as a number, reads as "".
+        """
+        t = self._class_type(cursor)
+        out = []
+        for i in range(self.dll.clang_Type_getNumTemplateArguments(t)):
+            argument = self.dll.clang_Type_getTemplateArgumentAsType(t, i)
+            out.append(self.text(self.dll.clang_getTypeSpelling(argument)) if argument.kind else "")
+        return tuple(out)
 
     def raw_comment(self, cursor: Cursor) -> tuple[str, str, int]:
         """Returns the doc comment that Clang attaches to a declaration, and its file and offset.

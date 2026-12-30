@@ -9,7 +9,7 @@ comments and brackets, and nothing else of the language.
 from __future__ import annotations
 
 import re
-from typing import Iterator
+from typing import Iterator, Optional
 
 #: Matches one piece of text that the scanner takes whole: a raw string, a
 #: comment, a string or a character. A quote inside a number separates digits.
@@ -24,6 +24,15 @@ _PIECE = re.compile(
 
 #: Matches one doc comment: a block, or a run of `///` or `//!` lines.
 _DOC_BLOCK = re.compile(r"/\*(?:\*(?![*/])|!)|//(?:/(?!/)|!)")
+
+#: A byte order mark, as text and as the three characters that stand for its bytes.
+_BOMS = ("\ufeff", "\xef\xbb\xbf")
+
+#: Matches one token of a canonical template argument.
+_TOKEN = re.compile(r"type-parameter-\d+-\d+|\w+|::|\.\.\.|\S")
+
+#: Matches the canonical spelling of a bare template parameter.
+PARAMETER = re.compile(r"type-parameter-\d+-\d+")
 
 #: The closing bracket of each opening bracket.
 _CLOSE = {"(": ")", "[": "]", "{": "}"}
@@ -153,13 +162,120 @@ def cut(value: str) -> str:
     return value if len(value) <= 80 else value[:79] + "…"
 
 
+def without_mark(text: str) -> str:
+    """Drops the byte order mark that may start a file."""
+    for mark in _BOMS:
+        text = text.removeprefix(mark)
+    return text
+
+
+def readable_patterns(written: str, canonical: tuple[str, ...]) -> tuple[str, ...]:
+    """Blanks each canonical argument of a specialization that lost a condition.
+
+    `void_t<T>` reads as `void` in canonical spelling, which would fit every
+    use. Such an argument becomes "", which `arguments_fit` cannot tell.
+    """
+    parts: list[str] = []
+    depth = mark = 0
+    inner = written[1:-1]
+    for i, kind, t in pieces(inner):
+        if kind != "code":
+            continue
+        depth += 1 if t in "<([{" else -1 if t in ">)]}" else 0
+        if t == "," and depth == 0:
+            parts.append(inner[mark:i])
+            mark = i + 1
+    parts.append(inner[mark:])
+    out = list(canonical)
+    for i, part in enumerate(parts[: len(out)]):
+        if "<" in part and "<" not in out[i] and not PARAMETER.search(out[i]):
+            out[i] = ""
+    return tuple(out)
+
+
+def arguments_fit(patterns: tuple[str, ...], arguments: tuple[str, ...]) -> Optional[bool]:
+    """Reports whether a partial specialization's arguments fit the arguments of a use.
+
+    Both come in canonical spelling. A parameter of the specialization stands
+    for any text, the same one at each place. The answer is None when the
+    text cannot tell, as for a number or for `enable_if_t<...>`.
+    """
+    if len(patterns) != len(arguments):
+        return None
+    bound: dict[str, list[str]] = {}
+    unsure = False
+    # The plain patterns first: they bind the parameters of the others.
+    for pattern, argument in sorted(zip(patterns, arguments), key=lambda p: _opaque(p[0])):
+        if not pattern or not argument or _opaque(pattern):
+            unsure = True
+        elif not _fit(_TOKEN.findall(pattern), _TOKEN.findall(argument), bound):
+            return False
+    return None if unsure else True
+
+
+def _opaque(pattern: str) -> bool:
+    """Reports whether a pattern computes a type from a parameter, which the text cannot follow."""
+    computed = pattern.startswith("typename ") or "decltype" in pattern or ">::" in pattern
+    return computed and PARAMETER.search(pattern) is not None
+
+
+def _fit(pattern: list[str], argument: list[str], bound: dict[str, list[str]]) -> bool:
+    """Matches the tokens of one pattern against the tokens of one argument, and binds the parameters."""
+    if not pattern:
+        return not argument
+    head, rest = pattern[0], pattern[1:]
+    if not PARAMETER.fullmatch(head):
+        return bool(argument) and argument[0] == head and _fit(rest, argument[1:], bound)
+    pack = rest[:1] == ["..."]
+    if pack:
+        rest = rest[1:]
+    depth = 0
+    for end in range(len(argument) + 1):
+        if end:
+            token = argument[end - 1]
+            depth += 1 if token in ("<", "(", "[") else -1 if token in (">", ")", "]") else 0
+            if depth < 0 or depth == 0 and token == "," and not pack:
+                return False
+        if depth or not (end or pack):
+            continue
+        taken = argument[:end]
+        if bound.get(head, taken) != taken:
+            continue
+        trial = {**bound, head: taken}
+        if _fit(rest, argument[end:], trial):
+            bound.update(trial)
+            return True
+    return False
+
+
+def type_name(text: str) -> str:
+    """Returns a class's name as a base or a qualifier writes it, for comparing the two.
+
+    Spaces, the words in front and the namespaces around the name go.
+    """
+    text = re.sub(r"^\s*((public|protected|private|virtual|typename)\s+)+", "", one_line(text))
+    text = re.sub(r"\s+", "", text)
+    return re.sub(r"^(::)?(\w+::)*", "", text)
+
+
+def qualifier(text: str) -> str:
+    """Returns what stands in front of the last `::` of an expression, outside brackets, or ""."""
+    depth = 0
+    text = one_line(text)
+    for i in range(len(text) - 1, 0, -1):
+        depth += 1 if text[i] in ">)]" else -1 if text[i] in "<([" else 0
+        if depth == 0 and text[i - 1 : i + 1] == "::":
+            return text[: i - 1].strip()
+    return ""
+
+
 def include_guard(text: str) -> str:
     """Returns the macro that guards a header against a second #include, or "".
 
     The guard forms the first two directives of the file: `#ifndef NAME` (or
     `#if !defined(NAME)`) and `#define NAME`.
     """
-    code = "".join(t if kind != "comment" else " " for _, kind, t in pieces(text))
+    code = "".join(t if kind != "comment" else " " for _, kind, t in pieces(without_mark(text)))
     directives = re.finditer(r"^[ \t]*#[ \t]*(.*)$", code, re.MULTILINE)
     first, second = next(directives, None), next(directives, None)
     if first is None or second is None:
@@ -173,7 +289,7 @@ def include_guard(text: str) -> str:
 def comment_above(text: str, offset: int) -> str:
     """Returns the doc comment that ends on the line right above an offset, or ""."""
     start = text.rfind("\n", 0, offset) + 1
-    lines = text[:start].split("\n")
+    lines = without_mark(text[:start]).split("\n")
     lines.pop()
     found: list[str] = []
     while lines and re.match(r"\s*//[/!]", lines[-1]):
@@ -182,9 +298,8 @@ def comment_above(text: str, offset: int) -> str:
         return "\n".join(found)
     if not lines or not lines[-1].rstrip().endswith("*/"):
         return ""
-    end = len("\n".join(lines).rstrip())
-    begin = text.rfind("/*", 0, end)
-    block = text[begin:end]
+    above = "\n".join(lines).rstrip()
+    block = above[above.rfind("/*") :]
     return block if re.match(r"/\*(\*(?!/)|!)", block) else ""
 
 

@@ -18,7 +18,7 @@
     "type_alias": 178
   },
   "edges": {
-    "calls": 1991,
+    "calls": 2016,
     "extends": 83,
     "field_type": 143,
     "imports": 1,
