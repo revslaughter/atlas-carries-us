@@ -365,6 +365,72 @@ template <typename T> struct User : Sized<T, 1> {};
         self.assertIsNone(source.arguments_fit((t, "typename enable_if<v<" + t + ">>::type"), ("int", "void")))
 
 
+class Bindings(unittest.TestCase):
+    """Checks how a specialization's parameters bind to the arguments of a base."""
+
+    def test_a_qualifier_takes_no_pointer_or_reference(self) -> None:
+        """`const T` fits no pointer or reference to const, and `T&` fits no `&&`."""
+        code = """
+template <typename T> struct Qualified {};
+template <typename T> struct Qualified<const T> {};
+template <typename T> struct Referred {};
+template <typename T> struct Referred<T&> {};
+template <typename U> struct Pointer : Qualified<const U *> {};
+template <typename U> struct Reference : Qualified<const U &> {};
+template <typename U> struct Moved : Referred<U &&> {};
+template <typename U> struct Plain : Qualified<const U> {};
+"""
+        doc = map_files({"a.h": code})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (("Pointer", "Qualified"), ("Reference", "Qualified"), ("Moved", "Referred")):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+        self.assertIn(("cpp:<global>#Plain", "cpp:<global>#Qualified<const T>"), edges)
+        t, u = "type-parameter-0-0", "type-parameter-0-1"
+        self.assertTrue(source.arguments_fit(("const " + t,), ("const " + u + "[3]",)))
+        self.assertIsNone(source.arguments_fit(("const " + t,), ("int *const",)))
+
+    def test_a_repeated_parameter_names_a_specialization(self) -> None:
+        """`P<U, U>` takes `P<A, A>`, though its arguments are bare parameters."""
+        code = """
+template <typename A, typename B> struct Pair {};
+template <typename A> struct Pair<A, A> {};
+template <typename U> struct Twin : Pair<U, U> {};
+template <typename U, typename V> struct Two : Pair<U, V> {};
+"""
+        doc = map_files({"a.h": code})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        self.assertIn(("cpp:<global>#Twin", "cpp:<global>#Pair<A, A>"), edges)
+        self.assertIn(("cpp:<global>#Two", "cpp:<global>#Pair"), edges)
+
+    def test_a_qualifier_of_another_namespace_is_no_base(self) -> None:
+        """A call of `other::B<U>::go` does not lead to the base `mine::B`."""
+        code = """
+namespace mine { template <typename T> struct B { static int go(int c) { return c; } }; }
+namespace other { template <typename T> struct B { static int go(int c, int d) { return c + d; } }; }
+template <typename U> struct Wrong : mine::B<U> { int f() { return other::B<U>::go(1); } };
+template <typename U> struct Right : mine::B<U> { int f() { return mine::B<U>::go(1); } };
+"""
+        doc = map_files({"a.h": code})
+        calls = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "calls"}
+        self.assertNotIn(("cpp:<global>#Wrong.f", "cpp:mine#B.go"), calls)
+        self.assertIn(("cpp:<global>#Right.f", "cpp:mine#B.go"), calls)
+
+    def test_a_long_pattern_ends_the_run_normally(self) -> None:
+        """A specialization on a list of many types neither recurses too deep nor goes missing."""
+        types = ", ".join(["int"] * 600)
+        code = f"""
+template <typename... T> struct List {{}};
+template <typename T> struct Long {{}};
+template <typename T> struct Long<List<T, {types}>> {{}};
+template <typename U> struct User : Long<List<U, {types}>> {{}};
+"""
+        doc = map_files({"a.h": code})
+        edges = {e["to"] for e in doc["edges"] if e["from"] == "cpp:<global>#User" and e["kind"] == "extends"}
+        self.assertTrue(any(to.startswith("cpp:<global>#Long<") for to in edges), edges)
+        parameters = " ".join(f"type-parameter-0-{i} ," for i in range(100))
+        self.assertIsNone(source.arguments_fit((parameters,), (parameters,)))
+
+
 class Marks(unittest.TestCase):
     """Checks a file that starts with a byte order mark."""
 

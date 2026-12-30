@@ -29,10 +29,13 @@ _DOC_BLOCK = re.compile(r"/\*(?:\*(?![*/])|!)|//(?:/(?!/)|!)")
 _BOMS = ("\ufeff", "\xef\xbb\xbf")
 
 #: Matches one token of a canonical template argument.
-_TOKEN = re.compile(r"type-parameter-\d+-\d+|\w+|::|\.\.\.|\S")
+_TOKEN = re.compile(r"type-parameter-\d+-\d+|\w+|::|&&|\.\.\.|\S")
 
 #: Matches the canonical spelling of a bare template parameter.
 PARAMETER = re.compile(r"type-parameter-\d+-\d+")
+
+#: The most tokens and parameters of an argument that the matcher follows.
+_MOST_TOKENS, _MOST_PARAMETERS = 4000, 64
 
 #: The closing bracket of each opening bracket.
 _CLOSE = {"(": ")", "[": "]", "{": "}"}
@@ -208,8 +211,14 @@ def arguments_fit(patterns: tuple[str, ...], arguments: tuple[str, ...]) -> Opti
     for pattern, argument in sorted(zip(patterns, arguments), key=lambda p: _opaque(p[0])):
         if not pattern or not argument or _opaque(pattern):
             unsure = True
-        elif not _fit(_TOKEN.findall(pattern), _TOKEN.findall(argument), bound):
-            return False
+            continue
+        wanted, given = _TOKEN.findall(pattern), _TOKEN.findall(argument)
+        if max(len(wanted), len(given)) > _MOST_TOKENS or sum(map(bool, map(PARAMETER.fullmatch, wanted))) > _MOST_PARAMETERS:
+            unsure = True
+        elif not _fit(wanted, given, bound):
+            if not _qualified_behind(wanted, given):
+                return False
+            unsure = True
     return None if unsure else True
 
 
@@ -219,13 +228,24 @@ def _opaque(pattern: str) -> bool:
     return computed and PARAMETER.search(pattern) is not None
 
 
+def _qualified_behind(pattern: list[str], argument: list[str]) -> bool:
+    """Reports whether `const T` meets a pointer that is itself const, which the text writes the other way round."""
+    cv = ("const", "volatile")
+    return any(t in cv for t in pattern) and any(a == "*" and b in cv for a, b in zip(argument, argument[1:]))
+
+
 def _fit(pattern: list[str], argument: list[str], bound: dict[str, list[str]]) -> bool:
     """Matches the tokens of one pattern against the tokens of one argument, and binds the parameters."""
-    if not pattern:
-        return not argument
-    head, rest = pattern[0], pattern[1:]
-    if not PARAMETER.fullmatch(head):
-        return bool(argument) and argument[0] == head and _fit(rest, argument[1:], bound)
+    # A loop takes the plain tokens, so only a parameter costs a level of recursion.
+    at = 0
+    while at < len(pattern) and not PARAMETER.fullmatch(pattern[at]):
+        if at >= len(argument) or argument[at] != pattern[at]:
+            return False
+        at += 1
+    if at == len(pattern):
+        return at == len(argument)
+    head, rest, argument = pattern[at], pattern[at + 1 :], argument[at:]
+    qualified = at > 0 and pattern[at - 1] in ("const", "volatile")
     pack = rest[:1] == ["..."]
     if pack:
         rest = rest[1:]
@@ -233,6 +253,9 @@ def _fit(pattern: list[str], argument: list[str], bound: dict[str, list[str]]) -
     for end in range(len(argument) + 1):
         if end:
             token = argument[end - 1]
+            # `const T` qualifies T itself, so T is no pointer, reference or function.
+            if qualified and depth == 0 and (token in ("*", "&", "&&") or token == "(" and argument[end : end + 1][:1] not in (["anonymous"], ["lambda"], ["unnamed"])):
+                return False
             depth += 1 if token in ("<", "(", "[") else -1 if token in (">", ")", "]") else 0
             if depth < 0 or depth == 0 and token == "," and not pack:
                 return False
@@ -249,9 +272,9 @@ def _fit(pattern: list[str], argument: list[str], bound: dict[str, list[str]]) -
 
 
 def type_name(text: str) -> str:
-    """Returns a class's name as a base or a qualifier writes it, for comparing the two.
+    """Returns a class's name as a base or a qualifier writes it, without spaces.
 
-    Spaces, the words in front and the namespaces around the name go.
+    The words in front and the namespaces around the name go.
     """
     text = re.sub(r"^\s*((public|protected|private|virtual|typename)\s+)+", "", one_line(text))
     text = re.sub(r"\s+", "", text)

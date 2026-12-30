@@ -607,7 +607,7 @@ class Output:
                 self.edge(e.id, target.id, "calls", line, "heuristic")
                 return
         if use.how == "qualified" and e.owner is not None:
-            bases = [keys for names, keys in e.owner.decl.base_names if names & use.qualifiers]
+            bases = [keys for named, keys in e.owner.decl.base_names if use.qualifier and named == use.qualifier]
             if len(bases) == 1 and bases[0]:
                 target = self._member_call(replace(use, targets=bases[0]), unique)
                 if target is not None:

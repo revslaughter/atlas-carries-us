@@ -107,8 +107,8 @@ class Use:
     arguments: int = -1
     #: The member's name, for `name` and `qualified`.
     name: str = ""
-    #: The names that the class in front of the member goes by, for `qualified`.
-    qualifiers: frozenset[str] = frozenset()
+    #: The class in front of the member, for `qualified`: see `named_class`.
+    qualifier: Optional[tuple[str, str]] = None
 
 
 @dataclass
@@ -202,8 +202,8 @@ class Decl:
     attributes: list[str] = field(default_factory=list)
     #: The bases of a record: the keys of each, and its text as written.
     bases: list[tuple[list[Key], str]] = field(default_factory=list)
-    #: The names that each base goes by in the source, and its keys.
-    base_names: list[tuple[frozenset[str], list[Key]]] = field(default_factory=list)
+    #: The class that each base names, as `named_class` gives it, and its keys.
+    base_names: list[tuple[Optional[tuple[str, str]], list[Key]]] = field(default_factory=list)
     #: The USR of the template that a partial specialization specializes.
     specializes: str = ""
     #: The arguments of a partial specialization, in canonical spelling.
@@ -887,7 +887,7 @@ class Walker:
                 if all(text != t for _, t in d.bases):
                     d.bases.append((keys, text))
                     written = self.slice(path, begin, self.lib.extent(ch)[1][3])
-                    d.base_names.append((frozenset({source.type_name(text), source.type_name(written)}), keys))
+                    d.base_names.append((self.named_class(ch, written), keys))
                     self.depends(keys, record, ch)
             elif ch.kind == L.FRIEND_DECL:
                 # A friend with a body defines a function of the namespace.
@@ -910,8 +910,8 @@ class Walker:
         if record is None or record.kind != L.CLASS_TEMPLATE:
             return
         arguments = self.lib.template_arguments(c)
-        # Arguments that are all bare parameters name the template itself.
-        if any(not source.PARAMETER.fullmatch(a) for a in arguments):
+        # Bare parameters that all differ name the template itself.
+        if len(set(arguments)) < len(arguments) or any(not source.PARAMETER.fullmatch(a) for a in arguments):
             self.index.dependent.append((keys, self.lib.usr(record), arguments))
 
     def member(self, c: L.Cursor) -> None:
@@ -1067,12 +1067,26 @@ class Walker:
         name = source.last_name(text)
         if callee.kind != L.DECL_REF_EXPR or not front or not name:
             return Use(line, "open", [])
-        names = {source.type_name(front)}
-        for ch in self.lib.children(callee):
-            ref = self.lib.referenced(ch) if ch.kind == L.TYPE_REF else None
-            if ref is not None and ref.kind in (L.TYPE_ALIAS_DECL, L.TYPEDEF_DECL) and self.lib.spelling(ref) == front:
-                names.add(source.type_name(self.type_text(self.lib.typedef_spelling(ref))))
-        return Use(line, "qualified", [], arguments, name, frozenset(names))
+        return Use(line, "qualified", [], arguments, name, self.named_class(callee, front))
+
+    def named_class(self, c: L.Cursor, written: str, depth: int = 0) -> Optional[tuple[str, str]]:
+        """Returns the class that a base or a qualifier names: its USR and its written arguments.
+
+        The cursor's references tell which class of that name it is, so a
+        class of another namespace does not count. Aliases are followed.
+        """
+        text = source.type_name(written)
+        front = source.qualifier(text)
+        last = text[len(front) + 2 :] if front else text
+        simple = last.split("<", 1)[0]
+        for ch in self.lib.children(c):
+            ref = self.lib.referenced(ch) if ch.kind in TYPE_REFS else None
+            if ref is None or self.lib.spelling(ref) != simple:
+                continue
+            if ref.kind in (L.TYPE_ALIAS_DECL, L.TYPEDEF_DECL):
+                return self.named_class(ref, self.type_text(self.lib.typedef_spelling(ref)), depth + 1) if depth < 4 else None
+            return self.lib.usr(ref), last[len(simple) :]
+        return None
 
     def overloaded(self, callee: L.Cursor) -> Optional[L.Cursor]:
         """Returns the open set of functions that a callee names, if it names one."""
