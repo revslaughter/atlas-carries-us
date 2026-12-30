@@ -368,7 +368,8 @@ public sealed partial class Extraction
         {
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv:
                 var inner = Prefixes(ma.Expression, model, depth + 1, seen);
-                if (ma.Name.Identifier.ValueText == "MapGroup" && Framework(inv, model))
+                // The route's own receiver is already a route builder, so an unbound MapGroup on the way to it counts.
+                if (ma.Name.Identifier.ValueText == "MapGroup" && (Unbound(inv, model) || Framework(inv, model)))
                 {
                     var arg = Arg(inv.ArgumentList.Arguments, 0, "prefix");
                     if (arg is null || model.GetConstantValue(arg.Expression).Value is not string prefix)

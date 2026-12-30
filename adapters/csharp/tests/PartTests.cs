@@ -62,6 +62,7 @@ public static class PartTests
         ("a route builder in a field or property keeps its MapGroup prefix, or a note counts it", HeldBuilders),
         ("an unbound Map call on no route builder gives no entry point", UnboundMapElsewhere),
         ("an unbound Map call on a route builder keeps its entry point", UnboundMapOnBuilder),
+        ("a route keeps the prefix of a MapGroup call on a receiver of unknown type", GroupOnUnknownType),
         ("overloads on one line get IDs of their own", OverloadsOnOneLine),
         ("a test project takes no file from the project that shares its folder", SharedFolder),
     ];
@@ -424,6 +425,27 @@ public static class PartTests
         app.MapGroup("/v").WithSomething().MapDelete("/chain", () => "d");
         """, doc => Check.Equal(
             "http:DELETE /v/chain http:GET /api/books http:GET /bound http:POST /direct",
+            Routes(doc), "the entry points"));
+
+    /// <summary>Maps routes on groups that come from a parameter whose type lives in a package that is not restored.</summary>
+    private static void GroupOnUnknownType() => InWebProject("""
+        WebApplication.CreateBuilder(args).Build().NewVersionedApi().MapV1();
+
+        public static class Api
+        {
+            public static void MapV1(this IVersionedEndpointRouteBuilder v)
+            {
+                var g = v.MapGroup("/var");
+                g.MapGet("/local", () => "a");
+                RouteGroupBuilder api = v.MapGroup("/api");
+                api.MapGet("/typed", () => "b");
+                MapBooks(v.MapGroup("/arg"));
+            }
+
+            private static void MapBooks(RouteGroupBuilder g) => g.MapGet("/books", () => "c");
+        }
+        """, doc => Check.Equal(
+            "http:GET /api/typed http:GET /arg/books http:GET /var/local",
             Routes(doc), "the entry points"));
 
     /// <summary>Maps three overloads on one line, and checks that each has an ID of its own, and that the first two keep theirs.</summary>
