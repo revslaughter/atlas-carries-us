@@ -76,14 +76,18 @@ Install it with
 Docker is installed on each machine the developer uses, but it is not always
 running. Before you run the checks locally, check it:
 
-1. Run `docker info`. If it fails, start the docker daemon. If that fails,
+1. Run `docker info`. If it fails, start the docker daemon. In a cloud
+   container, `service docker start` fails on `ulimit`: run
+   `setsid nohup dockerd >/tmp/dockerd.log 2>&1 &`. If no daemon starts,
    tell the developer to start it. Do not run the checks outside Docker to get around it.
-3. Build the pinned toolchain image once per Dockerfile change:
+2. Build the pinned toolchain image once per Dockerfile change:
    `docker build --target toolchain -t acu-toolchain .` (add
    `--build-arg REGISTRY=mirror.gcr.io` on a pull limit; see "Working in a
    restricted network", item 1).
-4. Run the quick checks in it, with the working tree mounted:
-   `docker run --rm -v "$PWD:/workspace" acu-toolchain scripts/check.sh --quick`.
+3. Run the quick checks in it: `scripts/check-docker.sh --quick`. The
+   script mounts a worktree with its git folder, and passes on the proxy
+   variables and the CA bundle. Do not write your own `docker run` line or
+   copy the tree for this.
 
 Use the image when the local tools differ from the pinned versions. For
 example, a local Go or Rust nightly that differs from the `Dockerfile` fails
@@ -173,6 +177,11 @@ to find your way in this code while you change it.
    project, and compare the count snapshot.
 3. After a change to `atlas.yaml` handling, run `acu check` on every example.
 4. For a tour or region text, check each claim against the source code.
+5. For an adapter or its design record, probe two projects in one tree that
+   declare the same names: a class, an overload, a second source set or
+   platform, and a program or entry point. Each use points at the
+   declaration that its own project sees, or makes no edge and joins a
+   counted note. No two IDs match.
 
 ## Ask first
 

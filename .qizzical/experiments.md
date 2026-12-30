@@ -35,3 +35,25 @@ One entry for each coach change
 - Kill criterion: the test fails a manifest that is safe without `-P`.
 - Review by: 2027-03-26
 - Decision: open
+
+## docker-check-script
+
+- Change: `scripts/check-docker.sh` runs the checks in `acu-toolchain`; `AGENTS.md` names it.
+- Prediction: no agent writes its own `docker run` line for `scripts/check.sh`, and none copies the tree to run it.
+- Measure: `docker run` lines that name `check.sh` in the agent transcripts of one cycle.
+- Baseline: 13 of 16 agents wrote their own line with proxy flags (cycle of 2026-12-29); one failed with `not a git repository`.
+- Decision rule: keep if at most 2 agents write their own line; else find what the script lacks and add it.
+- Kill criterion: the script fails in an environment where a plain `docker run` passes, and one fix does not repair it.
+- Review by: 2027-01-23
+- Decision: open
+
+## same-name-probe
+
+- Change: item 5 of "Verify what you build" in `AGENTS.md`: probe two projects that declare the same names.
+- Prediction: no adapter or design record PR gets a blocking finding about a name that two projects, source sets or languages declare.
+- Measure: such findings on adapter and design record PRs since 2026-12-30, in `review-layers.py`.
+- Baseline: 2 of 2 design record PRs (#177: 1 finding, #178: 4 findings over 3 rounds).
+- Decision rule: keep if no such finding; else make it a shared fixture that each adapter's `check.sh` maps, and retire the line.
+- Kill criterion: two PRs need a written reason to skip the probe.
+- Review by: 2027-02-27
+- Decision: open
