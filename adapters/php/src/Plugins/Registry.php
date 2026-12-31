@@ -43,8 +43,12 @@ final class Registry
     /**
      * Prepares to run plugins over a project.
      */
-    public function __construct(public Project $p, public Resolver $r)
-    {
+    public function __construct(
+        /** The project that the plugins read. */
+        public Project $p,
+        /** The resolver that finds the symbols the plugins name. */
+        public Resolver $r,
+    ) {
     }
 
     /**

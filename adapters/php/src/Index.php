@@ -51,8 +51,10 @@ final class Index
     /**
      * Indexes every mapped file of a project.
      */
-    public function __construct(public Project $project)
-    {
+    public function __construct(
+        /** The project that the index covers. */
+        public Project $project,
+    ) {
         foreach ($project->files as $file) {
             if (!$file->isTest) {
                 $this->declare($file->stmts, '');

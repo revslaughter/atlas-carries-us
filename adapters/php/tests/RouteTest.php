@@ -1,8 +1,9 @@
 <?php
 
 // Tests of the entry-point plugins on forms that the fixture does not hold:
-// Laravel's group namespaces, resource options and route files, Symfony's
-// method constants, and WordPress callbacks that name their own class.
+// Laravel's group namespaces, prefixes, resource options and route files,
+// Symfony's class prefixes and method constants, and WordPress hooks in
+// closures and blocks, with callbacks that name their own class.
 
 declare(strict_types=1);
 
@@ -173,6 +174,67 @@ return [
     },
     'symfony gives no ANY when the class lists a method that it cannot read' => function () use ($names): void {
         Assert::same(['GET /x/b'], $names(['C.php' => "use Symfony\\Component\\Routing\\Attribute\\Route;\n#[Route('/x', methods: [self::M])]\nclass C {\n#[Route('/a')]\npublic function a() {}\n#[Route('/b', methods: 'GET')]\npublic function b() {}\n}"]), 'Only the method that a route lists itself');
+    },
+    'laravel counts the routes under a prefix that it cannot read' => function () use ($use): void {
+        $controller = "class C { public function index() {} public function show() {} }\n";
+        $note = fn (int $n): string => "Laravel routes under a prefix that the laravel plugin cannot read, such as a call to config(), stay out: $n.";
+        $routes = "Route::get('/users', [C::class, 'index']); Route::match(['put', 'patch'], '/u', [C::class, 'show']);";
+        foreach ([
+            "Route::prefix(config('app.admin'))->group(function () { $routes });",
+            "Route::group(['prefix' => config('app.admin')], function () { $routes });",
+            "Route::group(['prefix' => 'a', ...config('app.group')], function () { $routes });",
+            "Route::prefix(...\$x)->group(function () { $routes });",
+            "Route::prefix(self::P)->group(function () { Route::prefix('b')->group(function () { $routes }); });",
+        ] as $group) {
+            $doc = TempProject::map(['web.php' => $use . $controller . $group . "\nRoute::get('/open', [C::class, 'index']);"]);
+            Assert::same(['GET /open'], array_keys(TempProject::handlers($doc)), "No route shows under a wrong path: $group");
+            Assert::true(str_contains(TempProject::notes($doc), $note(3)), "A note counts the routes of $group");
+        }
+        $doc = TempProject::map(['web.php' => $use . $controller . "Route::prefix(config('a'))->group(fn () => Route::resource('a', C::class));"]);
+        Assert::same([], TempProject::handlers($doc), 'No resource route shows');
+        Assert::true(str_contains(TempProject::notes($doc), $note(2)), 'A note counts index and show');
+        $doc = TempProject::map(['web.php' => $use . $controller . "Route::prefix(config('a'))->group(__DIR__ . '/admin.php');", 'admin.php' => $use . "Route::get('/', [C::class, 'index']);"]);
+        Assert::true(str_contains(TempProject::notes($doc), $note(1)), 'A note counts the route of a loaded file');
+        $doc = TempProject::map(['web.php' => $use . $controller . "Route::prefix(null)->group(fn () => Route::get('/a', [C::class, 'index']));\nRoute::group([...\$x, 'prefix' => 'p'], fn () => Route::get('/b', [C::class, 'index']));"]);
+        Assert::same(['GET /a', 'GET /p/b'], array_keys(TempProject::handlers($doc)), 'null adds nothing, and a later prefix replaces a spread');
+    },
+    'symfony counts the routes under a class prefix that it cannot read' => function (): void {
+        $use = "use Symfony\\Component\\Routing\\Attribute\\Route;\n";
+        foreach (["config('a')", 'self::P', "path: self::P . '/x'"] as $prefix) {
+            $doc = TempProject::map(['a.php' => $use . "#[Route($prefix)]\nclass A {\n#[Route('/a')]\npublic function a() {}\n#[Route('/b')]\npublic function b() {}\n}"]);
+            Assert::same([], TempProject::handlers($doc), "No route shows under $prefix");
+            Assert::true(str_contains(TempProject::notes($doc), 'Symfony routes whose path the symfony plugin cannot read, such as a constant or a list of paths by locale, stay out: 2.'), "A note counts the routes under $prefix");
+        }
+    },
+    'wordpress finds hooks in closures, returns, conditions and loops' => function (): void {
+        $hook = fn (string $name): string => "add_action('$name', 'f')";
+        $doc = TempProject::map(['a.php' => "function f(): void {}\nfunction boot(\$a) {\n"
+            . "\$c = function () { {$hook('closure')}; };\n"
+            . "\$d = fn () => {$hook('arrow')};\n"
+            . "\$a && {$hook('and')};\n"
+            . "switch (\$a) { case 1: {$hook('switch')}; break; }\n"
+            . "for (;\$a;) { {$hook('for')}; }\n"
+            . "while (\$a) { {$hook('while')}; }\n"
+            . "do { {$hook('do')}; } while (\$a);\n"
+            . "return {$hook('return')};\n}\n"
+            . "\$top = function () { {$hook('top')}; };"]);
+        $want = [];
+        foreach (['and', 'arrow', 'closure', 'do', 'for', 'return', 'switch', 'top', 'while'] as $name) {
+            $want["action $name"] = 'php:#f';
+        }
+        Assert::same($want, TempProject::handlers($doc), 'Each form gives an entry point');
+    },
+    'wordpress counts the hooks that it cannot read' => function (): void {
+        $doc = TempProject::map(['a.php' => "function f(): void {}\nfunction boot(\$names) {\n"
+            . "foreach (\$names as \$n) { add_action(\$n, 'f'); add_filter(\"save_{\$n}\", 'f'); }\n"
+            . "add_action(...\$names);\n"
+            . "\$x = new class { public function hook() { add_action('anon', 'f'); } };\n"
+            . "function inner() { add_action('nested', 'f'); }\n"
+            . "\$later = add_action(...);\n}"]);
+        Assert::same([], TempProject::handlers($doc), 'No entry point');
+        $notes = TempProject::notes($doc);
+        Assert::true(str_contains($notes, 'WordPress hooks whose name or callback argument the wordpress plugin cannot read, such as a variable, stay out: 3.'), 'A note counts the names');
+        Assert::true(str_contains($notes, 'WordPress hooks in code that makes no symbol, such as an anonymous class, stay out: 2.'), 'A note counts the hooks outside symbols');
     },
     'wordpress resolves a callback that names its own class' => function (): void {
         $hooks = '';

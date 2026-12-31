@@ -221,6 +221,10 @@ counts.
      `Route::controller(X::class)->group(…)`, whose routes name a method as
      a string. The namespace of a group, from `Route::namespace('N')` or
      `'namespace' => 'N'`, comes before the class of an `'X@m'` action.
+     A prefix counts as a literal string, a concatenation of them or
+     `null`. Under any other prefix, such as `config('app.admin')`, or
+     under an attributes array that spreads another, each route stays out,
+     and a note counts it. A `prefix` key after the spread replaces it.
    - A group that loads a file, with `group(base_path('routes/x.php'))`,
      `__DIR__ . '/x.php'`, a literal path, or a `require` in its closure,
      gives its attributes to the routes of that file. The plugin finds such
@@ -236,8 +240,10 @@ counts.
    - `#[Route]` attributes (`Symfony\Component\Routing\Attribute\Route`
      and `…\Annotation\Route`) on methods, under the class's `#[Route]` as
      a prefix, with one entry per HTTP method of `methods:` and `ANY`
-     without it. The `methods:` of the class's `#[Route]` add to those of
-     each method. A route without a path serves the path of the class. The
+     without it. A class prefix that is not a literal string keeps every
+     route of the class out, and a note counts them. The `methods:` of the
+     class's `#[Route]` add to those of each method. A route without a path
+     serves the path of the class. The
      constants `Request::METHOD_X` name a method too, here
      and in `Route::match`. A class `#[Route]` with no method routes serves with
      `__invoke`.
@@ -252,10 +258,16 @@ counts.
    may name a function (`'f'`, `f(...)`), a method (`[$this, 'm']`,
    `[X::class, 'm']`, `'X::m'`, `X::m(...)`, `$this->m(...)`), or a closure,
    which serves inline in the function around it. `X` may be `self`,
-   `static`, `parent` or `__CLASS__`.
+   `static`, `parent` or `__CLASS__`. The plugin reads a call at any depth
+   of a file or function: in a closure, a `return`, an `&&` expression, a
+   condition, a `switch` or a loop. A hook in a loop counts once. A note
+   counts the hooks whose name or callback argument is missing or no
+   literal string, and those in code that makes no symbol, such as an
+   anonymous class or a function declared inside a function.
 
 A note counts each registration that a plugin finds but leaves out: a
-route or resource action whose controller method sits off the map, such as
+route under a group prefix that the plugin cannot read, a route or
+resource action whose controller method sits off the map, such as
 an action that a trait from `vendor/` gives, a resource route whose name or
 controller the plugin cannot read, a Symfony route whose path it cannot read,
 such as a constant or a list of paths by locale, a route or hook with a closure at file level,
@@ -288,6 +300,6 @@ The output's notes list these limits, and the help text repeats them:
 8. Blade templates stay out, an anonymous class makes no symbol, and a
    function declared inside `if (!function_exists(…))` counts once.
 
-The plugins read the syntax tree. A route that a loop or a computed string
+The plugins read the syntax tree. A route that a loop or a computed URI
 registers escapes them, and so do `Route::view` and `Route::redirect`, which
 run no code of the project.

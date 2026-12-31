@@ -21,10 +21,15 @@ final class Param
      * @param bool $rest True for a variadic parameter (`...$xs`).
      */
     public function __construct(
+        /** The name with its `$`. */
         public string $name,
+        /** The declared type, or null. */
         public ?Type $type,
+        /** The `@param` type, or null. */
         public ?Type $docType,
+        /** The default value as written, or null. */
         public ?string $default,
+        /** True for a variadic parameter (`...$xs`). */
         public bool $rest,
     ) {
     }
