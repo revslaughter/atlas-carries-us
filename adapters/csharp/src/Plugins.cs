@@ -63,6 +63,9 @@ public sealed partial class Extraction
     /// <summary>The route calls on a builder in a field or property whose <c>MapGroup</c> prefix the adapter could not follow.</summary>
     private int lostPrefixes;
 
+    /// <summary>The unbound <c>Map*</c> calls that make no route, because the type of their receiver is unknown and nothing shows a route builder.</summary>
+    private int unprovenRoutes;
+
     /// <summary>Set by <see cref="Prefixes"/> when a field or property hides a prefix.</summary>
     private bool lostPrefix;
 
@@ -117,7 +120,7 @@ public sealed partial class Extraction
         var model = Model(file);
         foreach (var inv in ws.Trees[file].GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (inv.Expression is not MemberAccessExpressionSyntax ma || !MapVerbs.TryGetValue(ma.Name.Identifier.ValueText, out var verb) || !Framework(inv, model))
+            if (inv.Expression is not MemberAccessExpressionSyntax ma || !MapVerbs.TryGetValue(ma.Name.Identifier.ValueText, out var verb))
             {
                 continue;
             }
@@ -128,6 +131,12 @@ public sealed partial class Extraction
             }
             if (Arg(args, 0, "pattern") is not { } patternArg || model.GetConstantValue(patternArg.Expression).Value is not string pattern)
             {
+                continue;
+            }
+            if (!Framework(inv, model))
+            {
+                // Only a type that resolves in full, and that is no route builder, leaves no doubt.
+                unprovenRoutes += Unbound(inv, model) && Doubtful(model.GetTypeInfo(ma.Expression).Type) ? 1 : 0;
                 continue;
             }
             var around = Around(inv);
@@ -235,16 +244,20 @@ public sealed partial class Extraction
         return index < args.Count && args[index].NameColon is null ? args[index] : null;
     }
 
-    /// <summary>Reports whether a call may go to ASP.NET Core's routing: Roslyn binds it, or its first candidate, to a method of <c>Microsoft.AspNetCore</c> outside the map, or finds no method at all.</summary>
+    /// <summary>Reports whether a call may go to ASP.NET Core's routing: Roslyn binds it, or its first candidate, to a method of <c>Microsoft.AspNetCore</c> outside the map, or finds no method at all and the receiver is a route builder.</summary>
     /// <param name="inv">The call.</param>
     /// <param name="model">The file's semantic model.</param>
     private bool Framework(InvocationExpressionSyntax inv, SemanticModel model)
     {
+        if (Unbound(inv, model))
+        {
+            return inv.Expression is MemberAccessExpressionSyntax ma && IsRouteBuilder(ma.Expression, model, 0);
+        }
         var info = model.GetSymbolInfo(inv);
         var m = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
         if (m is null)
         {
-            return true;
+            return false;
         }
         if (Lookup(m) is not null)
         {
@@ -252,6 +265,65 @@ public sealed partial class Extraction
         }
         var ns = (m.ReducedFrom ?? m).ContainingNamespace?.ToDisplayString() ?? "";
         return ns.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal);
+    }
+
+    /// <summary>Reports whether Roslyn finds no method, not even a candidate, for a call.</summary>
+    /// <param name="inv">The call.</param>
+    /// <param name="model">The file's semantic model.</param>
+    private static bool Unbound(InvocationExpressionSyntax inv, SemanticModel model)
+    {
+        var info = model.GetSymbolInfo(inv);
+        return info.Symbol is null && info.CandidateSymbols.IsEmpty;
+    }
+
+    /// <summary>Reports whether Roslyn could not tell a type.</summary>
+    /// <param name="type">The type of an expression.</param>
+    private static bool Unknown(ITypeSymbol? type) => type is null or { TypeKind: TypeKind.Error };
+
+    /// <summary>Reports whether a type, a base type, an interface or a constraint of it is unresolved, so that it may be a route builder.</summary>
+    /// <param name="type">The type of an expression.</param>
+    private static bool Doubtful(ITypeSymbol? type) =>
+        Unknown(type)
+        || type!.BaseType is { } b && Doubtful(b)
+        || type.AllInterfaces.Any(i => i.TypeKind == TypeKind.Error)
+        || type is ITypeParameterSymbol t && t.ConstraintTypes.Any(Doubtful);
+
+    /// <summary>Reports whether a type's name, or an interface that it implements, marks a route builder of ASP.NET Core.</summary>
+    /// <param name="type">The type; an unresolved type keeps the name as written.</param>
+    private static bool IsRouteBuilderType(ITypeSymbol type) =>
+        type.Name is "IEndpointRouteBuilder" or "RouteGroupBuilder" or "WebApplication"
+        || type.AllInterfaces.Any(i => i.Name == "IEndpointRouteBuilder")
+        || type is ITypeParameterSymbol t && t.ConstraintTypes.Any(IsRouteBuilderType);
+
+    /// <summary>Reports whether an expression is a route builder. A known type decides alone. Behind an unknown type, such as the result of a method of a package, it follows a local to its value and a call to its receiver; there a <c>WebApplicationBuilder</c> counts too, because it builds the application.</summary>
+    /// <param name="expr">The receiver of a call.</param>
+    /// <param name="model">Its file's semantic model.</param>
+    /// <param name="depth">The depth so far, to stop a long or circular chain.</param>
+    private bool IsRouteBuilder(ExpressionSyntax expr, SemanticModel model, int depth)
+    {
+        expr = Unwrap(expr);
+        var type = model.GetTypeInfo(expr).Type;
+        if (type is not null && (IsRouteBuilderType(type) || depth > 0 && type.Name == "WebApplicationBuilder"))
+        {
+            return true;
+        }
+        if (depth > 12 || !Unknown(type))
+        {
+            return false;
+        }
+        switch (expr)
+        {
+            case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma }:
+                return IsRouteBuilder(ma.Expression, model, depth + 1);
+            case IdentifierNameSyntax id when model.GetSymbolInfo(id).Symbol is ILocalSymbol local:
+                var init = local.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<VariableDeclaratorSyntax>().FirstOrDefault()?.Initializer?.Value;
+                return init is not null && IsRouteBuilder(init, Model(Workspace.RelPath(init.SyntaxTree, req.Root)), depth + 1);
+            // Without ASP.NET Core's assemblies, the class that makes an application binds to nothing.
+            case IdentifierNameSyntax id:
+                return id.Identifier.ValueText == "WebApplication" && model.GetSymbolInfo(id).Symbol is null;
+            default:
+                return false;
+        }
     }
 
     /// <summary>Describes the handler of a route.</summary>
@@ -304,7 +376,8 @@ public sealed partial class Extraction
         {
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv:
                 var inner = Prefixes(ma.Expression, model, depth + 1, seen);
-                if (ma.Name.Identifier.ValueText == "MapGroup" && Framework(inv, model))
+                // The route's own receiver is already a route builder, so an unbound MapGroup on the way to it counts.
+                if (ma.Name.Identifier.ValueText == "MapGroup" && (Unbound(inv, model) || Framework(inv, model)))
                 {
                     var arg = Arg(inv.ArgumentList.Arguments, 0, "prefix");
                     if (arg is null || model.GetConstantValue(arg.Expression).Value is not string prefix)

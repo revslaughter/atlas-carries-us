@@ -50,8 +50,10 @@ counts sit in `examples/todoapi/counts.json`.
    whose target is gone, stays out, and a note names it.
 2. Every `.csproj` under the root, and the nearest `Directory.Build.props`
    above each, inside the root. A `.cs` file belongs to the project in the
-   deepest folder above it; files outside every project form one project
-   named after the root folder. `Compile Remove`, and `Compile Include` with
+   deepest folder above it. Of several projects in one folder, the first by
+   path that holds no tests takes the files, or the first by path when all
+   hold tests; a note names the others, which get none. Files outside every
+   project form one project named after the root folder. `Compile Remove`, and `Compile Include` with
    `EnableDefaultCompileItems` set to false, apply.
 3. Properties and items without a `Condition`: `AssemblyName`,
    `OutputType`, `TargetFramework(s)`, `LangVersion`, `Nullable`,
@@ -108,7 +110,9 @@ A symbol ID joins the namespace and the symbol's path:
 `cs:Lending#Library.Borrow`, and `cs:<global>#Main` in the global
 namespace. A second declaration of one path, such as an overload or a
 generic type with another arity, gains `@<file>:<line>`; the first, in
-project, file and line order, keeps the plain ID. A partial type makes one
+project, file and line order, keeps the plain ID. When that `@<file>:<line>`
+ID exists too, as for a third overload on one line, the ID gains `:<column>`,
+counted from 1: `cs:Shop#Q.A@Q.cs:2:74`. A partial type makes one
 symbol, and so does a partial method; the part with the doc comment gives
 the location. A property's accessors and an event's accessors make no
 symbols of their own.
@@ -219,7 +223,15 @@ with `format: "xmldoc"`:
 
 1. **Minimal APIs.** `MapGet`, `MapPost`, `MapPut`, `MapDelete`,
    `MapPatch`, `Map` (method `ANY`) and `MapMethods` (one route per
-   method) on an ASP.NET Core route builder, with a constant pattern. The
+   method) on an ASP.NET Core route builder, with a constant pattern. A call
+   that binds to no method counts only when its receiver is a route builder:
+   an `IEndpointRouteBuilder`, a `WebApplication` or a `RouteGroupBuilder`,
+   by type or by name. Behind an unknown type, such as the result of a
+   method of a package, the plugin follows a local to its value and a call
+   to its receiver. There a `WebApplicationBuilder` counts too, so
+   `builder.AddSomething().Build()` makes an application. A note counts the
+   other such calls whose receiver has an unknown type, or a type with an
+   unresolved base type or interface. The
    prefixes of `MapGroup` calls join in front; the plugin follows them
    through locals, fluent calls, and the callers of a method that takes
    the builder as a parameter, as `api.MapBooks()` passes `/api` into

@@ -60,6 +60,13 @@ public static class PartTests
         ("--out into a missing folder names the program and the next step", OutIntoMissingFolder),
         ("MapMethods reads HttpMethods and notes a list that it cannot read", MethodLists),
         ("a route builder in a field or property keeps its MapGroup prefix, or a note counts it", HeldBuilders),
+        ("an unbound Map call on no route builder gives no entry point", UnboundMapElsewhere),
+        ("an unbound Map call on a route builder keeps its entry point", UnboundMapOnBuilder),
+        ("an application builder that passes through a package still makes routes", BuilderThroughPackage),
+        ("a note counts a Map call on a class with an unresolved base or interface", UnresolvedBase),
+        ("a route keeps the prefix of a MapGroup call on a receiver of unknown type", GroupOnUnknownType),
+        ("overloads on one line get IDs of their own", OverloadsOnOneLine),
+        ("a test project takes no file from the project that shares its folder", SharedFolder),
     ];
 
     /// <summary>Maps a project that turns <c>ImplicitUsings</c> off and lists a <c>Using</c> item, and checks that a call through that namespace binds.</summary>
@@ -396,6 +403,121 @@ public static class PartTests
     {
         Check.Equal("http:GET /c http:GET /d http:GET /e http:GET /f http:GET /field/a http:GET /g http:GET /h http:GET /i http:GET /j http:GET /k http:GET /property/b http:GET /t", Routes(doc), "the entry points");
         CheckNote(doc, "8 route calls use a route builder from a field or property that the adapter cannot follow");
+    });
+
+    /// <summary>Maps a web project that calls Serilog's <c>Map</c> with no restored package, and checks that it makes no route.</summary>
+    private static void UnboundMapElsewhere() => InWebProject("""
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Host.UseSerilog((context, config) => config.WriteTo.Map("SourceContext", "Other", (name, to) => to.Console()));
+        builder.Host.UseSerilog((context, config) => config.Enrich.FromLogContext().WriteTo.Map("SourceContext", "Other", (name, to) => to.Console()));
+        builder.Build().Logger.Map("Name", "Other");
+        """, doc =>
+    {
+        Check.Equal("", Routes(doc), "the entry points");
+        CheckNote(doc, "2 Map* calls bind to no method, on a receiver that the adapter cannot tell is a route builder");
+    });
+
+    /// <summary>Maps minimal API routes that bind to nothing without the package that they need, on route builders.</summary>
+    private static void UnboundMapOnBuilder() => InWebProject("""
+        var app = WebApplication.CreateBuilder(args).Build();
+        app.MapGet("/bound", () => "a");
+        var api = app.NewVersionedApi("Books").MapGroup("/api").HasApiVersion(1.0);
+        api.MapGet("/books", () => "b");
+        app.NewVersionedApi().MapPost("/direct", () => "c");
+        app.MapGroup("/v").WithSomething().MapDelete("/chain", () => "d");
+        """, doc => Check.Equal(
+            "http:DELETE /v/chain http:GET /api/books http:GET /bound http:POST /direct",
+            Routes(doc), "the entry points"));
+
+    /// <summary>Maps routes on an application whose builder passes through a method of a package that is not restored.</summary>
+    private static void BuilderThroughPackage() => InWebProject("""
+        var direct = WebApplication.CreateBuilder(args).AddPkg().Build();
+        direct.MapGet("/a", () => "a");
+        var builder = WebApplication.CreateBuilder(args);
+        var app = builder.AddPkg().Build();
+        app.MapGet("/b", () => "b");
+        var g = app.MapGroup("/g");
+        g.MapGet("/c", () => "c");
+        """, doc => Check.Equal(
+            "http:GET /a http:GET /b http:GET /g/c",
+            Routes(doc), "the entry points"));
+
+    /// <summary>Maps calls on classes whose base type or interface is unresolved, and checks that a note counts them.</summary>
+    private static void UnresolvedBase() => InWebProject("""
+        var mine = new MyBuilder();
+        mine.MapGet("/d", () => "d");
+
+        public class MyBuilder : PackageRouteBuilder { }
+
+        public class Versioned : IVersionedEndpointRouteBuilder
+        {
+            public void Add() => this.MapGet("/v", () => "v");
+        }
+
+        public class Second : object, System.IDisposable, IPackageRoutes
+        {
+            public void Dispose() { }
+
+            public void Add() => this.MapGet("/s", () => "s");
+        }
+
+        public class Child : MyBuilder
+        {
+            public void Add() => this.MapGet("/child", () => "child");
+        }
+
+        public static class Generic
+        {
+            public static void Add<T>(T routes) where T : IPackageRoutes => routes.MapGet("/t", () => "t");
+        }
+        """, doc =>
+    {
+        Check.Equal("", Routes(doc), "the entry points");
+        CheckNote(doc, "5 Map* calls bind to no method, on a receiver that the adapter cannot tell is a route builder");
+    });
+
+    /// <summary>Maps routes on groups that come from a parameter whose type lives in a package that is not restored.</summary>
+    private static void GroupOnUnknownType() => InWebProject("""
+        WebApplication.CreateBuilder(args).Build().NewVersionedApi().MapV1();
+
+        public static class Api
+        {
+            public static void MapV1(this IVersionedEndpointRouteBuilder v)
+            {
+                var g = v.MapGroup("/var");
+                g.MapGet("/local", () => "a");
+                RouteGroupBuilder api = v.MapGroup("/api");
+                api.MapGet("/typed", () => "b");
+                MapBooks(v.MapGroup("/arg"));
+            }
+
+            private static void MapBooks(RouteGroupBuilder g) => g.MapGet("/books", () => "c");
+        }
+        """, doc => Check.Equal(
+            "http:GET /api/typed http:GET /arg/books http:GET /var/local",
+            Routes(doc), "the entry points"));
+
+    /// <summary>Maps three overloads on one line, and checks that each has an ID of its own, and that the first two keep theirs.</summary>
+    private static void OverloadsOnOneLine() => InFolder(root =>
+    {
+        Write(root, "Small.csproj", PlainProject);
+        Write(root, "Q.cs", "namespace App;\npublic static class Q { static void A(int x){} static void A(string x){} static void A(bool x){} }\n");
+        Check.Equal(
+            "cs:App#Q.A cs:App#Q.A@Q.cs:2 cs:App#Q.A@Q.cs:2:74",
+            string.Join(" ", Map(root).Symbols.Where(s => s.Name == "A").Select(s => s.Id).Order(StringComparer.Ordinal)),
+            "the IDs of the overloads");
+    });
+
+    /// <summary>Maps a project and its test project in one folder, and checks that the project keeps the files and a note names the other.</summary>
+    private static void SharedFolder() => InFolder(root =>
+    {
+        Write(root, "App.csproj", PlainProject);
+        Write(root, "App.Tests.csproj", PlainProject.Replace("</Project>", "<ItemGroup><PackageReference Include=\"xunit\" /></ItemGroup></Project>"));
+        Write(root, "Code.cs", "namespace App; public static class Code { public static int One() => 1; }");
+        var doc = Map(root);
+        Check.Equal("cs:proj:App", doc.Containers.Single(c => c.Kind == "package").Id, "the project on the map as code");
+        Check.True(doc.Symbols.Any(s => s.Id == "cs:App#Code.One"), "the map holds Code.One");
+        CheckNote(doc, "another project in their folder takes the files: App.Tests.csproj.");
     });
 
     /// <summary>Returns the IDs of a map's entry points, in their order.</summary>
