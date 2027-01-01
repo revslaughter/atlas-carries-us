@@ -648,7 +648,7 @@ mod tests {
         for name in ["go", "python", "rust", "typescript"] {
             assert_eq!(program_name(name), format!("acu-adapter-{name}"));
         }
-        assert_eq!(program_name("kotlin"), "acu-adapter-kotlin");
+        assert_eq!(program_name("cobol"), "acu-adapter-cobol");
         assert_eq!(
             manifest("go").unwrap().hint,
             "go install github.com/revslaughter/atlas-carries-us/adapters/go/cmd/acu-adapter-go@latest"
@@ -657,7 +657,7 @@ mod tests {
             manifest("rust").unwrap().hint,
             "cargo install --path adapters/rust from a checkout"
         );
-        assert!(manifest("kotlin").is_none());
+        assert!(manifest("cobol").is_none());
     }
 
     /// Returns the folder that a command runs in, if it sets one.

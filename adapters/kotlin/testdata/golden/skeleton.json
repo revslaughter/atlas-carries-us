@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "meta": {
+    "schemaVersion": 1,
+    "tool": {
+      "name": "acu-adapter-kotlin",
+      "version": "0.1.0"
+    },
+    "generated": "",
+    "languages": [
+      "kotlin"
+    ],
+    "adapters": [
+      {
+        "name": "kotlin",
+        "version": "0.1.0",
+        "language": "kotlin",
+        "root": ".",
+        "notes": [
+          "This version of the adapter reads no source file, so the map holds no container, symbol or edge."
+        ]
+      }
+    ]
+  },
+  "containers": [],
+  "symbols": [],
+  "edges": []
+}

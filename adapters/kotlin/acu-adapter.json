@@ -1,0 +1,14 @@
+{
+  "$comment": "The Kotlin adapter's manifest: what acu needs to know to run it. cli/build.rs reads it at compile time; docs/adapters.md describes each field.",
+  "name": "kotlin",
+  "title": "Kotlin",
+  "plugins": ["kotlin-main", "ktor"],
+  "program": "acu-adapter-kotlin",
+  "dev": {
+    "marker": "pom.xml",
+    "built": "target/acu-adapter-kotlin.jar",
+    "build": "mvn -B -q -f adapters/kotlin/pom.xml -DskipTests package",
+    "command": ["java", "-Xlog:disable", "-Xlog:all=warning:stderr", "-jar", "{dir}/target/acu-adapter-kotlin.jar"]
+  },
+  "hint": "a launcher named acu-adapter-kotlin that runs java -Xlog:disable -Xlog:all=warning:stderr -jar on adapters/kotlin/target/acu-adapter-kotlin.jar, built with mvn -f adapters/kotlin/pom.xml package; no release holds it yet; it needs a JDK 25 or later"
+}
