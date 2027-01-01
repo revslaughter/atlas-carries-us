@@ -304,6 +304,268 @@ class Small(unittest.TestCase):
         self.assertEqual((len(doc["containers"]), doc["symbols"], doc["edges"]), (1, [], []))
 
 
+class Specializations(unittest.TestCase):
+    """Checks the base that depends on a template parameter."""
+
+    #: A family of invented specializations: each derives from the one for `Clock`.
+    CODE = """
+struct Clock {};
+struct Day {};
+template <typename T, typename C = char> struct Printer { int parse(int c) { return c; } };
+template <typename C> struct Printer<Clock, C> {
+  int parse(int c) { return c; }
+  int format(int c) const { return c; }
+};
+template <typename C> struct Printer<Day, C> : private Printer<Clock, C> {
+  int parse(int c) { return Printer<Clock, C>::parse(c); }
+  int format(int c) const { return Printer<Clock, C>::format(c); }
+};
+template <typename C> struct Alias : Printer<Clock, C> {
+  using base = Printer<Clock, C>;
+  int go() { return base::format(1); }
+};
+template <typename...> using always_void = void;
+template <typename T, typename E = void> struct Trait {};
+template <typename T> struct Trait<T, always_void<typename T::type>> {};
+template <typename T> struct Generic : Trait<T> {};
+template <typename T, int N> struct Sized {};
+template <typename T> struct Sized<T, 1> {};
+template <typename T> struct User : Sized<T, 1> {};
+"""
+
+    def test_the_matching_specialization_is_the_base(self) -> None:
+        """The base and the calls through it lead to the specialization, not to the primary template."""
+        doc = map_files({"a.h": self.CODE})
+        edges = {(e["from"], e["kind"], e["to"]) for e in doc["edges"]}
+        base = "cpp:<global>#Printer<Clock, C>"
+        day = "cpp:<global>#Printer<Day, C>"
+        self.assertIn((day, "extends", base), edges)
+        self.assertNotIn((day, "extends", "cpp:<global>#Printer"), edges)
+        for name in ("parse", "format"):
+            self.assertIn((f"{day}.{name}", "calls", f"{base}.{name}"), edges)
+        self.assertIn(("cpp:<global>#Alias.go", "calls", f"{base}.format"), edges)
+
+    def test_a_choice_that_the_text_cannot_make_gets_a_note(self) -> None:
+        """A number among the arguments leaves the primary template, and the notes count the case."""
+        doc = map_files({"a.h": self.CODE})
+        self.assertIn("could not tell which partial specialization", notes(doc))
+        edges = {(e["from"], e["to"]) for e in doc["edges"]}
+        self.assertIn(("cpp:<global>#User", "cpp:<global>#Sized"), edges)
+        # A condition that the canonical spelling drops must not fit every use.
+        self.assertIn(("cpp:<global>#Generic", "cpp:<global>#Trait"), edges)
+
+    def test_arguments_fit_their_patterns(self) -> None:
+        """A parameter stands for one text; a computed type leaves the answer open."""
+        t, u = "type-parameter-0-0", "type-parameter-0-1"
+        self.assertTrue(source.arguments_fit((t + " *", t), ("int *", "int")))
+        self.assertFalse(source.arguments_fit((t, t), ("int", "char")))
+        self.assertFalse(source.arguments_fit(("Clock", t), (u, "char")))
+        self.assertTrue(source.arguments_fit(("Box<" + t + ">",), ("Box<Pair<int, char>>",)))
+        self.assertFalse(source.arguments_fit(("Box<" + t + ">",), ("Box<int, char>",)))
+        self.assertIsNone(source.arguments_fit((t, "typename enable_if<v<" + t + ">>::type"), ("int", "void")))
+
+
+class Bindings(unittest.TestCase):
+    """Checks how a specialization's parameters bind to the arguments of a base."""
+
+    def test_a_qualifier_takes_no_pointer_or_reference(self) -> None:
+        """`const T` fits no pointer or reference to const, and `T&` fits no `&&`."""
+        code = """
+template <typename T> struct Qualified {};
+template <typename T> struct Qualified<const T> {};
+template <typename T> struct Referred {};
+template <typename T> struct Referred<T&> {};
+template <typename U> struct Pointer : Qualified<const U *> {};
+template <typename U> struct Reference : Qualified<const U &> {};
+template <typename U> struct Moved : Referred<U &&> {};
+template <typename U> struct Plain : Qualified<const U> {};
+"""
+        doc = map_files({"a.h": code})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (("Pointer", "Qualified"), ("Reference", "Qualified"), ("Moved", "Referred")):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+        self.assertIn(("cpp:<global>#Plain", "cpp:<global>#Qualified<const T>"), edges)
+        t, u = "type-parameter-0-0", "type-parameter-0-1"
+        self.assertTrue(source.arguments_fit(("const " + t,), ("const " + u + "[3]",)))
+        self.assertIsNone(source.arguments_fit(("const " + t,), ("int *const",)))
+
+    def test_a_repeated_parameter_names_a_specialization(self) -> None:
+        """`P<U, U>` takes `P<A, A>`, though its arguments are bare parameters."""
+        code = """
+template <typename A, typename B> struct Pair {};
+template <typename A> struct Pair<A, A> {};
+template <typename U> struct Twin : Pair<U, U> {};
+template <typename U, typename V> struct Two : Pair<U, V> {};
+"""
+        doc = map_files({"a.h": code})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        self.assertIn(("cpp:<global>#Twin", "cpp:<global>#Pair<A, A>"), edges)
+        self.assertIn(("cpp:<global>#Two", "cpp:<global>#Pair"), edges)
+
+    def test_a_qualifier_of_another_namespace_is_no_base(self) -> None:
+        """A call of `other::B<U>::go` does not lead to the base `mine::B`."""
+        code = """
+namespace mine { template <typename T> struct B { static int go(int c) { return c; } }; }
+namespace other { template <typename T> struct B { static int go(int c, int d) { return c + d; } }; }
+template <typename U> struct Wrong : mine::B<U> { int f() { return other::B<U>::go(1); } };
+template <typename U> struct Right : mine::B<U> { int f() { return mine::B<U>::go(1); } };
+"""
+        doc = map_files({"a.h": code})
+        calls = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "calls"}
+        self.assertNotIn(("cpp:<global>#Wrong.f", "cpp:mine#B.go"), calls)
+        self.assertIn(("cpp:<global>#Right.f", "cpp:mine#B.go"), calls)
+
+    def test_a_long_pattern_ends_the_run_normally(self) -> None:
+        """A specialization on a list of many types neither recurses too deep nor goes missing."""
+        types = ", ".join(["int"] * 600)
+        code = f"""
+template <typename... T> struct List {{}};
+template <typename T> struct Long {{}};
+template <typename T> struct Long<List<T, {types}>> {{}};
+template <typename U> struct User : Long<List<U, {types}>> {{}};
+"""
+        doc = map_files({"a.h": code})
+        edges = {e["to"] for e in doc["edges"] if e["from"] == "cpp:<global>#User" and e["kind"] == "extends"}
+        self.assertTrue(any(to.startswith("cpp:<global>#Long<") for to in edges), edges)
+        parameters = " ".join(f"type-parameter-0-{i} ," for i in range(100))
+        self.assertIsNone(source.arguments_fit((parameters,), (parameters,)))
+
+
+class Constraints(unittest.TestCase):
+    """Checks the specialization that a C++20 constraint guards."""
+
+    #: A concept, and invented templates with each form of constraint.
+    CODE = """
+template <typename T> concept Small = sizeof(T) == 1;
+#define ONLY_SMALL requires Small<T>
+template <typename T> struct Param {};
+template <Small T> struct Param<T> {};
+template <typename T> struct Clause {};
+template <typename T> requires Small<T> struct Clause<T> {};
+template <typename T> struct Pointer {};
+template <typename T> requires Small<T> struct Pointer<T*> {};
+template <typename T> struct Macro {};
+template <typename T> ONLY_SMALL struct Macro<T*> {};
+template <typename T> struct Value {};
+template <Small auto V> struct Holder {};
+template <typename T> struct Narrow {};
+template <typename T> requires Small<T> struct Narrow<T*> {};
+template <typename T> struct Narrow<T**> {};
+template <typename U> struct A : Param<U*> {};
+template <typename U> struct B : Clause<U*> {};
+template <typename U> struct C : Pointer<U*> {};
+template <typename U> struct D : Macro<U*> {};
+template <typename U> struct E : Param<U> {};
+template <typename U> struct F : Narrow<U**> {};
+template <typename U> struct G : Narrow<U> {};
+"""
+
+    def test_a_constrained_specialization_leaves_the_primary(self) -> None:
+        """Nothing shows whether the constraint holds, so the primary template stays, with a note."""
+        doc = map_files({"a.h": self.CODE}, options={"flags": ["-std=c++20"]})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (("A", "Param"), ("B", "Clause"), ("C", "Pointer"), ("D", "Macro"), ("E", "Param"), ("G", "Narrow")):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+        # A more specialized one without a constraint wins whether the constraint holds or not.
+        self.assertIn(("cpp:<global>#F", "cpp:<global>#Narrow<T**>"), edges)
+        self.assertIn("For 5 use(s)", notes(doc))
+
+    def test_the_head_of_a_template_shows_a_constraint(self) -> None:
+        """A `requires` clause and a concept in front of `auto` count; a plain `auto` does not."""
+        for text in ("template <class T> requires C<T> struct ", "template <Small auto V> struct ", "template <C<int> decltype(auto) V> struct "):
+            self.assertTrue(source.constrains(text), text)
+        for text in ("template <auto V> struct ", "template <class T, const auto V> struct ", "template <class T> /* requires */ struct "):
+            self.assertFalse(source.constrains(text), text)
+
+
+class Parameters(unittest.TestCase):
+    """Checks the parameters that stand inside a type argument."""
+
+    #: Each base takes the specialization, as `static_assert` shows with Clang.
+    CODE = """
+template <typename T, int N> struct Arr {};
+template <int N> struct I {};
+template <typename T> struct Box {};
+template <typename...> struct S {};
+template <typename T, int N> struct S<Arr<T, N>> {};
+template <typename T, int N> struct S<T[N]> {};
+template <int N, typename V> struct S<I<N>, V> {};
+template <template <typename> class C, typename T> struct S<C<T>> {};
+template <typename T> struct S<volatile T> {};
+template <typename U> struct Array : S<Arr<U, 3>> {};
+template <typename U> struct Plain : S<U[3]> {};
+template <typename U> struct Number : S<I<5>, U> {};
+template <typename U> struct Template : S<Box<U>> {};
+template <typename U> struct Both : S<const volatile U> {};
+"""
+
+    def test_a_value_or_template_parameter_binds(self) -> None:
+        """A number, a size, a template and a second qualifier each find their parameter."""
+        doc = map_files({"a.h": self.CODE})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (
+            ("Array", "S<Arr<T, N>>"),
+            ("Plain", "S<T[N]>"),
+            ("Number", "S<I<N>, V>"),
+            ("Template", "S<C<T>>"),
+            ("Both", "S<volatile T>"),
+        ):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+
+    def test_a_parameter_keeps_its_value_and_kind(self) -> None:
+        """One parameter takes one text, and a template parameter takes no qualified type."""
+        t, n, c = "type-parameter-0-0", "value-parameter-0-1", "template-parameter-0-0"
+        self.assertTrue(source.arguments_fit((f"P<I<{n}>, I<{n}>>",), ("P<I<3>, I<3>>",)))
+        self.assertFalse(source.arguments_fit((f"P<I<{n}>, I<{n}>>",), ("P<I<3>, I<4>>",)))
+        self.assertFalse(source.arguments_fit((t + "[N]",), ("int *",)))
+        self.assertIsNone(source.arguments_fit((f"P<{t}[N], I<{n}>>",), ("P<int[3], I<4>>",)))
+        self.assertIsNone(source.arguments_fit((f"{c}<{t}>",), ("const Box<int>",)))
+        self.assertTrue(source.arguments_fit((f"const {t} *",), ("const volatile int *",)))
+
+
+class Marks(unittest.TestCase):
+    """Checks a file that starts with a byte order mark."""
+
+    def test_the_include_guard_stays_out(self) -> None:
+        """The guard is no constant, and the doc comment on the first line stays."""
+        code = "\ufeff#ifndef LIB_H\n#define LIB_H\nint f();\n#endif\n"
+        self.assertEqual(source.include_guard(code), "LIB_H")
+        doc = map_files({"a.h": code, "b.h": "\ufeff/// Counts.\n#define COUNT 1\n"})
+        self.assertNotIn("cpp:<global>#LIB_H", ids(doc))
+        count = next(s for s in doc["symbols"] if s["name"] == "COUNT")
+        self.assertIn("doc", count)
+
+
+class Forced(unittest.TestCase):
+    """Checks that the notes quote no file from outside the root."""
+
+    def test_an_error_quotes_no_forced_file_from_outside(self) -> None:
+        """`-include` and `-imacros`, from the database or the option `flags`, keep their text out of the notes."""
+        secret = "#define NAMED outside_secret_word\nouter_secret_type outside_value;\n"
+        with tempfile.TemporaryDirectory() as folder:
+            outside = os.path.join(folder, "outside.h")
+            root = os.path.join(folder, "root")
+            os.mkdir(root)
+            with open(outside, "w", encoding="utf-8") as f:
+                f.write(secret)
+            with open(os.path.join(root, "a.cc"), "w", encoding="utf-8") as f:
+                f.write("int f() { return NAMED; }\n")
+            for flag in ["-include", "-imacros"]:
+                for in_database in [False, True]:
+                    database = os.path.join(root, "compile_commands.json")
+                    options: dict = {}
+                    if in_database:
+                        with open(database, "w", encoding="utf-8") as f:
+                            json.dump([{"directory": root, "file": "a.cc", "arguments": ["c++", flag, "../outside.h", "a.cc"]}], f)
+                    else:
+                        options = {"flags": [flag, outside]}
+                    doc = extract({"protocol": 1, "root": root, "repoRoot": root, "options": options})
+                    self.assertIn("Clang reported errors", notes(doc), (flag, in_database))
+                    self.assertNotIn("secret", notes(doc), (flag, in_database))
+                    if in_database:
+                        os.remove(database)
+
+
 class Programs(unittest.TestCase):
     """Checks the names of programs."""
 

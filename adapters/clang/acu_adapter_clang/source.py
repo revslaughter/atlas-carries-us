@@ -9,7 +9,7 @@ comments and brackets, and nothing else of the language.
 from __future__ import annotations
 
 import re
-from typing import Iterator
+from typing import Iterator, Optional
 
 #: Matches one piece of text that the scanner takes whole: a raw string, a
 #: comment, a string or a character. A quote inside a number separates digits.
@@ -24,6 +24,22 @@ _PIECE = re.compile(
 
 #: Matches one doc comment: a block, or a run of `///` or `//!` lines.
 _DOC_BLOCK = re.compile(r"/\*(?:\*(?![*/])|!)|//(?:/(?!/)|!)")
+
+#: A byte order mark, as text and as the three characters that stand for its bytes.
+_BOMS = ("\ufeff", "\xef\xbb\xbf")
+
+#: Matches one token of a canonical template argument.
+_TOKEN = re.compile(r"(?:type|value|template)-parameter-\d+-\d+|\w+|::|&&|\.\.\.|\S")
+
+#: Matches the canonical spelling of a bare template parameter: a type, a
+#: value or a template. `_tokens` spells the name of an array's size this way.
+PARAMETER = re.compile(r"(?:type|value|template)-parameter-\d+-\d+|extent-parameter-\w+")
+
+#: The words that qualify a type.
+_CV = ("const", "volatile")
+
+#: The most tokens and parameters of an argument that the matcher follows.
+_MOST_TOKENS, _MOST_PARAMETERS = 4000, 64
 
 #: The closing bracket of each opening bracket.
 _CLOSE = {"(": ")", "[": "]", "{": "}"}
@@ -153,13 +169,181 @@ def cut(value: str) -> str:
     return value if len(value) <= 80 else value[:79] + "…"
 
 
+def without_mark(text: str) -> str:
+    """Drops the byte order mark that may start a file."""
+    for mark in _BOMS:
+        text = text.removeprefix(mark)
+    return text
+
+
+def readable_patterns(written: str, canonical: tuple[str, ...]) -> tuple[str, ...]:
+    """Blanks each canonical argument of a specialization that lost a condition.
+
+    `void_t<T>` reads as `void` in canonical spelling, which would fit every
+    use. Such an argument becomes "", which `arguments_fit` cannot tell.
+    """
+    parts: list[str] = []
+    depth = mark = 0
+    inner = written[1:-1]
+    for i, kind, t in pieces(inner):
+        if kind != "code":
+            continue
+        depth += 1 if t in "<([{" else -1 if t in ">)]}" else 0
+        if t == "," and depth == 0:
+            parts.append(inner[mark:i])
+            mark = i + 1
+    parts.append(inner[mark:])
+    out = list(canonical)
+    for i, part in enumerate(parts[: len(out)]):
+        if "<" in part and "<" not in out[i] and not PARAMETER.search(out[i]):
+            out[i] = ""
+    return tuple(out)
+
+
+def arguments_fit(patterns: tuple[str, ...], arguments: tuple[str, ...]) -> Optional[bool]:
+    """Reports whether a partial specialization's arguments fit the arguments of a use.
+
+    Both come in canonical spelling. A parameter of the specialization stands
+    for any text, the same one at each place. The answer is None when the
+    text cannot tell, as for an argument that is no type or for
+    `enable_if_t<...>`.
+    """
+    if len(patterns) != len(arguments):
+        return None
+    bound: dict[str, list[str]] = {}
+    unsure = False
+    # The plain patterns first: they bind the parameters of the others.
+    for pattern, argument in sorted(zip(patterns, arguments), key=lambda p: _opaque(p[0])):
+        if not pattern or not argument or _opaque(pattern):
+            unsure = True
+            continue
+        wanted, given = _tokens(pattern), _TOKEN.findall(argument)
+        # A value parameter has a number in one place and a name as an array's size.
+        kinds = {t.split("-", 1)[0] for t in wanted if PARAMETER.fullmatch(t)}
+        if {"value", "extent"} <= kinds:
+            unsure = True
+        elif max(len(wanted), len(given)) > _MOST_TOKENS or sum(map(bool, map(PARAMETER.fullmatch, wanted))) > _MOST_PARAMETERS:
+            unsure = True
+        elif not _fit(wanted, given, bound):
+            # A template parameter may take a template with defaults.
+            if not (_qualified_behind(wanted, given) or ("template" in kinds and "<" in given)):
+                return False
+            unsure = True
+    return None if unsure else True
+
+
+def _opaque(pattern: str) -> bool:
+    """Reports whether a pattern computes a type from a parameter, which the text cannot follow."""
+    computed = pattern.startswith("typename ") or "decltype" in pattern or ">::" in pattern
+    return computed and PARAMETER.search(pattern) is not None
+
+
+def _tokens(pattern: str) -> list[str]:
+    """Splits a specialization's argument into tokens, with each named size of an array as a parameter."""
+    out = _TOKEN.findall(pattern)
+    for i in range(1, len(out) - 1):
+        if out[i - 1] == "[" and out[i + 1] == "]" and out[i].isidentifier():
+            out[i] = "extent-parameter-" + out[i]
+    return out
+
+
+def _qualifiers(tokens: list[str], at: int) -> list[str]:
+    """Returns the run of `const` and `volatile` that starts at a position."""
+    end = at
+    while end < len(tokens) and tokens[end] in _CV:
+        end += 1
+    return tokens[at:end]
+
+
+def _qualified_behind(pattern: list[str], argument: list[str]) -> bool:
+    """Reports whether `const T` meets a pointer that is itself const, which the text writes the other way round."""
+    return any(t in _CV for t in pattern) and any(a == "*" and b in _CV for a, b in zip(argument, argument[1:]))
+
+
+def _fit(pattern: list[str], argument: list[str], bound: dict[str, list[str]]) -> bool:
+    """Matches the tokens of one pattern against the tokens of one argument, and binds the parameters."""
+    # A loop takes the plain tokens, so only a parameter costs a level of recursion.
+    at = 0
+    while at < len(pattern) and not PARAMETER.fullmatch(pattern[at]):
+        # `volatile T` takes `const volatile U`, and T keeps the `const`.
+        wanted = _qualifiers(pattern, at)
+        if wanted and PARAMETER.fullmatch("".join(pattern[at + len(wanted) : at + len(wanted) + 1])):
+            given = _qualifiers(argument, at)
+            if set(wanted) <= set(given):
+                rest = [q for q in given if q not in wanted]
+                argument = argument[:at] + wanted + rest + argument[at + len(given) :]
+        if at >= len(argument) or argument[at] != pattern[at]:
+            return False
+        at += 1
+    if at == len(pattern):
+        return at == len(argument)
+    head, rest, argument = pattern[at], pattern[at + 1 :], argument[at:]
+    qualified = at > 0 and pattern[at - 1] in _CV
+    pack = rest[:1] == ["..."]
+    if pack:
+        rest = rest[1:]
+    depth = 0
+    for end in range(len(argument) + 1):
+        if end:
+            token = argument[end - 1]
+            # `const T` qualifies T itself, so T is no pointer, reference or function.
+            if qualified and depth == 0 and (token in ("*", "&", "&&") or token == "(" and argument[end : end + 1][:1] not in (["anonymous"], ["lambda"], ["unnamed"])):
+                return False
+            depth += 1 if token in ("<", "(", "[") else -1 if token in (">", ")", "]") else 0
+            if depth < 0 or depth == 0 and token == "," and not pack:
+                return False
+        if depth or not (end or pack):
+            continue
+        taken = argument[:end]
+        # A template parameter takes the name of a template, not a qualified type.
+        if head.startswith("template") and taken and (taken[0] in _CV or taken[-1] in (*_CV, "*", "&", "&&")):
+            continue
+        if bound.get(head, taken) != taken:
+            continue
+        trial = {**bound, head: taken}
+        if _fit(rest, argument[end:], trial):
+            bound.update(trial)
+            return True
+    return False
+
+
+def constrains(text: str) -> bool:
+    """Reports whether the text of a template's head holds a constraint that no cursor may show.
+
+    That is a `requires` clause, or a concept in front of `auto`.
+    """
+    code = one_line(text)
+    return re.search(r"\brequires\b|(?:\b(?!(?:const|volatile)\b)\w+|(?<!-)>)\s+(?:auto\b|decltype\s*\(\s*auto\b)", code) is not None
+
+
+def type_name(text: str) -> str:
+    """Returns a class's name as a base or a qualifier writes it, without spaces.
+
+    The words in front and the namespaces around the name go.
+    """
+    text = re.sub(r"^\s*((public|protected|private|virtual|typename)\s+)+", "", one_line(text))
+    text = re.sub(r"\s+", "", text)
+    return re.sub(r"^(::)?(\w+::)*", "", text)
+
+
+def qualifier(text: str) -> str:
+    """Returns what stands in front of the last `::` of an expression, outside brackets, or ""."""
+    depth = 0
+    text = one_line(text)
+    for i in range(len(text) - 1, 0, -1):
+        depth += 1 if text[i] in ">)]" else -1 if text[i] in "<([" else 0
+        if depth == 0 and text[i - 1 : i + 1] == "::":
+            return text[: i - 1].strip()
+    return ""
+
+
 def include_guard(text: str) -> str:
     """Returns the macro that guards a header against a second #include, or "".
 
     The guard forms the first two directives of the file: `#ifndef NAME` (or
     `#if !defined(NAME)`) and `#define NAME`.
     """
-    code = "".join(t if kind != "comment" else " " for _, kind, t in pieces(text))
+    code = "".join(t if kind != "comment" else " " for _, kind, t in pieces(without_mark(text)))
     directives = re.finditer(r"^[ \t]*#[ \t]*(.*)$", code, re.MULTILINE)
     first, second = next(directives, None), next(directives, None)
     if first is None or second is None:
@@ -173,7 +357,7 @@ def include_guard(text: str) -> str:
 def comment_above(text: str, offset: int) -> str:
     """Returns the doc comment that ends on the line right above an offset, or ""."""
     start = text.rfind("\n", 0, offset) + 1
-    lines = text[:start].split("\n")
+    lines = without_mark(text[:start]).split("\n")
     lines.pop()
     found: list[str] = []
     while lines and re.match(r"\s*//[/!]", lines[-1]):
@@ -182,9 +366,8 @@ def comment_above(text: str, offset: int) -> str:
         return "\n".join(found)
     if not lines or not lines[-1].rstrip().endswith("*/"):
         return ""
-    end = len("\n".join(lines).rstrip())
-    begin = text.rfind("/*", 0, end)
-    block = text[begin:end]
+    above = "\n".join(lines).rstrip()
+    block = above[above.rfind("/*") :]
     return block if re.match(r"/\*(\*(?!/)|!)", block) else ""
 
 

@@ -96,16 +96,19 @@ class Use:
     #: How the body uses it: `call` when Clang resolved the call, `value` when
     #: the body names the function without a call, `candidates` when a
     #: template leaves a set of functions open, `name` when it leaves only a
-    #: member's name, `pointer` for a call through a variable, and `open`
-    #: when nothing names the function.
+    #: member's name, `qualified` when a template writes the class in front of
+    #: the name, `pointer` for a call through a variable, and `open` when
+    #: nothing names the function.
     how: str
     #: The keys of the declarations, best first; for `candidates`, one list
     #: each; for `name`, the keys of the object's class, where Clang knows it.
     targets: list
     #: The number of arguments of an open call.
     arguments: int = -1
-    #: The member's name, for `name`.
+    #: The member's name, for `name` and `qualified`.
     name: str = ""
+    #: The class in front of the member, for `qualified`: see `named_class`.
+    qualifier: Optional[tuple[str, str]] = None
 
 
 @dataclass
@@ -199,6 +202,14 @@ class Decl:
     attributes: list[str] = field(default_factory=list)
     #: The bases of a record: the keys of each, and its text as written.
     bases: list[tuple[list[Key], str]] = field(default_factory=list)
+    #: The class that each base names, as `named_class` gives it, and its keys.
+    base_names: list[tuple[Optional[tuple[str, str]], list[Key]]] = field(default_factory=list)
+    #: The USR of the template that a partial specialization specializes.
+    specializes: str = ""
+    #: The arguments of a partial specialization, in canonical spelling.
+    pattern_args: tuple[str, ...] = ()
+    #: Whether a partial specialization has a constraint, which the text cannot check.
+    constrained: bool = False
     #: The methods that a method overrides.
     overrides: list[list[Key]] = field(default_factory=list)
     #: The access: public, protected or private, for a member.
@@ -223,6 +234,8 @@ class Decl:
         self.value = self.value or other.value
         self.attributes += [a for a in other.attributes if a not in self.attributes]
         self.bases = self.bases or other.bases
+        self.base_names = self.base_names or other.base_names
+        self.constrained = self.constrained or other.constrained
         self.overrides = self.overrides or other.overrides
 
 
@@ -257,6 +270,11 @@ class TestMacro:
     name: str
 
 
+def _narrower(pattern: tuple[str, ...], other: tuple[str, ...]) -> bool:
+    """Reports whether one specialization's arguments are more specialized than another's."""
+    return source.arguments_fit(other, pattern) is True and source.arguments_fit(pattern, other) is False
+
+
 class Index:
     """Holds every fact that the walk found, across all units."""
 
@@ -286,6 +304,11 @@ class Index:
         self.errors: dict[str, L.ClangError] = {}
         #: How many units the adapter parsed.
         self.parsed: int = 0
+        #: The classes of a template that a base or an object names with
+        #: arguments: the keys to fill, the template's USR and the arguments.
+        self.dependent: list[tuple[list[Key], str, tuple[str, ...]]] = []
+        #: How many of them left open which partial specialization counts.
+        self.unsure: int = 0
 
     def root_of(self, key: Key) -> Key:
         """Returns the key that stands for a key's entity."""
@@ -330,6 +353,41 @@ class Index:
             if found is not None:
                 return found
         return None
+
+    def choose_specializations(self) -> None:
+        """Puts the matching partial specialization in front of each template that depends on a parameter.
+
+        The compiler takes the most specialized one of those whose arguments
+        fit. Where the text cannot tell which one that is, the template stays,
+        and `unsure` counts the case. The text cannot tell whether a
+        constraint holds, so a constrained specialization that fits leaves the
+        choice open, unless a more specialized one fits too.
+        """
+        specs: dict[str, list[tuple[tuple[str, ...], bool, Key]]] = {}
+        for key, d in self.decls.items():
+            if d.specializes:
+                specs.setdefault(d.specializes, []).append((d.pattern_args, d.constrained, key))
+        for keys, usr, arguments in self.dependent:
+            of_template = specs.get(usr, [])
+            # Bare parameters that all differ name the template itself, unless a constraint may pick another.
+            bare = len(set(arguments)) == len(arguments) and all(map(source.PARAMETER.fullmatch, arguments))
+            if bare and not any(constrained for _, constrained, _ in of_template):
+                continue
+            fits: list[tuple[tuple[str, ...], Key]] = []
+            held: list[tuple[str, ...]] = []
+            unsure = False
+            for pattern, constrained, key in of_template:
+                fit = source.arguments_fit(pattern, arguments)
+                if constrained and fit is not False:
+                    held.append(pattern)
+                elif fit:
+                    fits.append((pattern, key))
+                unsure = unsure or fit is None
+            best = [(pattern, key) for pattern, key in fits if all(source.arguments_fit(other, pattern) for other, _ in fits)]
+            if len(best) == 1 and all(_narrower(best[0][0], other) for other in held):
+                keys.insert(0, best[0][1])
+            elif fits or held or unsure:
+                self.unsure += 1
 
     def place_macro_uses(self) -> None:
         """Gives each macro use to the function whose body holds it."""
@@ -453,6 +511,7 @@ class Walker:
         finally:
             self.lib.clang_disposeIndex(index)
         self.index.place_macro_uses()
+        self.index.choose_specializations()
         return self.index
 
     def parse(self, index: int, path: str, args: list[str]) -> None:
@@ -466,6 +525,9 @@ class Walker:
         self.index.seen_files.add(path)
         if errors:
             first = errors[0]
+            if self.p.forces_outside(args):
+                # Clang's message may quote the file that the flag forces in.
+                first = replace(first, message="Clang's message stays out, because -include or -imacros names a file outside the root")
             self.index.errors[path] = replace(first, file=self.absolute(first.file) if first.file else "")
         if not tu:
             return
@@ -671,6 +733,29 @@ class Walker:
         d.public_outside = not hidden and is_header(declared) and self.file_of(declared) is None
         return d
 
+    def constrained(self, c: L.Cursor, occ: Occurrence) -> bool:
+        """Reports whether a partial specialization has a constraint.
+
+        The text shows a `requires` clause. The cursors show a concept in the
+        list of parameters, and a clause that a macro writes.
+        """
+        if source.constrains(self.slice(occ.path, occ.start, occ.name_at)):
+            return True
+        for ch in self.lib.children(c):
+            if self.lib.location(ch)[3] >= occ.name_at:
+                continue
+            if ch.kind in TEMPLATE_PARAMS:
+                if any(self.is_concept(g) for g in self.lib.children(ch)):
+                    return True
+            elif 100 <= ch.kind < 200 or self.is_concept(ch):  # An expression.
+                return True
+        return False
+
+    def is_concept(self, c: L.Cursor) -> bool:
+        """Reports whether a cursor names a concept."""
+        ref = self.lib.referenced(c) if c.kind == L.TEMPLATE_REF else None
+        return ref is not None and ref.kind == L.CONCEPT_DECL
+
     def describe(self, c: L.Cursor, name: str, occ: Occurrence) -> Decl:
         """Decides the name, the kind and the language's word of a new entity."""
         lib, k = self.lib, c.kind
@@ -682,6 +767,12 @@ class Walker:
             if after.startswith(name):
                 arguments = source.template_arguments(after[len(name) :])
                 d.name += re.sub(r"^<\s+|\s+(?=>$)", lambda m: m.group(0).strip(), arguments)
+        if k == L.CLASS_TEMPLATE_PARTIAL_SPECIALIZATION:
+            primary = lib.template_of(c)
+            if primary is not None:
+                d.specializes = lib.usr(primary)
+                d.pattern_args = source.readable_patterns(d.name[len(name) :], lib.template_arguments(c))
+                d.constrained = self.constrained(c, occ)
         inner = lib.clang_getTemplateCursorKind(c) if k in TEMPLATE_KINDS and k != L.CONCEPT_DECL else k
         if k in RECORDS:
             word = {L.STRUCT_DECL: "struct", L.UNION_DECL: "union"}.get(inner, "class")
@@ -842,6 +933,9 @@ class Walker:
                             keys += more
                 if all(text != t for _, t in d.bases):
                     d.bases.append((keys, text))
+                    written = self.slice(path, begin, self.lib.extent(ch)[1][3])
+                    d.base_names.append((self.named_class(ch, written), keys))
+                    self.depends(keys, record, ch)
             elif ch.kind == L.FRIEND_DECL:
                 # A friend with a body defines a function of the namespace.
                 for g in self.lib.children(ch):
@@ -853,6 +947,16 @@ class Walker:
                             friend.modifiers.add("friend")
             elif ch.kind in DECLS or ch.kind == L.UNEXPOSED_DECL:
                 self.member(ch)
+
+    def depends(self, keys: list[Key], record: Optional[L.Cursor], c: L.Cursor) -> None:
+        """Notes a class template that a base or an object names with arguments that depend on a parameter.
+
+        Clang gives the primary template for it. Once the walk has met every
+        partial specialization, `choose_specializations` picks among them.
+        """
+        if record is None or record.kind != L.CLASS_TEMPLATE:
+            return
+        self.index.dependent.append((keys, self.lib.usr(record), self.lib.template_arguments(c)))
 
     def member(self, c: L.Cursor) -> None:
         """Records a declaration inside a class or enum."""
@@ -993,10 +1097,40 @@ class Walker:
             if record is not None and not keys:
                 occ.uses.append(Use(line, "call", []))  # A member of an outside class.
             else:
+                if objects:
+                    self.depends(keys, record, objects[0])
                 occ.uses.append(Use(line, "name", keys, arguments, source.last_name(self.cursor_text(callee, occ.path))))
         else:
-            occ.uses.append(Use(line, "open", []))
+            occ.uses.append(self.qualified(callee, occ.path, line, arguments))
         return ""
+
+    def qualified(self, callee: L.Cursor, path: str, line: int, arguments: int) -> Use:
+        """Records an open call that writes its class in front, as `Base<T>::parse(ctx)` does."""
+        text = self.cursor_text(callee, path)
+        front = source.qualifier(text)
+        name = source.last_name(text)
+        if callee.kind != L.DECL_REF_EXPR or not front or not name:
+            return Use(line, "open", [])
+        return Use(line, "qualified", [], arguments, name, self.named_class(callee, front))
+
+    def named_class(self, c: L.Cursor, written: str, depth: int = 0) -> Optional[tuple[str, str]]:
+        """Returns the class that a base or a qualifier names: its USR and its written arguments.
+
+        The cursor's references tell which class of that name it is, so a
+        class of another namespace does not count. Aliases are followed.
+        """
+        text = source.type_name(written)
+        front = source.qualifier(text)
+        last = text[len(front) + 2 :] if front else text
+        simple = last.split("<", 1)[0]
+        for ch in self.lib.children(c):
+            ref = self.lib.referenced(ch) if ch.kind in TYPE_REFS else None
+            if ref is None or self.lib.spelling(ref) != simple:
+                continue
+            if ref.kind in (L.TYPE_ALIAS_DECL, L.TYPEDEF_DECL):
+                return self.named_class(ref, self.type_text(self.lib.typedef_spelling(ref)), depth + 1) if depth < 4 else None
+            return self.lib.usr(ref), last[len(simple) :]
+        return None
 
     def overloaded(self, callee: L.Cursor) -> Optional[L.Cursor]:
         """Returns the open set of functions that a callee names, if it names one."""
