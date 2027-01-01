@@ -431,6 +431,98 @@ template <typename U> struct User : Long<List<U, {types}>> {{}};
         self.assertIsNone(source.arguments_fit((parameters,), (parameters,)))
 
 
+class Constraints(unittest.TestCase):
+    """Checks the specialization that a C++20 constraint guards."""
+
+    #: A concept, and invented templates with each form of constraint.
+    CODE = """
+template <typename T> concept Small = sizeof(T) == 1;
+#define ONLY_SMALL requires Small<T>
+template <typename T> struct Param {};
+template <Small T> struct Param<T> {};
+template <typename T> struct Clause {};
+template <typename T> requires Small<T> struct Clause<T> {};
+template <typename T> struct Pointer {};
+template <typename T> requires Small<T> struct Pointer<T*> {};
+template <typename T> struct Macro {};
+template <typename T> ONLY_SMALL struct Macro<T*> {};
+template <typename T> struct Value {};
+template <Small auto V> struct Holder {};
+template <typename T> struct Narrow {};
+template <typename T> requires Small<T> struct Narrow<T*> {};
+template <typename T> struct Narrow<T**> {};
+template <typename U> struct A : Param<U*> {};
+template <typename U> struct B : Clause<U*> {};
+template <typename U> struct C : Pointer<U*> {};
+template <typename U> struct D : Macro<U*> {};
+template <typename U> struct E : Param<U> {};
+template <typename U> struct F : Narrow<U**> {};
+template <typename U> struct G : Narrow<U> {};
+"""
+
+    def test_a_constrained_specialization_leaves_the_primary(self) -> None:
+        """Nothing shows whether the constraint holds, so the primary template stays, with a note."""
+        doc = map_files({"a.h": self.CODE}, options={"flags": ["-std=c++20"]})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (("A", "Param"), ("B", "Clause"), ("C", "Pointer"), ("D", "Macro"), ("E", "Param"), ("G", "Narrow")):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+        # A more specialized one without a constraint wins whether the constraint holds or not.
+        self.assertIn(("cpp:<global>#F", "cpp:<global>#Narrow<T**>"), edges)
+        self.assertIn("For 5 use(s)", notes(doc))
+
+    def test_the_head_of_a_template_shows_a_constraint(self) -> None:
+        """A `requires` clause and a concept in front of `auto` count; a plain `auto` does not."""
+        for text in ("template <class T> requires C<T> struct ", "template <Small auto V> struct ", "template <C<int> decltype(auto) V> struct "):
+            self.assertTrue(source.constrains(text), text)
+        for text in ("template <auto V> struct ", "template <class T, const auto V> struct ", "template <class T> /* requires */ struct "):
+            self.assertFalse(source.constrains(text), text)
+
+
+class Parameters(unittest.TestCase):
+    """Checks the parameters that stand inside a type argument."""
+
+    #: Each base takes the specialization, as `static_assert` shows with Clang.
+    CODE = """
+template <typename T, int N> struct Arr {};
+template <int N> struct I {};
+template <typename T> struct Box {};
+template <typename...> struct S {};
+template <typename T, int N> struct S<Arr<T, N>> {};
+template <typename T, int N> struct S<T[N]> {};
+template <int N, typename V> struct S<I<N>, V> {};
+template <template <typename> class C, typename T> struct S<C<T>> {};
+template <typename T> struct S<volatile T> {};
+template <typename U> struct Array : S<Arr<U, 3>> {};
+template <typename U> struct Plain : S<U[3]> {};
+template <typename U> struct Number : S<I<5>, U> {};
+template <typename U> struct Template : S<Box<U>> {};
+template <typename U> struct Both : S<const volatile U> {};
+"""
+
+    def test_a_value_or_template_parameter_binds(self) -> None:
+        """A number, a size, a template and a second qualifier each find their parameter."""
+        doc = map_files({"a.h": self.CODE})
+        edges = {(e["from"], e["to"]) for e in doc["edges"] if e["kind"] == "extends"}
+        for name, base in (
+            ("Array", "S<Arr<T, N>>"),
+            ("Plain", "S<T[N]>"),
+            ("Number", "S<I<N>, V>"),
+            ("Template", "S<C<T>>"),
+            ("Both", "S<volatile T>"),
+        ):
+            self.assertIn((f"cpp:<global>#{name}", f"cpp:<global>#{base}"), edges)
+
+    def test_a_parameter_keeps_its_value_and_kind(self) -> None:
+        """One parameter takes one text, and a template parameter takes no qualified type."""
+        t, n, c = "type-parameter-0-0", "value-parameter-0-1", "template-parameter-0-0"
+        self.assertTrue(source.arguments_fit((f"P<I<{n}>, I<{n}>>",), ("P<I<3>, I<3>>",)))
+        self.assertFalse(source.arguments_fit((f"P<I<{n}>, I<{n}>>",), ("P<I<3>, I<4>>",)))
+        self.assertFalse(source.arguments_fit((t + "[N]",), ("int *",)))
+        self.assertIsNone(source.arguments_fit((f"P<{t}[N], I<{n}>>",), ("P<int[3], I<4>>",)))
+        self.assertIsNone(source.arguments_fit((f"{c}<{t}>",), ("const Box<int>",)))
+        self.assertTrue(source.arguments_fit((f"const {t} *",), ("const volatile int *",)))
+
+
 class Marks(unittest.TestCase):
     """Checks a file that starts with a byte order mark."""
 

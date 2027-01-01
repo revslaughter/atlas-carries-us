@@ -208,6 +208,8 @@ class Decl:
     specializes: str = ""
     #: The arguments of a partial specialization, in canonical spelling.
     pattern_args: tuple[str, ...] = ()
+    #: Whether a partial specialization has a constraint, which the text cannot check.
+    constrained: bool = False
     #: The methods that a method overrides.
     overrides: list[list[Key]] = field(default_factory=list)
     #: The access: public, protected or private, for a member.
@@ -233,6 +235,7 @@ class Decl:
         self.attributes += [a for a in other.attributes if a not in self.attributes]
         self.bases = self.bases or other.bases
         self.base_names = self.base_names or other.base_names
+        self.constrained = self.constrained or other.constrained
         self.overrides = self.overrides or other.overrides
 
 
@@ -265,6 +268,11 @@ class TestMacro:
     start: int
     #: The test's name, as the framework's filter writes it.
     name: str
+
+
+def _narrower(pattern: tuple[str, ...], other: tuple[str, ...]) -> bool:
+    """Reports whether one specialization's arguments are more specialized than another's."""
+    return source.arguments_fit(other, pattern) is True and source.arguments_fit(pattern, other) is False
 
 
 class Index:
@@ -351,19 +359,34 @@ class Index:
 
         The compiler takes the most specialized one of those whose arguments
         fit. Where the text cannot tell which one that is, the template stays,
-        and `unsure` counts the case.
+        and `unsure` counts the case. The text cannot tell whether a
+        constraint holds, so a constrained specialization that fits leaves the
+        choice open, unless a more specialized one fits too.
         """
-        specs: dict[str, list[tuple[tuple[str, ...], Key]]] = {}
+        specs: dict[str, list[tuple[tuple[str, ...], bool, Key]]] = {}
         for key, d in self.decls.items():
             if d.specializes:
-                specs.setdefault(d.specializes, []).append((d.pattern_args, key))
+                specs.setdefault(d.specializes, []).append((d.pattern_args, d.constrained, key))
         for keys, usr, arguments in self.dependent:
-            found = [(source.arguments_fit(pattern, arguments), pattern, key) for pattern, key in specs.get(usr, [])]
-            fits = [(pattern, key) for fit, pattern, key in found if fit]
-            best = [key for pattern, key in fits if all(source.arguments_fit(other, pattern) for other, _ in fits)]
-            if len(best) == 1:
-                keys.insert(0, best[0])
-            elif fits or any(fit is None for fit, _, _ in found):
+            of_template = specs.get(usr, [])
+            # Bare parameters that all differ name the template itself, unless a constraint may pick another.
+            bare = len(set(arguments)) == len(arguments) and all(map(source.PARAMETER.fullmatch, arguments))
+            if bare and not any(constrained for _, constrained, _ in of_template):
+                continue
+            fits: list[tuple[tuple[str, ...], Key]] = []
+            held: list[tuple[str, ...]] = []
+            unsure = False
+            for pattern, constrained, key in of_template:
+                fit = source.arguments_fit(pattern, arguments)
+                if constrained and fit is not False:
+                    held.append(pattern)
+                elif fit:
+                    fits.append((pattern, key))
+                unsure = unsure or fit is None
+            best = [(pattern, key) for pattern, key in fits if all(source.arguments_fit(other, pattern) for other, _ in fits)]
+            if len(best) == 1 and all(_narrower(best[0][0], other) for other in held):
+                keys.insert(0, best[0][1])
+            elif fits or held or unsure:
                 self.unsure += 1
 
     def place_macro_uses(self) -> None:
@@ -710,6 +733,29 @@ class Walker:
         d.public_outside = not hidden and is_header(declared) and self.file_of(declared) is None
         return d
 
+    def constrained(self, c: L.Cursor, occ: Occurrence) -> bool:
+        """Reports whether a partial specialization has a constraint.
+
+        The text shows a `requires` clause. The cursors show a concept in the
+        list of parameters, and a clause that a macro writes.
+        """
+        if source.constrains(self.slice(occ.path, occ.start, occ.name_at)):
+            return True
+        for ch in self.lib.children(c):
+            if self.lib.location(ch)[3] >= occ.name_at:
+                continue
+            if ch.kind in TEMPLATE_PARAMS:
+                if any(self.is_concept(g) for g in self.lib.children(ch)):
+                    return True
+            elif 100 <= ch.kind < 200 or self.is_concept(ch):  # An expression.
+                return True
+        return False
+
+    def is_concept(self, c: L.Cursor) -> bool:
+        """Reports whether a cursor names a concept."""
+        ref = self.lib.referenced(c) if c.kind == L.TEMPLATE_REF else None
+        return ref is not None and ref.kind == L.CONCEPT_DECL
+
     def describe(self, c: L.Cursor, name: str, occ: Occurrence) -> Decl:
         """Decides the name, the kind and the language's word of a new entity."""
         lib, k = self.lib, c.kind
@@ -726,6 +772,7 @@ class Walker:
             if primary is not None:
                 d.specializes = lib.usr(primary)
                 d.pattern_args = source.readable_patterns(d.name[len(name) :], lib.template_arguments(c))
+                d.constrained = self.constrained(c, occ)
         inner = lib.clang_getTemplateCursorKind(c) if k in TEMPLATE_KINDS and k != L.CONCEPT_DECL else k
         if k in RECORDS:
             word = {L.STRUCT_DECL: "struct", L.UNION_DECL: "union"}.get(inner, "class")
@@ -909,10 +956,7 @@ class Walker:
         """
         if record is None or record.kind != L.CLASS_TEMPLATE:
             return
-        arguments = self.lib.template_arguments(c)
-        # Bare parameters that all differ name the template itself.
-        if len(set(arguments)) < len(arguments) or any(not source.PARAMETER.fullmatch(a) for a in arguments):
-            self.index.dependent.append((keys, self.lib.usr(record), arguments))
+        self.index.dependent.append((keys, self.lib.usr(record), self.lib.template_arguments(c)))
 
     def member(self, c: L.Cursor) -> None:
         """Records a declaration inside a class or enum."""

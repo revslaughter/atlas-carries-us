@@ -146,9 +146,14 @@ symbol. Its `parent` names the header, and its `location` the definition.
 Clang names the primary template for a base such as `formatter<std::tm,
 Char>` that depends on a parameter. The adapter compares the arguments with
 each partial specialization of the map and takes the most specialized one
-that fits. It does the same for an object of such a type. When the arguments
-cannot tell, as with a number or `enable_if_t<...>` and no other fit, the
-edge stays at the primary template, and a note of the run counts the case.
+that fits. It does the same for an object of such a type. A parameter of a
+specialization also stands for a value, a size of an array or a template.
+When the arguments cannot tell, as with a number as a whole argument or
+`enable_if_t<...>` and no other fit, the edge stays at the primary template,
+and a note of the run counts the case. The adapter cannot check a
+constraint. When a specialization with a `requires` clause or a constrained
+parameter may fit, the edge stays too, and the note counts it. A more
+specialized one without a constraint still wins.
 
 `externalImports` holds the first part of each `#include` that leads out of
 the project, such as `boost`. The headers of C, C++, POSIX and Windows stay
