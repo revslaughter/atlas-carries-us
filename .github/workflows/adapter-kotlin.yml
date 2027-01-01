@@ -1,0 +1,19 @@
+# Checks the Kotlin adapter in its own toolchain image.
+name: Adapter kotlin
+
+on:
+  push:
+    branches: [main]
+    paths: ["adapters/kotlin/**", "examples/lending-kotlin/**", "examples/moshi/**", "corpus/kotlin/**", "schema/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["adapters/kotlin/**", "examples/lending-kotlin/**", "examples/moshi/**", "corpus/kotlin/**", "schema/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/adapter-reusable.yml
+    with:
+      adapter: kotlin
